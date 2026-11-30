@@ -157,20 +157,6 @@ Retorna `{"status": "ok"}`.
 
 Falha da calculadora de IBS/CBS não derruba a chamada: fica no item (`FALHA_TECNICA` ou `INCONSISTENCIA_ENTRADA`).
 
-## Configuração
-
-Variáveis do `service` (padrões servem para o Compose):
-
-| Variável | Padrão |
-|---|---|
-| `TRIBUTOS_BR_URL` | `http://tributos-br:8000` |
-| `REGIME_REGULAR_URL` | `http://regime-regular:8080/api` |
-| `SIMPLES_NACIONAL_URL` | `http://simples-nacional:8082/api` |
-| `GERADOR_DANFSE_URL` | `http://gerador-danfse:8080` |
-| `TIMEOUT_SEGUNDOS` | `5` |
-| `MAX_CONEXOES` | `100` |
-| `MAX_XML_BYTES` | `5242880` (5 MB) |
-
 ## Testes
 
 ```bash
