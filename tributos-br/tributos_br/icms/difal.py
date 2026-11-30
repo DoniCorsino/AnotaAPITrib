@@ -6,7 +6,7 @@ from decimal import Decimal
 
 from .. import tabelas
 from ..modelos import ZERO, Item, Nota, Regime, Tributo, centavos, pct
-from .aliquotas import _avisar, _interna
+from .aliquotas import _avisar, _interna, com_transicao
 from .beneficio import _Aplicado
 
 
@@ -19,11 +19,12 @@ def _difal(
     beneficio: _Aplicado | None,
 ) -> dict[str, Tributo]:
     """Venda a não contribuinte de outra UF (EC 87/2015)."""
-    if nota.emitente.regime == Regime.SIMPLES:
+    if nota.emitente.regime.no_das:
         # STF, ADI 5.464
         return {}
     dest = nota.destinatario.uf
     aliquota_dest, fcp, fundamento, conferir = _interna(item, dest, nota)
+    aliquota_dest = com_transicao(aliquota_dest, nota.data)
     dados = tabelas.dados_uf(dest, nota.data)
     metodo = nota.metodo_difal or dados.difal_base
     reducao = beneficio.reducao_destino if beneficio else ZERO

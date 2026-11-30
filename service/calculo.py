@@ -72,7 +72,11 @@ def _para_legado(nota: dict) -> dict:
     legado = copy.deepcopy(nota)
     legado.pop("municipio", None)
     legado.pop("_cclass_assumido", None)
+    if (nota.get("compra_governamental") or {}).get("tp_oper_gov") == 4:
+        legado["icms_previsto"] = True  # tpOperGov=4: a NT pede o ICMS previsto do fornecimento
+    legado.pop("compra_governamental", None)
     legado["emitente"].pop("crt", None)
+    legado["emitente"].pop("tp_regime_ibs_cbs", None)
     for item in legado["itens"]:
         item.pop("ibs_cbs", None)
     return legado
@@ -163,7 +167,7 @@ def _avisar_cclass(nota: dict, n: int, item: dict) -> None:
         )
 
 
-def _juntar(nota: dict, legado: dict, ibs: list[dict], rota: Rota) -> dict:
+def _juntar(nota: dict, legado: dict, ibs: list[dict], calculadora: str | None) -> dict:
     """Total de CBS/IBS só existe se todos os itens foram calculados; senão é null, nunca "0"."""
     totais = {"CBS": Decimal(0), "IBS": Decimal(0)}
     completo = True
@@ -186,7 +190,7 @@ def _juntar(nota: dict, legado: dict, ibs: list[dict], rota: Rota) -> dict:
     legado.setdefault("totais", {}).update(
         {k: str(v) if completo else None for k, v in totais.items()}
     )
-    legado["calculadora_ibs_cbs"] = rota.nome
+    legado["calculadora_ibs_cbs"] = calculadora
     legado["estado_ibs_cbs"] = _estado_geral(ibs)
     return legado
 
@@ -196,6 +200,17 @@ async def calcular(nota: dict) -> dict:
     nota = _normalizar(nota)
     _validar_municipio(nota, regime)  # antes de chamar qualquer dependência
     legado = await _legado(nota)  # 1º: ICMS, DIFAL, ST, IPI, PIS/COFINS
+    if regime is Regime.MEI:  # MEI (CRT 4) não informa IBS/CBS: a Receita recusa (VSN-019)
+        n = len(nota["itens"])
+        ibs = [
+            {
+                "estado": "NAO_APLICAVEL",
+                "erros": [],
+                "motivo": "MEI (CRT 4) não informa IBS/CBS (NT 2026.005)",
+            }
+            for _ in range(n)
+        ]
+        return _juntar(nota, legado, ibs, None)
     rota = rota_para(regime)  # roteamento.py: qual calculadora da Receita
     ibs = await _ibs_cbs(nota, legado, rota)  # 2º: IBS/CBS, com os valores do passo 1
-    return _juntar(nota, legado, ibs, rota)
+    return _juntar(nota, legado, ibs, rota.nome)

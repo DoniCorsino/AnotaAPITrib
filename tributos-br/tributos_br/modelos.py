@@ -30,8 +30,26 @@ def pct(valor: Decimal) -> Decimal:
 
 class Regime(str, Enum):
     SIMPLES = "simples"
+    MEI = "mei"
     PRESUMIDO = "presumido"
     REAL = "real"
+
+    @property
+    def no_das(self) -> bool:
+        """Simples e MEI recolhem ICMS, IPI, PIS e COFINS no DAS, sem destaque (LC 123/2006, art. 13)."""
+        return self in (Regime.SIMPLES, Regime.MEI)
+
+
+# finNFe da NF-e
+FINALIDADES = frozenset(["normal", "complementar", "ajuste", "devolucao", "credito", "debito"])
+_AVISO_FINALIDADE = {
+    "devolucao": "devolução (finNFe=4): os valores devem repetir os da nota de origem; informe os mesmos itens, CST e "
+    "alíquotas e confira o resultado contra a nota referenciada",
+    "complementar": "nota complementar (finNFe=2): calculada como nota normal; confira se a base é só a diferença a complementar",
+    "ajuste": "nota de ajuste (finNFe=3): calculada como nota normal; confira o valor ajustado",
+    "credito": "nota de crédito (finNFe=5): leva só IBS/CBS, sem ICMS, IPI, PIS e COFINS (NT 2025.002)",
+    "debito": "nota de débito (finNFe=6): leva só IBS/CBS, sem ICMS, IPI, PIS e COFINS (NT 2025.002)",
+}
 
 
 class Tratamento(str, Enum):
@@ -180,8 +198,23 @@ class Nota:
     consumidor_final: bool | None = None
     # sobrescreve o método da UF: unica | dupla | por_dentro
     metodo_difal: str | None = None
+    # finNFe: normal | complementar | ajuste | devolucao | credito | debito
+    finalidade: str = "normal"
+    # vICMSPrevisto (NT 2026.008): ICMS do fornecimento futuro, em nota de débito tipo 06 ou com tpOperGov=4
+    icms_previsto: bool = False
+
+    @property
+    def so_ibs_cbs(self) -> bool:
+        """Nota de crédito e de débito levam só IBS/CBS."""
+        return self.finalidade in ("credito", "debito")
 
     def __post_init__(self):
+        if self.finalidade not in FINALIDADES:
+            raise EntradaInvalida(
+                f"finalidade inválida: {self.finalidade!r} (use {', '.join(sorted(FINALIDADES))})",
+                "ENT-012",
+                "finalidade",
+            )
         if not self.itens:
             raise EntradaInvalida("a nota precisa de ao menos um item", "ENT-008", "itens")
         if self.emitente.uf == EXTERIOR:
@@ -229,6 +262,7 @@ def _tributo_dict(t: Tributo) -> dict:
 class ResultadoItem:
     item: Item
     tributos: dict[str, Tributo]
+    icms_previsto: Decimal | None = None
 
     @property
     def avisos(self) -> list[dict[str, str]]:
@@ -250,6 +284,7 @@ class ResultadoItem:
 @dataclass
 class ResultadoNota:
     itens: list[ResultadoItem]
+    finalidade: str = "normal"
 
     @property
     def totais(self) -> dict[str, Decimal]:
@@ -262,6 +297,11 @@ class ResultadoNota:
     @property
     def valor_nota(self) -> Decimal:
         return sum((r.valor_total for r in self.itens), ZERO)
+
+    @property
+    def _aviso_finalidade(self) -> list[dict[str, str]]:
+        texto = _AVISO_FINALIDADE.get(self.finalidade)
+        return [{"tributo": "NOTA", "aviso": texto}] if texto else []
 
     def como_dict(self) -> dict:
         """Decimal vira str, para o JSON não perder casa."""
@@ -286,10 +326,12 @@ class ResultadoNota:
                         "valor_total": _din(r.valor_total),
                         "tributos": {n: _tributo_dict(t) for n, t in r.tributos.items()},
                         # o que o emissor deve conferir, sem precisar abrir cada tributo
-                        "avisos": r.avisos,
+                        "avisos": r.avisos + self._aviso_finalidade,
                     }
+                    | ({"icms_previsto": _din(r.icms_previsto)} if r.icms_previsto is not None else {})
                     for r in self.itens
                 ],
+                "finalidade": self.finalidade,
                 "totais": {n: _din(v) for n, v in self.totais.items()},
                 "valor_nota": _din(self.valor_nota),
             }

@@ -30,7 +30,7 @@ def nota_de_dict(dados: dict) -> Nota:
         if isinstance(i.get("beneficio"), dict):
             i["beneficio"] = Beneficio(**i["beneficio"])
         itens.append(_apontando(f"#/itens/{n}", lambda i=i: Item(**i)))
-    extras = {k: dados[k] for k in ("consumidor_final", "metodo_difal") if k in dados}
+    extras = {k: dados[k] for k in ("consumidor_final", "metodo_difal", "finalidade", "icms_previsto") if k in dados}
     if "data" in dados:
         extras["data"] = date.fromisoformat(dados["data"])
     emitente = _apontando("#/emitente", lambda: Participante(**dados["emitente"]))

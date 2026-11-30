@@ -10,7 +10,7 @@ def calcular(nota: Nota, item: Item) -> Tributo | None:
     emit = nota.emitente
     if not emit.industria:
         return None
-    if emit.regime == Regime.SIMPLES:
+    if emit.regime.no_das:
         return Tributo(ZERO, ZERO, ZERO, "99", "IPI recolhido no DAS, sem destaque (LC 123/2006, art. 13)")
     if nota.exportacao:
         return Tributo(ZERO, ZERO, ZERO, "54", "exportação: IPI imune (CF, art. 153, §3º, III)")

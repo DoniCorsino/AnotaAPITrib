@@ -6,7 +6,7 @@ from decimal import Decimal
 
 from .. import tabelas
 from ..modelos import ZERO, Item, Nota, Regime, Tratamento, Tributo, centavos, pct
-from .aliquotas import _avisar, _interna
+from .aliquotas import _avisar, _interna, com_transicao
 from .beneficio import _Aplicado
 
 
@@ -49,10 +49,11 @@ def _substituicao(
         origem_mva += f"; {acordo.fundamento}"
 
     aliquota_dest, fcp, _, conferir = _interna(item, dest.uf, nota, st=True)
+    aliquota_dest = com_transicao(aliquota_dest, nota.data)
     _avisar(extras, conferir)
     mva_aplicada = mva
     # sem ajuste para o Simples (Conv. 142/18, cl. 11ª, §1º) nem com interna ≤ inter (Prot. 41/08, §7º)
-    if nota.interestadual and aliquota_dest > aliquota_propria and nota.emitente.regime != Regime.SIMPLES:
+    if nota.interestadual and aliquota_dest > aliquota_propria and not nota.emitente.regime.no_das:
         mva_aplicada = ((1 + pct(mva)) * (1 - pct(aliquota_propria)) / (1 - pct(aliquota_dest)) - 1) * 100
         mva_aplicada = mva_aplicada.quantize(Decimal("0.0001"))
     reducao = ZERO

@@ -39,7 +39,7 @@ def _simples(item: Item, nota: Nota, beneficio: _Aplicado | None, com_st: bool) 
         return Tributo(ZERO, ZERO, ZERO, "400", "não tributada pelo Simples Nacional; " + beneficio.fundamento)
     emit, dest = nota.emitente, nota.destinatario
     # LC 123, art. 23, §1º
-    if emit.aliquota_credito_sn and dest.regime != Regime.SIMPLES and not nota.consumidor_final:
+    if emit.aliquota_credito_sn and not dest.regime.no_das and not nota.consumidor_final:
         credito = centavos(item.valor_operacao * pct(emit.aliquota_credito_sn))
         return Tributo(
             ZERO,

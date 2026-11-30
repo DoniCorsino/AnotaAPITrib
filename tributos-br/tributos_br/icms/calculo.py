@@ -6,7 +6,15 @@ from decimal import Decimal
 
 from .. import tabelas
 from ..modelos import ZERO, Item, Nota, Regime, Tratamento, Tributo, centavos, pct
-from .aliquotas import _avisar, _interna, aliquota_interestadual
+from .aliquotas import (
+    ANO_FIM_ICMS,
+    _avisar,
+    _interna,
+    aliquota_interestadual,
+    aviso_transicao,
+    com_transicao,
+    fator_transicao,
+)
 from .beneficio import _beneficio
 from .difal import _difal
 from .proprio import _proprio, _simples
@@ -33,13 +41,21 @@ def _aviso_st_nao_calculada(nota: Nota, item: Item) -> str:
 
 def _exportacao(nota: Nota) -> dict[str, Tributo]:
     """Exportação: não incidência (CF, art. 155, §2º, X, a; LC 87/1996, art. 3º, II). Sem DIFAL, FCP nem ST."""
-    cst = "400" if nota.emitente.regime == Regime.SIMPLES else "41"
+    cst = "400" if nota.emitente.regime.no_das else "41"
     return {"ICMS": Tributo(ZERO, ZERO, ZERO, cst, "exportação: não incidência do ICMS (CF, art. 155, §2º, X, a)")}
+
+
+def _extinto(nota: Nota) -> dict[str, Tributo]:
+    """A partir de 2033 não há mais ICMS (EC 132/2023, ADCT art. 128)."""
+    cst = "400" if nota.emitente.regime.no_das else "41"
+    return {"ICMS": Tributo(ZERO, ZERO, ZERO, cst, "ICMS extinto a partir de 2033 (EC 132/2023, ADCT art. 128)")}
 
 
 def calcular(nota: Nota, item: Item, valor_ipi: Decimal) -> dict[str, Tributo]:
     if nota.exportacao:
         return _exportacao(nota)
+    if nota.data.year >= ANO_FIM_ICMS:
+        return _extinto(nota)
     emit, dest = nota.emitente, nota.destinatario
     if item.cest:
         tabelas.conferir_cest(item.cest, item.ncm)
@@ -50,6 +66,8 @@ def calcular(nota: Nota, item: Item, valor_ipi: Decimal) -> dict[str, Tributo]:
         fcp, conferir = ZERO, ""  # FCP de origem não vai na interestadual
     else:
         aliquota, fcp, fundamento, conferir = _interna(item, emit.uf, nota)
+    aliquota_cheia = aliquota
+    aliquota = com_transicao(aliquota, nota.data)  # 2029 a 2032: ICMS reduzido
 
     beneficio = _beneficio(item, nota, aliquota)
     reducao = beneficio.percentual if beneficio and beneficio.tratamento == Tratamento.REDUCAO_BASE else ZERO
@@ -58,13 +76,19 @@ def calcular(nota: Nota, item: Item, valor_ipi: Decimal) -> dict[str, Tributo]:
     sem_icms = beneficio is not None and beneficio.tratamento in (Tratamento.ISENCAO, Tratamento.NAO_TRIBUTADA)
 
     tributos: dict[str, Tributo] = {}
-    if emit.regime == Regime.SIMPLES:
+    if emit.regime.no_das:
         # Conv. 142/18, cl. 13ª, §1º: deduz o ICMS próprio como se fosse regime normal
         st = _substituicao(nota, item, valor_ipi, aliquota, ZERO if sem_icms else icms_cheio, ZERO, beneficio)
         tributos["ICMS"] = _simples(item, nota, beneficio, st is not None)
     else:
         tributos["ICMS"] = _proprio(base, base_cheia, aliquota, icms_cheio, beneficio, fundamento)
         _avisar(tributos["ICMS"].extras, conferir)
+        if aliquota != aliquota_cheia:
+            tributos["ICMS"].extras |= {
+                "aliquota_cheia": aliquota_cheia,
+                "fator_transicao": fator_transicao(nota.data),
+            }
+            _avisar(tributos["ICMS"].extras, aviso_transicao(nota.data))
         valor_fcp = ZERO
         if fcp and tributos["ICMS"].valor:
             valor_fcp = centavos(base * pct(fcp))

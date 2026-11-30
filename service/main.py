@@ -59,6 +59,31 @@ EXEMPLOS = {
             ],
         },
     },
+    "simples_crt3_opcao_simples": {
+        "summary": "CRT 3 que optou pelo Simples (tp_regime_ibs_cbs = 2)",
+        "value": {
+            "emitente": {
+                "uf": "SP",
+                "regime": "simples",
+                "crt": "3",
+                "tp_regime_ibs_cbs": 2,
+            },
+            "destinatario": {"uf": "SP"},
+            "data": "2027-03-15",
+            "itens": [
+                {
+                    "ncm": "84713012",
+                    "valor": "1000",
+                    "ibs_cbs": {
+                        "cclass_trib": "000001",
+                        "c_ativ_sn": "01",
+                        "p_ibs_sn": "1.25",
+                        "p_cbs_sn": "2.75",
+                    },
+                }
+            ],
+        },
+    },
 }
 
 app = FastAPI(title="service", version="0.1.0", lifespan=ciclo_de_vida)

@@ -8,6 +8,7 @@ from enum import Enum
 class Regime(str, Enum):
     REGULAR = "regular"  # lucro real ou presumido: calculadora do regime geral
     SIMPLES = "simples"  # Simples Nacional: calculadora própria
+    MEI = "mei"  # CRT 4: não informa IBS/CBS (NT 2026.005), nenhuma calculadora é chamada
 
 
 # valores aceitos hoje pelo tributos-br no campo emitente.regime
@@ -15,6 +16,7 @@ _REGIMES = {
     "real": Regime.REGULAR,
     "presumido": Regime.REGULAR,
     "simples": Regime.SIMPLES,
+    "mei": Regime.MEI,
 }
 
 
@@ -28,5 +30,5 @@ def obter_regime(nota: dict) -> Regime:
         return _REGIMES[bruto]
     except KeyError:
         raise ValueError(
-            f"regime desconhecido: {bruto!r} (use real, presumido ou simples)"
+            f"regime desconhecido: {bruto!r} (use real, presumido, simples ou mei)"
         ) from None

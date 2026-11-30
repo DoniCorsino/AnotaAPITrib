@@ -3,6 +3,7 @@
 Entrada de IBS/CBS no item da nota (bloco `ibs_cbs`):
   regime regular: cst, cclass_trib e, a partir de 2027, aliquotas_nominais {cbs, ibs_estadual, ibs_municipal}
   Simples:        cclass_trib, c_ativ_sn, p_ibs_sn, p_cbs_sn
+Compra governamental, na nota: compra_governamental {tp_ente_gov 1 a 4, tp_oper_gov 1 a 5 (opcional)}
 """
 
 from __future__ import annotations
@@ -23,6 +24,7 @@ CODIGOS = {
     "c_ativ_sn": "SVC-105",
     "p_ibs_sn": "SVC-106",
     "p_cbs_sn": "SVC-107",
+    "compra_governamental": "SVC-109",
 }
 
 
@@ -49,6 +51,34 @@ def _bloco(item: dict, campo: str, n: int):
             f"#/itens/{n - 1}/ibs_cbs/{campo}",
         )
     return valor
+
+
+def _compra_governamental(nota: dict) -> tuple[int, int | None] | None:
+    """(tpEnteGov, tpOperGov) da nota, ou None quando não é compra governamental."""
+    bloco = nota.get("compra_governamental")
+    if not bloco:
+        return None
+
+    def inteiro(campo, validos, obrigatorio):
+        valor = bloco.get(campo)
+        if valor in (None, "") and not obrigatorio:
+            return None
+        try:
+            numero = int(valor)
+        except (TypeError, ValueError):
+            numero = None
+        if numero not in validos:
+            raise EntradaInvalida(
+                f"compra_governamental.{campo} deve ser um de {sorted(validos)}",
+                CODIGOS["compra_governamental"],
+                f"#/compra_governamental/{campo}",
+            )
+        return numero
+
+    return (
+        inteiro("tp_ente_gov", {1, 2, 3, 4}, True),
+        inteiro("tp_oper_gov", {1, 2, 3, 4, 5}, False),
+    )
 
 
 def _exportacao(nota: dict) -> bool:
@@ -101,7 +131,7 @@ def montar_regular(nota: dict, legado: dict) -> dict:
             "gComponentesBC": {k: v for k, v in componentes.items() if v is not None},
         }
         if ano >= 2027:  # antes disso a Receita proíbe o campo
-            nominais = _bloco(item, "aliquotas_nominais", n)
+            nominais = (item.get("ibs_cbs") or {}).get("aliquotas_nominais") or {}
             faltam = [
                 c
                 for c in ("cbs", "ibs_estadual", "ibs_municipal")
@@ -109,7 +139,9 @@ def montar_regular(nota: dict, legado: dict) -> dict:
             ]
             if faltam:
                 raise EntradaInvalida(
-                    f"ibs_cbs.aliquotas_nominais.{faltam[0]} é obrigatório no item {n}",
+                    f"ibs_cbs.aliquotas_nominais.{faltam[0]} é obrigatório no item {n} "
+                    f"a partir de 2027: a Receita ainda não publica alíquota de referência "
+                    f"para esse ano, então a API não consegue preencher",
                     CODIGOS["aliquotas_nominais"],
                     f"#/itens/{n - 1}/ibs_cbs/aliquotas_nominais/{faltam[0]}",
                 )
@@ -119,7 +151,7 @@ def montar_regular(nota: dict, legado: dict) -> dict:
                 "ibsMunicipal": _dec(nominais["ibs_municipal"]),
             }
         itens.append(saida)
-    return {
+    operacao = {
         "id": uuid.uuid4().hex,
         "versao": "1.0.0",
         "dhFatoGerador": f"{nota['data']}T00:00:00-03:00",
@@ -131,12 +163,47 @@ def montar_regular(nota: dict, legado: dict) -> dict:
         "tpDoc": 55,
         "itens": itens,
     }
+    if governo := _compra_governamental(nota):
+        ente, oper = governo
+        operacao["gCompraGov"] = {"tpEnteGov": ente} | (
+            {"tpOperGov": oper} if oper else {}
+        )
+    return operacao
+
+
+# grupos da Receita que viram campo próprio quando existem: (nome na Receita, onde fica, nome no item)
+_EXTRAS_GRUPO = (
+    ("gTribRegular", "tributacao_regular"),
+    ("gTribCompraGov", "compra_governamental"),
+)
+_EXTRAS_IBSCBS = (
+    ("gIBSCBSMono", "monofasico"),
+    ("gCredPresOper", "credito_presumido"),
+    ("gEstornoCred", "estorno_credito"),
+    ("gAjusteCompet", "ajuste_competencia"),
+    ("gTransfCred", "transferencia_credito"),
+)
+
+
+def _extras_regular(ibscbs: dict, grupo: dict) -> dict:
+    extras = {
+        novo: grupo[velho] for velho, novo in _EXTRAS_GRUPO if grupo.get(velho)
+    }
+    extras |= {novo: ibscbs[velho] for velho, novo in _EXTRAS_IBSCBS if ibscbs.get(velho)}
+    return extras
+
+
+def _diferimento(componente: dict) -> dict:
+    """gDif da Receita (pDif e vDif): só aparece quando há diferimento."""
+    dif = componente.get("gDif")
+    return {"diferimento": {"percentual": dif.get("pDif"), "valor": dif.get("vDif")}} if dif else {}
 
 
 def ler_regular(resposta: dict) -> list[dict]:
     saida = []
     for obj in resposta.get("objetos", []):
-        grupo = ((obj.get("tribCalc") or {}).get("IBSCBS") or {}).get("gIBSCBS") or {}
+        ibscbs = (obj.get("tribCalc") or {}).get("IBSCBS") or {}
+        grupo = ibscbs.get("gIBSCBS") or {}
         item = {
             "estado": obj.get("estadoItem"),
             "erros": obj.get("erros", []),
@@ -162,21 +229,25 @@ def ler_regular(resposta: dict) -> list[dict]:
                         "pAliqEfet", cbs.get("pCBS")
                     ),
                     "valor": cbs.get("vCBS"),
-                },
+                }
+                | _diferimento(cbs),
                 "ibs_uf": {
                     "aliquota": (uf.get("gRed") or {}).get(
                         "pAliqEfet", uf.get("pIBSUF")
                     ),
                     "valor": uf.get("vIBSUF"),
-                },
+                }
+                | _diferimento(uf),
                 "ibs_mun": {
                     "aliquota": (mun.get("gRed") or {}).get(
                         "pAliqEfet", mun.get("pIBSMun")
                     ),
                     "valor": mun.get("vIBSMun"),
-                },
+                }
+                | _diferimento(mun),
                 "ibs": {"valor": grupo.get("vIBS")},
             }
+        item |= _extras_regular(ibscbs, grupo)
         saida.append(item)
     return saida
 
@@ -203,7 +274,7 @@ def montar_simples(nota: dict, legado: dict) -> dict:
                 "pCBSSN": str(_bloco(item, "p_cbs_sn", n)),
             }
         )
-    return {
+    operacao = {
         "id": uuid.uuid4().hex,
         "versao": "2.0.0",
         "data": nota["data"],
@@ -211,6 +282,13 @@ def montar_simples(nota: dict, legado: dict) -> dict:
         "CRT": str(nota["emitente"].get("crt", "1")),
         "itens": itens,
     }
+    if governo := _compra_governamental(nota):
+        operacao["tpEnteGov"] = str(governo[0])
+    # CRT 3 que optou pelo Simples: a Receita só calcula com tpRegimeIBSCBS=2 (NT 2026.005, C21a)
+    tp_regime = nota["emitente"].get("tp_regime_ibs_cbs")
+    if tp_regime not in (None, ""):
+        operacao["tpRegimeIBSCBS"] = str(tp_regime)
+    return operacao
 
 
 def ler_simples(resposta: dict) -> list[dict]:
@@ -227,6 +305,11 @@ def ler_simples(resposta: dict) -> list[dict]:
                 "base_calculo": t.get("vBC"),
                 "cbs": {"aliquota": t.get("pCBSSN"), "valor": t.get("vCBSSN")},
                 "ibs": {"aliquota": t.get("pIBSSN"), "valor": t.get("vIBSSN")},
+                # CRT 3 que optou pelo Simples: o imposto existe, mas fica pendente/suspenso e o devido é 0.00
+                "pendente_suspenso": {
+                    "cbs": t.get("vCBSPendSusp"),
+                    "ibs": t.get("vIBSPendSusp"),
+                },
             }
         saida.append(item)
     return saida

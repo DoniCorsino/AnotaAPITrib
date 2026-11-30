@@ -41,6 +41,7 @@ LEGADO = {
         ("real", Regime.REGULAR),
         ("presumido", Regime.REGULAR),
         ("simples", Regime.SIMPLES),
+        ("mei", Regime.MEI),
     ],
 )
 def test_regime_do_emitente(regime, esperado):
@@ -53,7 +54,7 @@ def test_regime_padrao_e_lucro_real():
 
 def test_regime_invalido():
     with pytest.raises(ValueError, match="regime desconhecido"):
-        obter_regime({"emitente": {"regime": "mei"}})
+        obter_regime({"emitente": {"regime": "lucro"}})
     with pytest.raises(ValueError, match="emitente ausente"):
         obter_regime({})
 
@@ -136,6 +137,30 @@ def test_simples_base_sem_subtrair_icms():
         item["baseCalculo"] == "1030.00"
     )  # valor_operacao do tributos-br, sem ICMS/PIS/COFINS
     assert (item["cAtivSN"], item["pIBSSN"], item["pCBSSN"]) == ("01", "0.10", "0.90")
+
+
+def test_simples_envia_tp_regime_ibs_cbs_so_quando_informado():
+    nota = {
+        **NOTA,
+        "emitente": {"uf": "SP", "regime": "simples", "crt": "3"},
+        "itens": [
+            {
+                "ncm": "84713012",
+                "valor": "1000",
+                "ibs_cbs": {
+                    "cclass_trib": "000001",
+                    "c_ativ_sn": "01",
+                    "p_ibs_sn": "1.25",
+                    "p_cbs_sn": "2.75",
+                },
+            }
+        ],
+    }
+    legado = {"itens": [{"valor_operacao": "1000.00", "tributos": {}}]}
+    assert "tpRegimeIBSCBS" not in payloads.montar_simples(nota, legado)
+    nota["emitente"]["tp_regime_ibs_cbs"] = 2
+    p = payloads.montar_simples(nota, legado)
+    assert p["CRT"] == "3" and p["tpRegimeIBSCBS"] == "2"
 
 
 def test_ler_regular_resposta_da_receita():
@@ -241,3 +266,20 @@ def test_avisa_quando_o_cclass_trib_nao_esta_entre_os_sugeridos_do_ncm():
     nota["itens"][0]["ibs_cbs"]["cclass_trib"] = "200003"
     legado = {"itens": [{"cclass_trib_sugeridos": ["200003", "200034"]}]}
     assert "avisos" not in _juntar(nota, legado, [ok], rota)["itens"][0]
+
+
+def test_2027_sem_aliquotas_nominais_explica_o_motivo():
+    nota = {**NOTA, "data": "2027-03-15"}
+    with pytest.raises(payloads.EntradaInvalida, match="ainda não publica") as erro:
+        payloads.montar_regular(nota, LEGADO)
+    assert erro.value.codigo == "SVC-104"
+    assert erro.value.pointer.startswith("#/itens/0/ibs_cbs/aliquotas_nominais/")
+
+
+def test_tp_oper_gov_4_pede_icms_previsto_ao_legado():
+    from service import calculo
+
+    nota = {**NOTA, "compra_governamental": {"tp_ente_gov": 1, "tp_oper_gov": 4}}
+    legado = calculo._para_legado(nota)
+    assert legado["icms_previsto"] is True and "compra_governamental" not in legado
+    assert "icms_previsto" not in calculo._para_legado(NOTA)

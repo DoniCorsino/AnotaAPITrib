@@ -1,6 +1,6 @@
 # API de cálculo: desenho do JSON de entrada e saída
 
-Rascunho para discussão. Nada aqui está implementado ainda.
+Os exemplos de entrada e saída abaixo são chamadas reais ao `service` (`POST /v1/calcular`). As seções finais descrevem o que já está implementado.
 
 ## Objetivo
 
@@ -19,20 +19,35 @@ cliente <- JSON único <-----------------------------+
 
 ## Entrada: `POST /v1/calcular`
 
+Payload real, aceito pelo `service` (resposta abaixo gerada com ele):
+
 ```json
 {
-  "emitente":     { "uf": "SP", "regime": "real" },
+  "emitente": { "uf": "SP", "regime": "real", "industria": true, "cnpj": "12345678000195" },
   "destinatario": { "uf": "RJ", "contribuinte_icms": false },
   "data": "2026-10-23",
   "consumidor_final": true,
-  "municipio": 3550308,
+  "finalidade": "normal",
+  "municipio": 3304557,
   "itens": [
     {
       "ncm": "84713012",
+      "descricao": "Notebook 14 pol",
       "valor": "1000",
       "frete": "50",
+      "seguro": "10",
+      "outras": "5",
       "desconto": "20",
       "origem": 0,
+      "ibs_cbs": { "cst": "000", "cclass_trib": "000001" }
+    },
+    {
+      "ncm": "38151210",
+      "descricao": "Catalisador automotivo",
+      "cest": "0100100",
+      "valor": "300",
+      "frete": "15",
+      "origem": 1,
       "ibs_cbs": { "cst": "000", "cclass_trib": "000001" }
     }
   ]
@@ -46,31 +61,246 @@ cliente <- JSON único <-----------------------------+
 
 ## Saída
 
+Resposta real do `service` para a entrada acima (HTTP 200, dois itens):
+
 ```json
 {
-  "valor_nota": "1030.00",
   "itens": [
     {
-      "numero": 1,
+      "ncm": "84713012",
+      "valor_operacao": "1045.00",
+      "valor_total": "1201.75",
       "tributos": {
-        "ICMS":   { "base": "1030.00", "aliquota": "12", "valor": "123.60", "cst": "00", "fundamento": "..." },
-        "PIS":    { "...": "..." },
-        "COFINS": { "...": "..." }
+        "IPI": {
+          "base": "1045.00",
+          "aliquota": "15",
+          "valor": "156.75",
+          "cst": "50",
+          "fundamento": "TIPI (Decreto 11.158/2022), NCM 84713012",
+          "extras": {}
+        },
+        "ICMS": {
+          "base": "1201.75",
+          "aliquota": "12",
+          "valor": "144.21",
+          "cst": "00",
+          "fundamento": "Res. Senado 22/1989",
+          "extras": {}
+        },
+        "DIFAL": {
+          "base": "1201.75",
+          "aliquota": "20",
+          "valor": "96.14",
+          "cst": null,
+          "fundamento": "EC 87/2015, LC 190/2022; base única em RJ (Consulta SEFAZ-RJ 69/2024); alíquota modal de RJ (Lei RJ 10.253/2023 (art. 14 da Lei 2.657/1996); FECP: LC 210/2023)",
+          "extras": {
+            "aliquota_interestadual": "12",
+            "aliquota_diferenca": "8",
+            "valor_icms_origem": "144.21",
+            "metodo": "unica"
+          }
+        },
+        "FCP_DIFAL": {
+          "base": "1201.75",
+          "aliquota": "2",
+          "valor": "24.04",
+          "cst": null,
+          "fundamento": "FCP de RJ",
+          "extras": {}
+        },
+        "PIS": {
+          "base": "900.79",
+          "aliquota": "1.65",
+          "valor": "14.86",
+          "cst": "01",
+          "fundamento": "não cumulativo (Leis 10.637/2002 e 10.833/2003); base sem o ICMS (STF, Tema 69)",
+          "extras": {}
+        },
+        "COFINS": {
+          "base": "900.79",
+          "aliquota": "7.6",
+          "valor": "68.46",
+          "cst": "01",
+          "fundamento": "não cumulativo (Leis 10.637/2002 e 10.833/2003); base sem o ICMS (STF, Tema 69)",
+          "extras": {}
+        }
       },
+      "avisos": [],
+      "cclass_trib_sugeridos": [],
+      "numero": 1,
       "ibs_cbs": {
         "estado": "CALCULADO",
-        "base_calculo": "744.15",
-        "cst": "000",
-        "cclass_trib": "000001",
-        "cbs":     { "aliquota": "0.9", "valor": "6.70" },
-        "ibs_uf":  { "aliquota": "0.1", "valor": "0.74" },
-        "ibs_mun": { "aliquota": "0",   "valor": "0.00" },
         "erros": [],
-        "oficial": { "...": "tribCalc da Receita, sem alteração" }
+        "oficial": {
+          "IBSCBS": {
+            "CST": "000",
+            "cClassTrib": "000001",
+            "gIBSCBS": {
+              "vBC": "697.29",
+              "gIBSUF": {
+                "pIBSUF": "0.10",
+                "vIBSUF": "0.70"
+              },
+              "gIBSMun": {
+                "pIBSMun": "0.00",
+                "vIBSMun": "0.00"
+              },
+              "vIBS": "0.70",
+              "gCBS": {
+                "pCBS": "0.90",
+                "vCBS": "6.28"
+              }
+            },
+            "memoriaCalculo": {
+              "cbs": "Operação de consumo com enquadramento legal em LC 214/2025, tributada conforme Tributação integral. A base de cálculo utilizada é de R$ 697,29, com alíquota de 0,90%.",
+              "ibsUF": "Operação de consumo com enquadramento legal em LC 214/2025, tributada conforme Tributação integral. A base de cálculo utilizada é de R$ 697,29, com alíquota de 0,10%.",
+              "ibsMun": "Operação de consumo com enquadramento legal em LC 214/2025, tributada conforme Tributação integral. A base de cálculo utilizada é de R$ 697,29, com alíquota de 0,00%."
+            }
+          }
+        },
+        "base_calculo": "697.29",
+        "cbs": {
+          "aliquota": "0.90",
+          "valor": "6.28"
+        },
+        "ibs_uf": {
+          "aliquota": "0.10",
+          "valor": "0.70"
+        },
+        "ibs_mun": {
+          "aliquota": "0.00",
+          "valor": "0.00"
+        },
+        "ibs": {
+          "valor": "0.70"
+        }
+      }
+    },
+    {
+      "ncm": "38151210",
+      "valor_operacao": "315.00",
+      "valor_total": "335.48",
+      "tributos": {
+        "IPI": {
+          "base": "315.00",
+          "aliquota": "6.5",
+          "valor": "20.48",
+          "cst": "50",
+          "fundamento": "TIPI (Decreto 11.158/2022), NCM 38151210",
+          "extras": {}
+        },
+        "ICMS": {
+          "base": "335.48",
+          "aliquota": "4",
+          "valor": "13.42",
+          "cst": "00",
+          "fundamento": "Res. Senado 13/2012 (mercadoria importada, origem 1)",
+          "extras": {}
+        },
+        "DIFAL": {
+          "base": "335.48",
+          "aliquota": "20",
+          "valor": "53.68",
+          "cst": null,
+          "fundamento": "EC 87/2015, LC 190/2022; base única em RJ (Consulta SEFAZ-RJ 69/2024); alíquota modal de RJ (Lei RJ 10.253/2023 (art. 14 da Lei 2.657/1996); FECP: LC 210/2023)",
+          "extras": {
+            "aliquota_interestadual": "4",
+            "aliquota_diferenca": "16",
+            "valor_icms_origem": "13.42",
+            "metodo": "unica"
+          }
+        },
+        "FCP_DIFAL": {
+          "base": "335.48",
+          "aliquota": "2",
+          "valor": "6.71",
+          "cst": null,
+          "fundamento": "FCP de RJ",
+          "extras": {}
+        },
+        "PIS": {
+          "base": "301.58",
+          "aliquota": "1.65",
+          "valor": "4.98",
+          "cst": "01",
+          "fundamento": "não cumulativo (Leis 10.637/2002 e 10.833/2003); base sem o ICMS (STF, Tema 69)",
+          "extras": {}
+        },
+        "COFINS": {
+          "base": "301.58",
+          "aliquota": "7.6",
+          "valor": "22.92",
+          "cst": "01",
+          "fundamento": "não cumulativo (Leis 10.637/2002 e 10.833/2003); base sem o ICMS (STF, Tema 69)",
+          "extras": {}
+        }
+      },
+      "avisos": [],
+      "cclass_trib_sugeridos": [],
+      "numero": 2,
+      "ibs_cbs": {
+        "estado": "CALCULADO",
+        "erros": [],
+        "oficial": {
+          "IBSCBS": {
+            "CST": "000",
+            "cClassTrib": "000001",
+            "gIBSCBS": {
+              "vBC": "213.29",
+              "gIBSUF": {
+                "pIBSUF": "0.10",
+                "vIBSUF": "0.21"
+              },
+              "gIBSMun": {
+                "pIBSMun": "0.00",
+                "vIBSMun": "0.00"
+              },
+              "vIBS": "0.21",
+              "gCBS": {
+                "pCBS": "0.90",
+                "vCBS": "1.92"
+              }
+            },
+            "memoriaCalculo": {
+              "cbs": "Operação de consumo com enquadramento legal em LC 214/2025, tributada conforme Tributação integral. A base de cálculo utilizada é de R$ 213,29, com alíquota de 0,90%.",
+              "ibsUF": "Operação de consumo com enquadramento legal em LC 214/2025, tributada conforme Tributação integral. A base de cálculo utilizada é de R$ 213,29, com alíquota de 0,10%.",
+              "ibsMun": "Operação de consumo com enquadramento legal em LC 214/2025, tributada conforme Tributação integral. A base de cálculo utilizada é de R$ 213,29, com alíquota de 0,00%."
+            }
+          }
+        },
+        "base_calculo": "213.29",
+        "cbs": {
+          "aliquota": "0.90",
+          "valor": "1.92"
+        },
+        "ibs_uf": {
+          "aliquota": "0.10",
+          "valor": "0.21"
+        },
+        "ibs_mun": {
+          "aliquota": "0.00",
+          "valor": "0.00"
+        },
+        "ibs": {
+          "valor": "0.21"
+        }
       }
     }
   ],
-  "totais": { "ICMS": "123.60", "PIS": "...", "COFINS": "...", "CBS": "6.70", "IBS": "0.74" }
+  "finalidade": "normal",
+  "totais": {
+    "IPI": "177.23",
+    "ICMS": "157.63",
+    "DIFAL": "149.82",
+    "FCP_DIFAL": "30.75",
+    "PIS": "19.84",
+    "COFINS": "91.38",
+    "CBS": "8.20",
+    "IBS": "0.91"
+  },
+  "valor_nota": "1537.23",
+  "calculadora_ibs_cbs": "regime-regular",
+  "estado_ibs_cbs": "COMPLETO"
 }
 ```
 
@@ -103,9 +333,28 @@ O código está em `service/`, um arquivo por responsabilidade: `regime.py` lê 
 Campos do bloco `ibs_cbs` de cada item, conforme o regime:
 
 - **Regime regular:** `cst`, `cclass_trib` e, a partir de 2027, `aliquotas_nominais` (`cbs`, `ibs_estadual`, `ibs_municipal`). A base de cálculo vai como `gComponentesBC` e a calculadora aplica a vigência de cada componente.
-- **Simples Nacional:** `cclass_trib`, `c_ativ_sn`, `p_ibs_sn` e `p_cbs_sn`. A base é produtos + frete + seguro + outras − desconto, sem subtrair ICMS, PIS e COFINS. O emitente pode informar `crt` (padrão `1`).
+- **Simples Nacional:** `cclass_trib`, `c_ativ_sn`, `p_ibs_sn` e `p_cbs_sn`. A base é produtos + frete + seguro + outras − desconto, sem subtrair ICMS, PIS e COFINS. O emitente pode informar `crt` (padrão `1`) e, para CRT 3 que optou pelo Simples, `tp_regime_ibs_cbs` (`2`); só é enviado quando informado. Sem ele, CRT 3 volta VSN-019 da Receita. MEI (CRT 4) também volta VSN-019.
 
 Limitação observada: a calculadora do Simples só aceita NF-e a partir de 2027. Antes disso responde VSN-015 (tpDoc não suportado), e o item volta com `estado` igual a `INCONSISTENCIA_ENTRADA`.
+
+## Compra governamental e campos extras do IBS/CBS
+
+- **Entrada**, na nota: `compra_governamental: {"tp_ente_gov": 1 a 4, "tp_oper_gov": 1 a 5}` (`tp_oper_gov` é opcional e só vale no regime regular). Vai como `gCompraGov` no regime regular e como `tpEnteGov` no Simples. Valor inválido volta SVC-109 no item.
+- **Saída do regime regular**, no `ibs_cbs` do item, só quando a Receita devolve: `diferimento` (`percentual`, `valor`) dentro de `cbs`, `ibs_uf` e `ibs_mun`; `tributacao_regular`, `compra_governamental`, `monofasico`, `credito_presumido`, `estorno_credito`, `ajuste_competencia` e `transferencia_credito`. O texto original continua em `oficial`.
+- **Saída do Simples:** `pendente_suspenso` (`cbs`, `ibs`). No CRT 3 que optou pelo Simples, `cbs.valor` e `ibs.valor` saem `0.00` porque o imposto fica pendente ou suspenso; o valor está aqui.
+
+## MEI e finalidade da nota
+
+- **MEI:** `emitente.regime = "mei"` (CRT 4). Recolhe tudo no DAS como o Simples: ICMS CSOSN 102, IPI CST 99, PIS/COFINS CST 49, sem DIFAL. O IBS/CBS volta `NAO_APLICAVEL` (a Receita recusa o MEI com VSN-019) e `calculadora_ibs_cbs` fica `null`.
+- **`finalidade`** (nota, padrão `normal`): `normal`, `complementar`, `ajuste`, `devolucao`, `credito` ou `debito`. Outro valor volta 422 com ENT-012.
+  - `devolucao`, `complementar` e `ajuste`: calcula como nota normal e traz em `itens[].avisos` um aviso de tributo `NOTA` para conferir contra a nota de origem. A API não recebe a nota original, então não copia os valores dela.
+  - `credito` e `debito`: sem ICMS, IPI, PIS e COFINS (`tributos` vazio). Só o IBS/CBS é calculado.
+- A Receita não recebe a finalidade: as calculadoras ignoram `finNFe`.
+
+## ICMS previsto e transição do ICMS
+
+- **`icms_previsto`** (nota, `true`): cada item traz `icms_previsto`, o ICMS próprio que o fornecimento futuro terá (`"0.00"` se não houver). Serve à nota de débito tipo 06 (`finalidade: "debito"`) e à nota com `tpOperGov` 4, e a API o liga sozinha quando `compra_governamental.tp_oper_gov` é 4. Em `credito` e `debito` os `tributos` seguem vazios; o valor sai só em `icms_previsto`.
+- **Transição (EC 132/2023, ADCT art. 128):** o ICMS usa 90%, 80%, 70% e 60% das alíquotas vigentes em 2029, 2030, 2031 e 2032, e não existe mais a partir de 2033 (CST 41, ou 400 no Simples). A redução vale para a alíquota própria, a interestadual, o DIFAL e a ST. O ICMS traz `aliquota_cheia`, `fator_transicao` e um aviso em `conferir`. **Não aplicado:** a redução dos benefícios fiscais e o FCP, que seguem como antes. Confirme os percentuais e a alíquota fixada pela UF na fonte oficial.
 
 ## Códigos e estados do IBS/CBS no item
 
