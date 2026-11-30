@@ -41,8 +41,13 @@ def test_aviso_e_alquota_cheia_na_transicao():
     assert "conferir" not in _icms("2028-06-01").extras
 
 
-def test_interestadual_tambem_reduz():
-    assert _icms("2030-06-01", uf_dest="MG").aliquota == Decimal("9.6")
+def test_interestadual_fica_cheia_e_a_interna_do_destino_reduz():
+    icms = _icms("2030-06-01", uf_dest="MG")
+    assert icms.aliquota == 12 and "aliquota_cheia" not in icms.extras
+    antes = calcular(_nota("2028-06-01", uf_dest="RJ")).itens[0].tributos["DIFAL"]
+    depois = calcular(_nota("2030-06-01", uf_dest="RJ")).itens[0].tributos["DIFAL"]
+    assert depois.aliquota == antes.aliquota * Decimal("0.8")  # interna do destino reduzida
+    assert depois.extras["aliquota_interestadual"] == antes.extras["aliquota_interestadual"]  # interestadual cheia
 
 
 def test_icms_extinto_em_2033():

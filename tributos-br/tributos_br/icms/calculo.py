@@ -46,9 +46,9 @@ def _exportacao(nota: Nota) -> dict[str, Tributo]:
 
 
 def _extinto(nota: Nota) -> dict[str, Tributo]:
-    """A partir de 2033 não há mais ICMS (EC 132/2023, ADCT art. 128)."""
+    """A partir de 2033 não há mais ICMS (EC 132/2023, ADCT art. 129)."""
     cst = "400" if nota.emitente.regime.no_das else "41"
-    return {"ICMS": Tributo(ZERO, ZERO, ZERO, cst, "ICMS extinto a partir de 2033 (EC 132/2023, ADCT art. 128)")}
+    return {"ICMS": Tributo(ZERO, ZERO, ZERO, cst, "ICMS extinto a partir de 2033 (EC 132/2023, ADCT art. 129)")}
 
 
 def calcular(nota: Nota, item: Item, valor_ipi: Decimal) -> dict[str, Tributo]:
@@ -67,7 +67,8 @@ def calcular(nota: Nota, item: Item, valor_ipi: Decimal) -> dict[str, Tributo]:
     else:
         aliquota, fcp, fundamento, conferir = _interna(item, emit.uf, nota)
     aliquota_cheia = aliquota
-    aliquota = com_transicao(aliquota, nota.data)  # 2029 a 2032: ICMS reduzido
+    if not nota.interestadual:  # a interestadual é do Senado e o art. 128 só trata das alíquotas das legislações estaduais
+        aliquota = com_transicao(aliquota, nota.data)  # 2029 a 2032: ICMS reduzido
 
     beneficio = _beneficio(item, nota, aliquota)
     reducao = beneficio.percentual if beneficio and beneficio.tratamento == Tratamento.REDUCAO_BASE else ZERO

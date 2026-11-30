@@ -13,7 +13,7 @@ _SUL_SUDESTE_SEM_ES = frozenset(["MG", "PR", "RJ", "RS", "SC", "SP"])
 _ORIGENS_4_PORCENTO = frozenset({1, 2, 3, 8})
 
 
-# EC 132/2023, ADCT art. 128: o ICMS cai a 90%, 80%, 70% e 60% das alíquotas vigentes de 2029 a 2032 e acaba em 2033
+# EC 132/2023, ADCT art. 128 (9/10, 8/10, 7/10 e 6/10 de 2029 a 2032) e art. 129 (extinção em 2033)
 _TRANSICAO = {2029: Decimal("0.9"), 2030: Decimal("0.8"), 2031: Decimal("0.7"), 2032: Decimal("0.6")}
 ANO_FIM_ICMS = 2033
 
