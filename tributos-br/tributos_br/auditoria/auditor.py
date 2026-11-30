@@ -9,16 +9,20 @@ from ..calculo import calcular
 from ..modelos import ZERO, Nota, Regime
 from .base import _Base
 from .contas import Contas
+from .ibscbs import IbsCbs
 from .itens import Itens
 from .leitor import _dec, _txt
 from .regras import Regras
 from .relatorio import Relatorio
 
 
-class _Auditoria(_Base, Contas, Itens, Regras):
+class _Auditoria(_Base, Contas, IbsCbs, Itens, Regras):
     def rodar(self) -> Relatorio:
         for det in self.dets:
             self.contas(int(det.get("nItem")), det)
+            self.ibscbs(int(det.get("nItem")), det)
+        self.totais_ibscbs()
+        self.vitem_e_vnftot()
         ide = self.inf.find("ide")
         if _txt(ide, "tpNF") == "0" or _txt(ide, "finNFe") in ("2", "3", "4"):
             self.anotar(

@@ -5,7 +5,7 @@ from __future__ import annotations
 from decimal import Decimal
 
 from .. import tabelas
-from ..modelos import ZERO, Beneficio, Item, Regime, Tratamento
+from ..modelos import ZERO, Beneficio, Item, MonofasicoICMS, Regime, Tratamento
 from .leitor import _dec, _grupo, _no, _txt
 
 _SEM_PIS_COFINS = {"04": "monofasico", "06": "aliquota_zero", "07": "isenta", "09": "suspensao"}
@@ -52,6 +52,7 @@ class Itens:
             self.st_interestadual(n, cest, icms)
         beneficio = _beneficio(icms, _txt(prod, "cBenef"))
         return Item(
+            icms_monofasico=_monofasico(icms),
             ncm=ncm,
             valor=_dec(prod, "vProd"),
             origem=int(_txt(icms, "orig") or 0),
@@ -84,6 +85,17 @@ class Itens:
             detalhe = f"diferente da modal de {uf}: confira se o produto tem alíquota própria"
         self.anotar("aviso", "alíquota interna", informada, esperada, n, detalhe)
         return informada
+
+
+def _monofasico(icms) -> MonofasicoICMS | None:
+    """Grupos de ICMS monofásico da NF-e: a quantidade e a ad rem vêm da nota, só a conta é conferida."""
+    if icms is None or icms.tag not in ("ICMS02", "ICMS15", "ICMS61"):
+        return None
+    if icms.tag == "ICMS61":
+        quantidade, ad_rem, cst = _dec(icms, "qBCMonoRet"), _dec(icms, "adRemICMSRet"), "61"
+    else:
+        quantidade, ad_rem, cst = _dec(icms, "qBCMono"), _dec(icms, "adRemICMS"), "02"
+    return MonofasicoICMS(quantidade or ZERO, ad_rem or ZERO, cst)
 
 
 def _beneficio(icms, cbenef: str | None) -> Beneficio | None:

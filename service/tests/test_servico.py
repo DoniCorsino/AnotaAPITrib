@@ -406,3 +406,42 @@ def test_valor_da_nota_no_simples_nao_soma():
 def test_valor_da_nota_nao_soma_se_algum_item_falhou():
     r = _juntar_com("2027-03-15", "regime-regular", {"estado": "INCONSISTENCIA_ENTRADA", "erros": []})
     assert r["valor_nota"] == "1000.00" and r["valor_nota_inclui_ibs_cbs"] is False
+
+
+def test_w03_soma_os_itens_com_as_tags_do_xml():
+    from service.calculo import _juntar
+
+    def item(cbs, ibs_uf, ibs_mun, base, dif=None):
+        return {
+            "estado": "CALCULADO",
+            "base_calculo": base,
+            "cbs": {"valor": cbs} | ({"diferimento": {"valor": dif}} if dif else {}),
+            "ibs_uf": {"valor": ibs_uf},
+            "ibs_mun": {"valor": ibs_mun},
+            "ibs": {"valor": str(Decimal(ibs_uf) + Decimal(ibs_mun))},
+            "imposto_seletivo": {"valor": "10.00"},
+            "oficial": {"IBSCBS": {"gIBSCBS": {"gIBSUF": {"gDevTrib": {"vDevTrib": "0.05"}}}}},
+        }
+
+    legado = {"itens": [{"valor_total": "1000.00"}, {"valor_total": "500.00"}], "valor_nota": "1500.00"}
+    nota = {"data": "2027-03-15", "itens": [{"ibs_cbs": {"imposto_seletivo": {}}}, {"ibs_cbs": {}}]}
+    r = _juntar(nota, legado, [item("9.00", "0.10", "0.20", "1000.00", "1.50"), item("4.50", "0.05", "0.10", "500.00")], "regime-regular")
+    tot = r["w03"]["IBSCBSTot"]
+    assert tot["vBCIBSCBS"] == "1500.00"
+    assert tot["gCBS"]["vCBS"] == "13.50" and tot["gCBS"]["vDif"] == "1.50"
+    assert tot["gIBS"]["gIBSUF"]["vIBSUF"] == "0.15" and tot["gIBS"]["gIBSUF"]["vDevTrib"] == "0.10"
+    assert tot["gIBS"]["gIBSMun"]["vIBSMun"] == "0.30" and tot["gIBS"]["vIBS"] == "0.45"
+    assert r["w03"]["ISTot"]["vIS"] == "20.00"
+    assert r["w03"]["vNFTot"] == r["valor_nota"]
+
+
+def test_w03_so_no_regime_regular_com_todos_os_itens_calculados():
+    from service.calculo import _juntar
+
+    ok = {"estado": "CALCULADO", "base_calculo": "100.00", "cbs": {"valor": "1"}, "ibs": {"valor": "1"}}
+    nota = {"data": "2026-10-23", "itens": [{"ibs_cbs": {}}]}
+    legado = {"itens": [{"valor_total": "100.00"}], "valor_nota": "100.00"}
+    assert "w03" not in _juntar(nota, dict(legado, itens=[{"valor_total": "100.00"}]), [ok], "simples-nacional")
+    assert "w03" not in _juntar(nota, dict(legado, itens=[{"valor_total": "100.00"}]), [{"estado": "FALHA_TECNICA", "erros": []}], "regime-regular")
+    r = _juntar(nota, dict(legado, itens=[{"valor_total": "100.00"}]), [ok], "regime-regular")
+    assert "w03" in r and "vNFTot" not in r["w03"] and "ISTot" not in r["w03"]  # 2026: sem soma e sem IS

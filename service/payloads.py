@@ -156,6 +156,7 @@ def montar_regular(nota: dict, legado: dict) -> dict:
             "vPIS": valor("PIS"),
             "vCOFINS": valor("COFINS"),
             "vICMS": valor("ICMS"),
+            "vICMSMono": valor("ICMS_MONO"),
             "vFCP": valor("FCP"),
             "vICMSUFDest": valor("DIFAL"),
             "vFCPUFDest": valor("FCP_DIFAL"),

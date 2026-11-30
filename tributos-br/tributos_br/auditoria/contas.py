@@ -15,10 +15,35 @@ class Contas:
         if abs(esperado - valor) > TOLERANCIA:
             self.anotar("conta", campo, valor, esperado, n, f"{base} × {aliquota}%")
 
+    def conta_ad_rem(self, n, campo, quantidade, ad_rem, valor):
+        """ICMS monofásico: quantidade × alíquota ad rem (R$ por unidade)."""
+        if None in (quantidade, ad_rem, valor):
+            return
+        esperado = centavos(quantidade * ad_rem)
+        if abs(esperado - valor) > TOLERANCIA:
+            self.anotar("conta", campo, valor, esperado, n, f"{quantidade} × R$ {ad_rem} por unidade")
+
+    def contas_monofasico(self, n, icms):
+        """ICMS02, ICMS15 (próprio e retenção) e ICMS61 (cobrado anteriormente)."""
+        self.conta_ad_rem(n, "vICMSMono", _dec(icms, "qBCMono"), _dec(icms, "adRemICMS"), _dec(icms, "vICMSMono"))
+        if _dec(icms, "pRedAdRem") is None:  # com redução da ad rem a conta muda: só confere sem ela
+            self.conta_ad_rem(
+                n,
+                "vICMSMonoReten",
+                _dec(icms, "qBCMonoReten"),
+                _dec(icms, "adRemICMSReten"),
+                _dec(icms, "vICMSMonoReten"),
+            )
+        self.conta_ad_rem(
+            n, "vICMSMonoRet", _dec(icms, "qBCMonoRet"), _dec(icms, "adRemICMSRet"), _dec(icms, "vICMSMonoRet")
+        )
+
     def contas(self, n, det):
         imposto = _no(det, "imposto")
         icms = _grupo(imposto, "ICMS")
-        if icms is not None:
+        if icms is not None and icms.tag in ("ICMS02", "ICMS15", "ICMS61"):
+            self.contas_monofasico(n, icms)
+        elif icms is not None:
             operacao = _dec(icms, "vICMSOp")
             campo, valor = ("vICMSOp", operacao) if operacao is not None else ("vICMS", _dec(icms, "vICMS"))
             self.conta(n, campo, _dec(icms, "vBC"), _dec(icms, "pICMS"), valor)

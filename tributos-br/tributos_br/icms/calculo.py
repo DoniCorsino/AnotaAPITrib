@@ -51,9 +51,35 @@ def _extinto(nota: Nota) -> dict[str, Tributo]:
     return {"ICMS": Tributo(ZERO, ZERO, ZERO, cst, "ICMS extinto a partir de 2033 (EC 132/2023, ADCT art. 129)")}
 
 
+def _monofasico(nota: Nota, item: Item) -> dict[str, Tributo]:
+    """ICMS monofásico sobre combustíveis: quantidade × alíquota ad rem. Sem ST, DIFAL nem ad valorem."""
+    m = item.icms_monofasico
+    cst = "400" if nota.emitente.regime.no_das else m.cst
+    base = {
+        "ICMS": Tributo(
+            ZERO,
+            ZERO,
+            ZERO,
+            cst,
+            "ICMS monofásico sobre combustíveis (LC 192/2022; Conv. ICMS 199/2022): sem ICMS ad valorem",
+            {"conferir": "alíquota ad rem informada na nota, sem consulta à tabela do Confaz (Conv. ICMS 199/2022)"},
+        )
+    }
+    valor = centavos(m.quantidade * m.ad_rem)
+    if m.cst == "02":
+        base["ICMS_MONO"] = Tributo(
+            m.quantidade, m.ad_rem, valor, "02", "ICMS monofásico próprio: quantidade × alíquota ad rem (R$ por unidade)"
+        )
+    else:  # 61: cobrado anteriormente, nada a recolher
+        base["ICMS"].extras["valor_retido_anteriormente"] = valor
+    return base
+
+
 def calcular(nota: Nota, item: Item, valor_ipi: Decimal) -> dict[str, Tributo]:
     if nota.exportacao:
         return _exportacao(nota)
+    if item.icms_monofasico:
+        return _monofasico(nota, item)
     if nota.data.year >= ANO_FIM_ICMS:
         return _extinto(nota)
     emit, dest = nota.emitente, nota.destinatario

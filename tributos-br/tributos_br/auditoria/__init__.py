@@ -10,6 +10,7 @@ deles é só aritmética.
 
 from .auditor import auditar
 from .base import TOLERANCIA
+from .lote import auditar_pasta, resumo_texto
 from .relatorio import Achado, Relatorio
 
-__all__ = ["TOLERANCIA", "Achado", "Relatorio", "auditar"]
+__all__ = ["TOLERANCIA", "Achado", "Relatorio", "auditar", "auditar_pasta", "resumo_texto"]

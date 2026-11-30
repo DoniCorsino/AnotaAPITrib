@@ -121,13 +121,15 @@ Campos principais:
 - `data`: padrão é hoje. Antes de 2026 o IBS/CBS vem `NAO_APLICAVEL`.
 - `itens[].ibs_cbs`: `cst` e `cclass_trib`. No Simples, também `c_ativ_sn`, `p_ibs_sn` e `p_cbs_sn`.
 
-Resposta: `itens[].tributos`, `itens[].ibs_cbs`, `totais`, `bases`, `valor_nota` e `estado_ibs_cbs` (`COMPLETO`, `PARCIAL`, `NAO_CALCULADO` ou `NAO_APLICAVEL`).
+Resposta: `itens[].tributos`, `itens[].ibs_cbs`, `totais`, `bases`, `w03` (totais do IBS/CBS/IS com as tags do XML, regime regular), `valor_nota` e `estado_ibs_cbs` (`COMPLETO`, `PARCIAL`, `NAO_CALCULADO` ou `NAO_APLICAVEL`).
 
-Todos os campos (IS, compra governamental, `finalidade`, `icms_previsto`, exportação) estão em [docs/api-json.md](docs/api-json.md).
+Todos os campos (IS, compra governamental, `finalidade`, `icms_previsto`, `icms_monofasico` de combustíveis, exportação) estão em [docs/api-json.md](docs/api-json.md).
 
 ### `POST /v1/auditar`
 
 Recebe o XML da NF-e (`Content-Type: application/xml`), recalcula os tributos e compara com a nota. Só modelo 55. Parâmetro opcional `regime` (`real` ou `presumido`) quando o CRT é 3.
+
+Confere as contas do ICMS, PIS, COFINS, IPI, DIFAL, ST e ICMS monofásico e, no IBS/CBS, a aritmética do grupo `IBSCBS`, o `vItem`, os totais do W03 e o `vNFTot`. Não compara o IBS/CBS com o valor da calculadora da Receita.
 
 ### `POST /v1/danfse`
 
@@ -161,6 +163,12 @@ Falha da calculadora de IBS/CBS não derruba a chamada: fica no item (`FALHA_TEC
 
 ```bash
 docker compose -f docker-compose.teste.yml run --rm service   # ruff + pytest
+```
+
+Para auditar uma pasta de XMLs de NF-e e ver quantas notas batem (resumo no terminal e relatório completo em JSON; saída 0 se todas batem, 3 se há divergência):
+
+```bash
+cd tributos-br && python -m tributos_br ../caminho/da/pasta --json relatorio.json
 ```
 
 ```powershell

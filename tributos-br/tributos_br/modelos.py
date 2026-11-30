@@ -145,6 +145,30 @@ class Beneficio:
 
 
 @dataclass(frozen=True)
+class MonofasicoICMS:
+    """ICMS monofásico sobre combustíveis (ad rem, Conv. ICMS 199/2022): o valor é quantidade × alíquota por unidade.
+
+    `ad_rem` é informada: este cálculo não consulta a tabela de alíquotas, que muda por ato do Confaz.
+    cst `02`: monofásico próprio; cst `61`: cobrado anteriormente (só informa o valor retido, nada a recolher).
+    """
+
+    quantidade: Decimal  # qBCMono (02) ou qBCMonoRet (61), na unidade tributável (litros, kg)
+    ad_rem: Decimal  # R$ por unidade
+    cst: str = "02"
+
+    def __post_init__(self):
+        if self.cst not in ("02", "61"):
+            raise EntradaInvalida(
+                f"icms_monofasico.cst {self.cst!r} não suportado (use 02 ou 61)", "ENT-016", "icms_monofasico/cst"
+            )
+        for nome in ("quantidade", "ad_rem"):
+            valor = D(getattr(self, nome))
+            if valor < 0:
+                raise EntradaInvalida(f"icms_monofasico.{nome} não pode ser negativo", "ENT-016", f"icms_monofasico/{nome}")
+            object.__setattr__(self, nome, valor)
+
+
+@dataclass(frozen=True)
 class Item:
     ncm: str
     valor: Decimal  # vProd
@@ -164,6 +188,8 @@ class Item:
     beneficio: Beneficio | str | None = None
     # monofasico (CST 04) | aliquota_zero (06) | isenta (07) | suspensao (09)
     pis_cofins: str | None = None
+    # ICMS monofásico de combustíveis: no lugar do ICMS ad valorem
+    icms_monofasico: MonofasicoICMS | None = None
 
     def __post_init__(self):
         if self.pis_cofins not in (None, "monofasico", "aliquota_zero", "isenta", "suspensao"):

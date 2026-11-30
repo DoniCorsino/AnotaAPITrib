@@ -130,7 +130,10 @@ def test_aliquota_propria_do_produto_e_aviso_e_nao_contamina_o_resto():
     )
     r = auditar(xml)
     assert r.ok, r.como_dict()
-    assert achados(r, "aviso") == {("alíquota interna", 1): (D(12), D(18))}
+    assert achados(r, "aviso") == {
+        ("alíquota interna", 1): (D(12), D(18)),
+        ("cClassTrib", 1): ("000001", "200003"),  # NCM da cesta básica (Anexo I) com classificação de tributação integral
+    }
 
 
 def test_icms_na_base_do_pis_e_aviso():

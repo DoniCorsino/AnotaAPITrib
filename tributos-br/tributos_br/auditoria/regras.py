@@ -25,6 +25,8 @@ class Regras:
                 t["FCP"].valor if "FCP" in t else None,
                 t["FCP"].fundamento if "FCP" in t else "FCP não devido",
             )
+        if "ICMS_MONO" in t:
+            self.comparar(n, "vICMSMono", _dec(icms, "vICMSMono"), t["ICMS_MONO"].valor, t["ICMS_MONO"].fundamento)
         cst = _txt(icms, "CST") or _txt(icms, "CSOSN")
         esperado = t["ICMS"].cst
         if tem_st:

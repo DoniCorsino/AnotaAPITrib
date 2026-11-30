@@ -358,6 +358,10 @@ Limitação observada: a calculadora do Simples só aceita NF-e a partir de 2027
 - **Parâmetro `regime`** (`real` ou `presumido`): só vale quando o CRT é 3 e o PIS da nota não revela o regime.
 - **Resposta:** `{chave, ok, achados[]}`. Cada achado tem `tipo` (`conta`, `regra` ou `aviso`), `item`, `campo`, `nota` (o que veio), `esperado` e `detalhe`. `ok` é `false` se houver achado de `conta` ou de `regra`.
 - **Devolução, complementar, ajuste e nota de entrada:** só as contas são conferidas, com um aviso.
+- **IBS/CBS no XML** (NT 2025.002 v1.53), como achados do tipo `conta` (o XML contra ele mesmo): `vIBSUF`, `vIBSMun` e `vCBS` = base × alíquota (a efetiva, se houver `gRed`) − diferimento − devolução (UB35-10, UB54-10, UB67-10); `pAliqEfet` = alíquota × (1 − redução) (UB28-10, UB66-10); `vIBS` = `vIBSUF` + `vIBSMun` (UB54a-10); `vItem` (VB01-10; de 2027 soma `vIBS`, `vCBS` e `vIS`); os totais do grupo W03 (`IBSCBSTot` e `ISTot`) como soma dos itens; e `vNFTot` como soma dos `vItem` (W60-10).
+- **Avisos do IBS/CBS:** a base `vBC` fora de valor da operação − ICMS − PIS − COFINS − FCP − DIFAL + IS (UB16-10, que a NT ainda marca como implementação futura) e o `cClassTrib` diferente dos sugeridos para um NCM dos anexos da LC 214.
+- **O que não é conferido:** o valor do IBS/CBS contra a calculadora da Receita. A auditoria só confere a aritmética que a SEFAZ confere na autorização.
+- **ICMS monofásico** (`ICMS02`, `ICMS15`, `ICMS61`): `vICMSMono` = `qBCMono` × `adRemICMS` e `vICMSMonoRet` = `qBCMonoRet` × `adRemICMSRet`. O `ICMS53` (diferido) não é conferido.
 - **Erros:** XML que não é NF-e volta 422; `mod` diferente de 55 volta SVC-114 (a NFC-e não é auditada); corpo acima de 5 MB (`MAX_XML_BYTES`) volta 413 com SVC-115.
 
 ## Valor da nota a partir de 2027
@@ -366,6 +370,18 @@ Regra da NT 2025.002 v1.53 (VB01-10 e W60-10): em 2025 e 2026 o `vItem` não som
 
 - **Regime regular, data a partir de 2027, todos os itens calculados:** `valor_nota` e `itens[].valor_total` somam CBS, IBS e IS, e `valor_nota_inclui_ibs_cbs` é `true`.
 - **Em qualquer outro caso** (2026, Simples, MEI, ou algum item sem cálculo) os valores ficam como vêm do `tributos-br` e o campo é `false`. No Simples o IBS/CBS fica em `gTribSN`, que a regra não soma.
+
+## Grupo W03 (totais do IBS/CBS/IS)
+
+No regime regular, com todos os itens calculados, a resposta traz `w03` com as tags do XML, prontas para o total da NF-e: `IBSCBSTot` (`vBCIBSCBS`, `gIBS` com `gIBSUF`, `gIBSMun`, `vIBS`, e `gCBS`, cada um com `vDif`, `vDevTrib` e o valor), `ISTot.vIS` (só quando algum item tem IS) e `vNFTot` (só quando `valor_nota_inclui_ibs_cbs` é `true`). `vCredPres` e `vCredPresCondSus` saem `0.00`: crédito presumido não é calculado. No Simples e no MEI o campo não vem.
+
+## ICMS monofásico de combustíveis
+
+No `tributos-br`, `itens[].icms_monofasico` (`quantidade`, `ad_rem`, `cst`) troca o ICMS ad valorem pelo ad rem (LC 192/2022, Conv. ICMS 199/2022):
+- `cst` `02` (padrão): `ICMS_MONO` = `quantidade` × `ad_rem` (R$ por unidade, ex.: litro). O `ICMS` do item sai zerado com CST 02.
+- `cst` `61` (cobrado anteriormente): nada a recolher; o valor aparece em `ICMS.extras.valor_retido_anteriormente`.
+- A `ad_rem` é informada pelo cliente: **a API não consulta a tabela do Confaz**, que muda por ato. O item traz um aviso. Os CST 15 e 53 não são calculados (ENT-016). Sem destaque no Simples (CSOSN 400).
+- O `vICMSMono` entra nos componentes da base do IBS/CBS e `ICMS_MONO` aparece em `totais` e `bases`. O PIS/COFINS segue a regra de sempre; não há tratamento específico para combustíveis.
 
 ## Totais de base
 

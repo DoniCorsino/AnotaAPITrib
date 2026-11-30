@@ -199,6 +199,58 @@ def _somar_ibs_cbs_no_valor(
         )
 
 
+def _dec(valor) -> Decimal:
+    return Decimal(str(valor)) if valor not in (None, "") else Decimal(0)
+
+
+def _montar_w03(legado: dict, ibs: list[dict], tem_is: bool) -> dict:
+    """Grupo W03 da NF-e (IBSCBSTot e ISTot), com as tags do XML: cada total é a soma do campo dos itens."""
+
+    def soma(extrair) -> Decimal:
+        return sum((_dec(extrair(c)) for c in ibs), Decimal(0))
+
+    def dev(c, grupo):
+        g = (((c.get("oficial") or {}).get("IBSCBS") or {}).get("gIBSCBS") or {}).get(grupo) or {}
+        return (g.get("gDevTrib") or {}).get("vDevTrib")
+
+    def dif(c, chave):
+        return ((c.get(chave) or {}).get("diferimento") or {}).get("valor")
+
+    def din(valor: Decimal) -> str:
+        return str(valor.quantize(Decimal("0.01")))
+
+    w03 = {
+        "IBSCBSTot": {
+            "vBCIBSCBS": din(soma(lambda c: c.get("base_calculo"))),
+            "gIBS": {
+                "gIBSUF": {
+                    "vDif": din(soma(lambda c: dif(c, "ibs_uf"))),
+                    "vDevTrib": din(soma(lambda c: dev(c, "gIBSUF"))),
+                    "vIBSUF": din(soma(lambda c: (c.get("ibs_uf") or {}).get("valor"))),
+                },
+                "gIBSMun": {
+                    "vDif": din(soma(lambda c: dif(c, "ibs_mun"))),
+                    "vDevTrib": din(soma(lambda c: dev(c, "gIBSMun"))),
+                    "vIBSMun": din(soma(lambda c: (c.get("ibs_mun") or {}).get("valor"))),
+                },
+                "vIBS": din(soma(lambda c: (c.get("ibs") or {}).get("valor"))),
+                "vCredPres": "0.00",
+                "vCredPresCondSus": "0.00",
+            },
+            "gCBS": {
+                "vDif": din(soma(lambda c: dif(c, "cbs"))),
+                "vDevTrib": din(soma(lambda c: dev(c, "gCBS"))),
+                "vCBS": din(soma(lambda c: (c.get("cbs") or {}).get("valor"))),
+                "vCredPres": "0.00",
+                "vCredPresCondSus": "0.00",
+            },
+        }
+    }
+    if tem_is:
+        w03["ISTot"] = {"vIS": din(soma(lambda c: (c.get("imposto_seletivo") or {}).get("valor")))}
+    return w03
+
+
 def _juntar(nota: dict, legado: dict, ibs: list[dict], calculadora: str | None) -> dict:
     """Total de CBS/IBS só existe se todos os itens foram calculados; senão é null, nunca "0"."""
     totais = {"CBS": Decimal(0), "IBS": Decimal(0), "IS": Decimal(0)}
@@ -244,6 +296,10 @@ def _juntar(nota: dict, legado: dict, ibs: list[dict], calculadora: str | None) 
     if any(c.get("base_calculo") is not None for c in ibs):
         legado.setdefault("bases", {})["IBS_CBS"] = str(base_ibs) if completo else None
     _somar_ibs_cbs_no_valor(nota, legado, totais, completo, calculadora)
+    if completo and calculadora == "regime-regular":
+        legado["w03"] = _montar_w03(legado, ibs, tem_is)
+        if legado.get("valor_nota_inclui_ibs_cbs"):
+            legado["w03"]["vNFTot"] = legado["valor_nota"]
     legado["calculadora_ibs_cbs"] = calculadora
     legado["estado_ibs_cbs"] = _estado_geral(ibs)
     return legado
