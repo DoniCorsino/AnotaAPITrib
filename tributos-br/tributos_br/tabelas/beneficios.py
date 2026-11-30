@@ -1,0 +1,86 @@
+"""Benefícios fiscais de ICMS: regra aplicável e sugestão por NCM."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import date
+from decimal import Decimal
+from functools import lru_cache
+
+from ..modelos import D, Tratamento
+from ._base import _cobre, _ler, _lista, _vigente
+
+
+@dataclass(frozen=True)
+class Regra:
+    codigo: str
+    tratamento: Tratamento
+    percentual: Decimal
+    cbenef: str | None
+    fundamento: str
+
+
+@lru_cache(maxsize=1)
+def _beneficios() -> list[dict[str, str]]:
+    return _ler("beneficios.csv")
+
+
+def _ncms_da_regra(linha: dict[str, str]) -> tuple[str, ...]:
+    """Vazio: o ato descreve o produto sem NCM."""
+    campo = linha["ncm"]
+    if campo.startswith("@"):
+        return _lista(campo[1:])
+    return tuple(p for p in campo.split("|") if p)
+
+
+def regra(codigo: str, ncm: str, uf_origem: str, uf_destino: str, aliquota: Decimal, data: date) -> Regra:
+    """Benefício declarado por quem emite.
+
+    Só ele sabe se as condições do ato se cumprem (destinação, registro no MAPA, descrição exata); aqui só se recusa
+    o que comprovadamente não cabe.
+    """
+    linhas = [linha for linha in _beneficios() if linha["codigo"] == codigo]
+    if not linhas:
+        raise ValueError(f"benefício desconhecido: {codigo!r}")
+    operacao = "interestadual" if uf_origem != uf_destino else "interna"
+    motivos = []
+    for linha in linhas:
+        if linha["uf"] not in ("*", uf_origem):
+            motivos.append(f"só vale em {linha['uf']}")
+        elif linha["operacao"] not in ("qualquer", operacao):
+            motivos.append(f"só vale em operação {linha['operacao']}")
+        elif linha["aliquota"] and D(linha["aliquota"]) != aliquota:
+            motivos.append(f"faixa da alíquota de {linha['aliquota']}%")
+        elif not _vigente(linha, data):
+            motivos.append(f"vigência {linha['vigencia_inicio']} a {linha['vigencia_fim'] or 'indeterminada'}")
+        elif not _cobre(_ncms_da_regra(linha), ncm):
+            motivos.append(f"NCM {ncm} fora da lista da regra")
+        else:
+            return Regra(
+                codigo,
+                Tratamento(linha["tratamento"]),
+                _percentual(linha, aliquota),
+                linha["cbenef"] or None,
+                linha["fundamento"],
+            )
+    raise ValueError(f"benefício {codigo} não se aplica: " + "; ".join(dict.fromkeys(motivos)))
+
+
+def _percentual(linha: dict[str, str], aliquota: Decimal) -> Decimal:
+    if not linha["carga"]:
+        return D(linha["percentual"] or 0)
+    # carga efetiva -> redução de base
+    carga = D(linha["carga"])
+    if carga >= aliquota:
+        return Decimal(0)
+    return ((1 - carga / aliquota) * 100).quantize(Decimal("0.0001"))
+
+
+def sugerir(ncm: str, data: date) -> list[tuple[str, str, str]]:
+    """(código, descrição, critério). 'ncm': casou na lista do ato; 'descricao': só lendo o ato."""
+    vistos: dict[str, tuple[str, str]] = {}
+    for linha in _beneficios():
+        prefixos = _ncms_da_regra(linha)
+        if _vigente(linha, data) and _cobre(prefixos, ncm):
+            vistos.setdefault(linha["codigo"], (linha["descricao"], "ncm" if prefixos else "descricao"))
+    return sorted(((c, d, k) for c, (d, k) in vistos.items()), key=lambda x: x[2] != "ncm")
