@@ -1,0 +1,45 @@
+# docker compose up --build
+#   tributos-br      http://localhost:8087/docs
+#   regime regular   http://localhost:8080/api/swagger-ui.html
+#   simples nacional http://localhost:8086/api/swagger-ui.html
+#   gerador DANFSe   http://localhost:8085
+services:
+  regime-regular:
+    build:
+      context: .
+      dockerfile: docker/calculadoras.Dockerfile
+      target: runtime-regime
+    ports: ["8080:8080"]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/8080' || exit 1"]
+      interval: 15s
+      timeout: 3s
+      retries: 10
+      start_period: 60s
+
+  simples-nacional:
+    build:
+      context: .
+      dockerfile: docker/calculadoras.Dockerfile
+      target: runtime-simples
+    ports: ["8086:8082"]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/8082' || exit 1"]
+      interval: 15s
+      timeout: 3s
+      retries: 10
+      start_period: 60s
+
+  gerador-danfse:
+    build: ./calculadora-rtc-gerador-danfse
+    ports: ["8085:8080"]
+    restart: unless-stopped
+
+  tributos-br:
+    build: ./tributos-br
+    ports: ["8087:8000"]
+    restart: unless-stopped
+    environment:
+      WORKERS: 4
