@@ -118,7 +118,7 @@ EXEMPLOS = {
     },
 }
 
-app = FastAPI(title="service", version="0.1.0", lifespan=ciclo_de_vida)
+app = FastAPI(title="service", version="0.4.0", lifespan=ciclo_de_vida)
 
 
 @app.exception_handler(EntradaInvalida)

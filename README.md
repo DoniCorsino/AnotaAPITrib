@@ -1,5 +1,47 @@
 # AnotaAPITrib
 
+**Versão atual: 0.4.0**
+
+## Versões
+
+### 0.4.0 (atual)
+
+Auditoria de NF-e, DANFSe e `valor_nota` com IBS/CBS/IS.
+
+- `POST /v1/auditar`: confere o XML de uma NF-e e recalcula os tributos.
+- `POST /v1/danfse`: gera o PDF do DANFSe pelo `gerador-danfse`.
+- Base do Imposto Seletivo corrigida (valor da operação sem ICMS, PIS e COFINS).
+- `valor_nota` soma CBS, IBS e IS a partir de 2027 no regime regular.
+- `Makefile` com `up`, `update` e `down`.
+
+### 0.3.0
+
+Cobertura fiscal ampliada.
+
+- MEI (sem IBS/CBS), `finalidade` da nota e `icms_previsto`.
+- Transição do ICMS: redução de 2029 a 2032 e extinção em 2033.
+- Imposto Seletivo no cálculo.
+- `bases` e `componentes` nos totais da resposta.
+- Portas publicadas só em `127.0.0.1` (9000 e 9001).
+
+### 0.2.0
+
+IBS/CBS pelo `service`.
+
+- `POST /v1/calcular`: chama o `tributos-br` e depois a calculadora da Receita, escolhida pelo regime do emitente (`real`/`presumido` no `regime-regular`, `simples` no `simples-nacional`).
+- Resposta única, com `estado_ibs_cbs` e sucesso parcial se a Receita falhar.
+- Documentos de arquitetura e de desenho do JSON.
+
+### 0.1.0
+
+Base do projeto.
+
+- `tributos-br`: ICMS, DIFAL, ST, IPI, PIS e COFINS, sem IBS/CBS.
+- Calculadoras oficiais da Receita (RTC) incluídas.
+- `docker compose up` sobe tudo.
+
+## Sobre
+
 API única de cálculo tributário para NF-e. Numa chamada, devolve os tributos atuais (ICMS, DIFAL, ST, IPI, PIS/COFINS, Imposto Seletivo) e o IBS/CBS da reforma tributária, calculado nas calculadoras oficiais da Receita.
 
 ## Como funciona
@@ -26,20 +68,28 @@ cliente -> service -> tributos-br        (tributos atuais)
 | Serviço | Tecnologia | Porta | Função |
 |---|---|---|---|
 | `service` | Python / FastAPI | 9000 (localhost) | API pública, orquestra o cálculo |
-| `tributos-br` | Python / FastAPI | interna | ICMS, DIFAL, ST, IPI, PIS/COFINS |
-| `regime-regular` | Java | interna | IBS/CBS para lucro real e presumido |
-| `simples-nacional` | Java | interna | IBS/CBS para o Simples Nacional |
+| `tributos-br` | Python / FastAPI | 8000 (interna) | ICMS, DIFAL, ST, IPI, PIS/COFINS |
+| `regime-regular` | Java | 8080 (interna) | IBS/CBS para lucro real e presumido |
+| `simples-nacional` | Java | 8082 (interna) | IBS/CBS para o Simples Nacional |
 | `gerador-danfse` | Go | 9001 (localhost) | Gera o PDF do DANFSe (NFS-e), fora do cálculo |
 
-Só `service` e `gerador-danfse` são publicados, e apenas em `127.0.0.1`.
+Só `service` e `gerador-danfse` são publicados, e apenas em `127.0.0.1`. As portas internas só existem na rede do Docker Compose.
+
+O cálculo cobre NF-e (modelo 55). NFC-e e NFS-e ficam fora do escopo; o DANFSe é só um gerador de PDF.
 
 ## Subir
 
 Requisitos: Docker e Docker Compose.
 
 ```bash
-docker compose up --build
+make up        # build + docker compose up -d
+make update    # git pull nas 3 calculadoras da Receita e sobe de novo
+make down      # derruba a stack
 ```
+
+Sem `make`: `docker compose up -d --build`.
+
+A primeira subida compila as calculadoras Java e demora. O `service` só inicia depois que `tributos-br`, `regime-regular` e `simples-nacional` ficam saudáveis (até cerca de 1 min após o build).
 
 - Documentação interativa (Swagger): <http://localhost:9000/docs>
 - Saúde: `GET http://localhost:9000/saude`
@@ -139,6 +189,21 @@ Os percentuais de 2029 a 2032 e a extinção em 2033 foram conferidos no texto d
 
 Falhas na calculadora de IBS/CBS não derrubam a chamada. Ficam no item, como `FALHA_TECNICA` (`SVC-002`, `SVC-003`) ou `INCONSISTENCIA_ENTRADA`.
 
+## Configuração
+
+Variáveis de ambiente do `service`. Os padrões servem para o `docker compose`.
+
+| Variável | Padrão | Função |
+|---|---|---|
+| `TRIBUTOS_BR_URL` | `http://tributos-br:8000` | endereço do `tributos-br` |
+| `REGIME_REGULAR_URL` | `http://regime-regular:8080/api` | calculadora do regime regular |
+| `SIMPLES_NACIONAL_URL` | `http://simples-nacional:8082/api` | calculadora do Simples |
+| `GERADOR_DANFSE_URL` | `http://gerador-danfse:8080` | gerador de DANFSe |
+| `TIMEOUT_SEGUNDOS` | `5` | tempo máximo por chamada a um serviço interno |
+| `MAX_CONEXOES` | `100` | conexões HTTP simultâneas para os serviços internos |
+| `MAX_XML_BYTES` | `5242880` (5 MB) | limite do XML em `/v1/auditar` e `/v1/danfse` |
+| `WORKERS` | `4` (no compose) | processos do servidor |
+
 ## Testes
 
 Para rodar os testes de todos os projetos em Docker e subir a stack para um teste de fumaça:
@@ -158,6 +223,8 @@ docker compose -f docker-compose.teste.yml run --rm service
 
 Esse comando roda `ruff` e `pytest`.
 
+O `tributos-br` tem README e testes próprios em [tributos-br/](tributos-br/README.md).
+
 ## Estrutura
 
 ```
@@ -175,6 +242,9 @@ calculadora-rtc-simples-nacional/ calculadora oficial IBS/CBS (Simples)
 calculadora-rtc-gerador-danfse/   gerador de DANFSe
 docker/                           Dockerfile das calculadoras Java
 docs/                             arquitetura e desenho do JSON
+docker-compose.yml                stack completa
+docker-compose.teste.yml          testes do service
+Makefile, testar.ps1              atalhos para subir e testar
 ```
 
 ## Documentação
