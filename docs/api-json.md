@@ -364,7 +364,7 @@ Limitação observada: a calculadora do Simples só aceita NF-e a partir de 2027
 
 Regra da NT 2025.002 v1.53 (VB01-10 e W60-10): em 2025 e 2026 o `vItem` não soma IBS, CBS e IS; de 2027 em diante soma, e o `vNFTot` é a soma dos `vItem`. A NT marca essas regras como "implementação futura", sem data, e a NT 2026.008 v1.00 diz o contrário (IBS e CBS dentro do `vProd`); seguimos a 2025.002 v1.53.
 
-- **Regime regular, data a partir de 2027, todos os itens calculados:** `valor_nota` e `itens[].valor_total` somam CBS, IBS e IS, e `valor_nota_inclui_ibs_cbs` é `true`.
+- **Regime regular, data a partir de `INICIO_SOMA_IBS_CBS_NO_VALOR` (variável de ambiente do `service`, padrão `2027-01-01`), todos os itens calculados:** `valor_nota` e `itens[].valor_total` somam CBS, IBS e IS, e `valor_nota_inclui_ibs_cbs` é `true`.
 - **Em qualquer outro caso** (2026, Simples, MEI, ou algum item sem cálculo) os valores ficam como vêm do `tributos-br` e o campo é `false`. No Simples o IBS/CBS fica em `gTribSN`, que a regra não soma.
 
 ## Totais de base

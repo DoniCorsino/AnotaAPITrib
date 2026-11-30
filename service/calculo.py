@@ -170,13 +170,14 @@ def _avisar_cclass(nota: dict, n: int, item: dict) -> None:
 def _somar_ibs_cbs_no_valor(
     nota: dict, legado: dict, totais: dict, completo: bool, calculadora
 ) -> None:
-    """A partir de 2027 o vItem soma vIBS, vCBS e vIS e o vNFTot soma os vItem (NT 2025.002 v1.53, VB01-10 e W60-10).
+    """A partir de INICIO_SOMA_IBS_CBS_NO_VALOR (padrão 2027-01-01) o vItem soma vIBS, vCBS e vIS e o vNFTot soma
+    os vItem (NT 2025.002 v1.53, VB01-10 e W60-10). A NT não define a data: por isso ela é configurável.
 
     Em 2025 e 2026 a NT manda não somar. No Simples o IBS/CBS fica em gTribSN, que a regra não soma.
     """
     soma = (
         bool(nota.get("data"))
-        and date.fromisoformat(nota["data"]).year >= 2027
+        and date.fromisoformat(nota["data"]) >= config.INICIO_SOMA_IBS_CBS_NO_VALOR
         and completo
         and calculadora == "regime-regular"
     )
