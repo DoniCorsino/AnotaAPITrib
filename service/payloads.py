@@ -87,7 +87,11 @@ def _compra_governamental(nota: dict) -> tuple[int, int | None] | None:
 
 
 def _imposto_seletivo(item: dict, n: int, resultado: dict) -> dict | None:
-    """Grupo impostoSeletivo da Receita. Sem base informada, vale o valor da operação do tributos-br."""
+    """Grupo impostoSeletivo da Receita.
+
+    Sem base informada, vale o valor da operação sem ICMS, PIS e COFINS: a base do IS é o valor integral da
+    operação menos os tributos do art. 12, § 2º, da LC 214/2025 (arts. 415 e 417, § 4º).
+    """
     bloco = (item.get("ibs_cbs") or {}).get("imposto_seletivo")
     if not bloco:
         return None
@@ -99,10 +103,14 @@ def _imposto_seletivo(item: dict, n: int, resultado: dict) -> dict | None:
                 f"#/itens/{n - 1}/ibs_cbs/imposto_seletivo/{campo}",
             )
     base = bloco.get("base_calculo")
+    if base in (None, ""):
+        tributos = resultado.get("tributos") or {}
+        descontos = sum((_dec(tributos[nome]["valor"]) for nome in ("ICMS", "PIS", "COFINS") if nome in tributos), ZERO)
+        base = max(_dec(resultado["valor_operacao"]) - descontos, ZERO)
     saida = {
         "cst": str(bloco["cst"]),
         "cClassTrib": str(bloco["cclass_trib"]),
-        "baseCalculo": _dec(base) if base not in (None, "") else _dec(resultado["valor_operacao"]),
+        "baseCalculo": _dec(base),
     }
     for campo, destino in (("quantidade", "quantidade"), ("unidade", "unidade"), ("imposto_informado", "impostoInformado")):
         if bloco.get(campo) not in (None, ""):

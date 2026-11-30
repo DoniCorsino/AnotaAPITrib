@@ -167,6 +167,38 @@ def _avisar_cclass(nota: dict, n: int, item: dict) -> None:
         )
 
 
+def _somar_ibs_cbs_no_valor(
+    nota: dict, legado: dict, totais: dict, completo: bool, calculadora
+) -> None:
+    """A partir de 2027 o vItem soma vIBS, vCBS e vIS e o vNFTot soma os vItem (NT 2025.002 v1.53, VB01-10 e W60-10).
+
+    Em 2025 e 2026 a NT manda não somar. No Simples o IBS/CBS fica em gTribSN, que a regra não soma.
+    """
+    soma = (
+        bool(nota.get("data"))
+        and date.fromisoformat(nota["data"]).year >= 2027
+        and completo
+        and calculadora == "regime-regular"
+    )
+    legado["valor_nota_inclui_ibs_cbs"] = soma
+    if not soma:
+        return
+    for item in legado["itens"]:
+        calculo = item["ibs_cbs"]
+        extra = Decimal(str((calculo.get("cbs") or {}).get("valor") or 0))
+        extra += Decimal(str((calculo.get("ibs") or {}).get("valor") or 0))
+        extra += Decimal(str((calculo.get("imposto_seletivo") or {}).get("valor") or 0))
+        if item.get("valor_total") is not None:
+            item["valor_total"] = str(
+                (Decimal(item["valor_total"]) + extra).quantize(Decimal("0.01"))
+            )
+    if legado.get("valor_nota") is not None:
+        extra_nota = sum(totais[k] for k in ("CBS", "IBS", "IS") if k in totais)
+        legado["valor_nota"] = str(
+            (Decimal(legado["valor_nota"]) + extra_nota).quantize(Decimal("0.01"))
+        )
+
+
 def _juntar(nota: dict, legado: dict, ibs: list[dict], calculadora: str | None) -> dict:
     """Total de CBS/IBS só existe se todos os itens foram calculados; senão é null, nunca "0"."""
     totais = {"CBS": Decimal(0), "IBS": Decimal(0), "IS": Decimal(0)}
@@ -187,7 +219,7 @@ def _juntar(nota: dict, legado: dict, ibs: list[dict], calculadora: str | None) 
             item.setdefault("avisos", []).append(
                 {
                     "tributo": "IBS_CBS",
-                    "aviso": "com Imposto Seletivo a base de IBS/CBS é a base do IS mais o IS: ICMS, PIS e COFINS não são descontados automaticamente",
+                    "aviso": "com Imposto Seletivo a base de IBS/CBS é a base do IS mais o IS; sem base_calculo informada, a base do IS é o valor da operação sem ICMS, PIS e COFINS (LC 214/2025, arts. 415 e 417)",
                 }
             )
         if calculo.get("estado") in CALCULADOS:
@@ -211,6 +243,7 @@ def _juntar(nota: dict, legado: dict, ibs: list[dict], calculadora: str | None) 
     )
     if any(c.get("base_calculo") is not None for c in ibs):
         legado.setdefault("bases", {})["IBS_CBS"] = str(base_ibs) if completo else None
+    _somar_ibs_cbs_no_valor(nota, legado, totais, completo, calculadora)
     legado["calculadora_ibs_cbs"] = calculadora
     legado["estado_ibs_cbs"] = _estado_geral(ibs)
     return legado

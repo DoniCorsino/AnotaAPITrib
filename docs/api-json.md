@@ -360,6 +360,13 @@ Limitação observada: a calculadora do Simples só aceita NF-e a partir de 2027
 - **Devolução, complementar, ajuste e nota de entrada:** só as contas são conferidas, com um aviso.
 - **Erros:** XML que não é NF-e volta 422; `mod` diferente de 55 volta SVC-114 (a NFC-e não é auditada); corpo acima de 5 MB (`MAX_XML_BYTES`) volta 413 com SVC-115.
 
+## Valor da nota a partir de 2027
+
+Regra da NT 2025.002 v1.53 (VB01-10 e W60-10): em 2025 e 2026 o `vItem` não soma IBS, CBS e IS; de 2027 em diante soma, e o `vNFTot` é a soma dos `vItem`. A NT marca essas regras como "implementação futura", sem data, e a NT 2026.008 v1.00 diz o contrário (IBS e CBS dentro do `vProd`); seguimos a 2025.002 v1.53.
+
+- **Regime regular, data a partir de 2027, todos os itens calculados:** `valor_nota` e `itens[].valor_total` somam CBS, IBS e IS, e `valor_nota_inclui_ibs_cbs` é `true`.
+- **Em qualquer outro caso** (2026, Simples, MEI, ou algum item sem cálculo) os valores ficam como vêm do `tributos-br` e o campo é `false`. No Simples o IBS/CBS fica em `gTribSN`, que a regra não soma.
+
 ## Totais de base
 
 O topo da resposta traz o que o emissor precisa para o total da NF-e:
@@ -372,7 +379,8 @@ O topo da resposta traz o que o emissor precisa para o total da NF-e:
 A calculadora da Receita calcula o IS a partir de 2027 (em 2026 não há classificação de IS). Um NCM sujeito ao IS sem o grupo volta REG-013.
 
 - **Entrada, regime regular**, em `ibs_cbs` do item: `imposto_seletivo: {cst, cclass_trib, base_calculo, quantidade, unidade, imposto_informado}`. `cst` e `cclass_trib` são obrigatórios (SVC-110 e SVC-111); sem `base_calculo` vale o `valor_operacao` do `tributos-br`. As alíquotas vão em `aliquotas_nominais.imposto_seletivo: {ad_valorem, ad_rem}`.
-- **Com IS, a base do IBS/CBS é a base do IS mais o IS.** A API envia o IS no lugar dos componentes da base, então ICMS, PIS e COFINS não são descontados automaticamente; o item traz um aviso.
+- **Base do IS.** Sem `base_calculo`, vale o `valor_operacao` menos ICMS, PIS e COFINS do `tributos-br` (LC 214/2025, arts. 415 e 417 e art. 12, § 2º). O IPI não está no `valor_operacao`. Informar `base_calculo` substitui esse padrão.
+- **Base do IBS/CBS com IS.** É a base do IS mais o IS (o IS não está entre as exclusões do art. 12, § 2º). A API envia o IS no lugar dos componentes da base, e o item traz um aviso.
 - **Saída:** `itens[].ibs_cbs.imposto_seletivo` (`base_calculo`, `aliquota_ad_valorem`, `aliquota_ad_rem`, `valor`) e `totais.IS`, que só existe quando algum item tem IS e vira `null` se algum item não foi calculado.
 - **Simples:** `imposto_seletivo.valor` é o IS já calculado, repassado como `valorImpostoSeletivo`. A base do Simples não inclui o IS.
 

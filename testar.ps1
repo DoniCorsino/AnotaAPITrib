@@ -2,7 +2,7 @@
 # Uso:  .\testar.ps1            (tudo)
 #       .\testar.ps1 -SemPull   (não atualiza)
 #       .\testar.ps1 -SemSobe   (não sobe a stack no final)
-param([switch]$SemPull, [switch]$SemSobe)
+param([switch]$SemPull, [switch]$SemSobe, [switch]$ComJava)
 $ErrorActionPreference = 'Continue'
 Set-Location $PSScriptRoot
 $falhas = [ordered]@{}
@@ -21,9 +21,11 @@ if (-not $SemPull) {
 $projetos = [ordered]@{
     'service'          = 'service/  (ruff + pytest)'
     'tributos-br'      = 'tributos-br/  (ruff + pytest)'
-    'regime-regular'   = 'calculadora-rtc-regime-regular/  (mvn test)'
-    'simples-nacional' = 'calculadora-rtc-simples-nacional/  (mvn test)'
     'gerador-danfse'   = 'calculadora-rtc-gerador-danfse/  (go vet + go test)'
+}
+if ($ComJava) {
+    $projetos['regime-regular']   = 'calculadora-rtc-regime-regular/  (mvn test)'
+    $projetos['simples-nacional'] = 'calculadora-rtc-simples-nacional/  (mvn test)'
 }
 foreach ($p in $projetos.Keys) {
     Passo "teste: $($projetos[$p])"

@@ -1,5 +1,7 @@
 """Regime, roteamento e payloads: lógica pura, sem rede."""
 
+from decimal import Decimal
+
 import pytest
 
 from service import payloads
@@ -346,3 +348,61 @@ def test_simples_manda_is_ja_calculado():
     }]}
     assert payloads.montar_simples(nota, legado)["itens"][0]["valorImpostoSeletivo"] == "100.00"
 
+
+
+def _item_is(base=None):
+    bloco = {"cst": "000", "cclass_trib": "000001"}
+    if base:
+        bloco["base_calculo"] = base
+    return {"ncm": "24022000", "valor": "1000", "ibs_cbs": {"cst": "000", "cclass_trib": "000001", "imposto_seletivo": bloco}}
+
+
+def test_base_padrao_do_is_desconta_icms_pis_e_cofins():
+    resultado = {
+        "valor_operacao": "1000.00",
+        "tributos": {"ICMS": {"valor": "180.00"}, "PIS": {"valor": "13.53"}, "COFINS": {"valor": "62.32"}, "IPI": {"valor": "50.00"}},
+    }
+    grupo = payloads._imposto_seletivo(_item_is(), 1, resultado)
+    assert grupo["baseCalculo"] == Decimal("744.15")  # 1000 - 180 - 13,53 - 62,32; o IPI não está no valor da operação
+
+
+def test_base_do_is_informada_nao_e_alterada():
+    resultado = {"valor_operacao": "1000.00", "tributos": {"ICMS": {"valor": "180.00"}}}
+    assert payloads._imposto_seletivo(_item_is("900"), 1, resultado)["baseCalculo"] == 900
+
+
+def test_base_do_is_em_2027_sem_pis_e_cofins():
+    resultado = {"valor_operacao": "1000.00", "tributos": {"ICMS": {"valor": "162.00"}}}
+    assert payloads._imposto_seletivo(_item_is(), 1, resultado)["baseCalculo"] == 838
+
+
+def _juntar_com(data, calculadora, calculo, estado_extra=None):
+    from service.calculo import _juntar
+
+    legado = {"itens": [{"valor_total": "1000.00"}], "valor_nota": "1000.00"}
+    nota = {"data": data, "itens": [{"ncm": "84713012", "valor": "1000", "ibs_cbs": {"cst": "000", "cclass_trib": "000001"}}]}
+    return _juntar(nota, legado, [calculo], calculadora)
+
+
+_CALCULADO = {"estado": "CALCULADO", "cbs": {"valor": "9.00"}, "ibs": {"valor": "1.00"}, "imposto_seletivo": {"valor": "100.00"}}
+
+
+def test_valor_da_nota_em_2027_soma_ibs_cbs_e_is():
+    r = _juntar_com("2027-03-15", "regime-regular", _CALCULADO)
+    assert r["valor_nota"] == "1110.00" and r["itens"][0]["valor_total"] == "1110.00"
+    assert r["valor_nota_inclui_ibs_cbs"] is True
+
+
+def test_valor_da_nota_em_2026_nao_soma():
+    r = _juntar_com("2026-10-23", "regime-regular", _CALCULADO)
+    assert r["valor_nota"] == "1000.00" and r["valor_nota_inclui_ibs_cbs"] is False
+
+
+def test_valor_da_nota_no_simples_nao_soma():
+    r = _juntar_com("2027-03-15", "simples-nacional", _CALCULADO)
+    assert r["valor_nota"] == "1000.00" and r["valor_nota_inclui_ibs_cbs"] is False
+
+
+def test_valor_da_nota_nao_soma_se_algum_item_falhou():
+    r = _juntar_com("2027-03-15", "regime-regular", {"estado": "INCONSISTENCIA_ENTRADA", "erros": []})
+    assert r["valor_nota"] == "1000.00" and r["valor_nota_inclui_ibs_cbs"] is False

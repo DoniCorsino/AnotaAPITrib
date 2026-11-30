@@ -74,7 +74,20 @@ Pontos principais da entrada:
 - `municipio`: código IBGE de 7 dígitos. Os dois primeiros dígitos precisam bater com a UF do destinatário (na exportação, com a UF do emitente). O Simples não usa o campo.
 - `data`: sem o campo, vale a data de hoje. Antes de 2026 o IBS/CBS vem como `NAO_APLICAVEL`.
 - `itens[].ibs_cbs`: classificação do item (`cst`, `cclass_trib`). No Simples entram também `c_ativ_sn`, `p_ibs_sn` e `p_cbs_sn`.
+- `itens[].ibs_cbs.aliquotas_nominais` (`cbs`, `ibs_estadual`, `ibs_municipal`): **obrigatório no regime regular a partir de 2027**. A Receita ainda não publica alíquota de referência para esse ano, então a API não consegue preencher. Sem elas, o item volta `INCONSISTENCIA_ENTRADA` (SVC-104 / REG-037).
+- `itens[].ibs_cbs.imposto_seletivo` (`cst`, `cclass_trib` e, opcionais, `base_calculo`, `quantidade`, `unidade`, `imposto_informado`): obrigatório para NCM sujeito ao IS. As alíquotas ficam em `aliquotas_nominais.imposto_seletivo` (`ad_valorem`, `ad_rem`). Sem `base_calculo`, a base do IS é o valor da operação sem ICMS, PIS e COFINS (LC 214/2025, arts. 415 e 417).
+- `emitente.crt` e `emitente.tp_regime_ibs_cbs`: para o CRT 3 que optou pelo Simples (`regime: "simples"`, `crt: "3"`, `tp_regime_ibs_cbs: 2`).
+- `compra_governamental` (`tp_ente_gov` 1 a 4, `tp_oper_gov` 1 a 5): compra feita por ente público. Com `tp_oper_gov` 4, a API também devolve o `icms_previsto`.
+- `finalidade`: `normal` (padrão), `complementar`, `ajuste`, `devolucao`, `credito` ou `debito`. Crédito e débito saem sem ICMS, IPI, PIS e COFINS. Devolução, complementar e ajuste só trazem um aviso para conferir contra a nota de origem.
+- `icms_previsto: true`: cada item traz `icms_previsto`, o ICMS do fornecimento futuro (nota de débito tipo 06).
 - Destino `EX` (exportação) sem classificação assume `cclass_trib` `410004` (CST 410) e devolve um aviso.
+
+Pontos principais da saída:
+
+- `itens[].tributos`: ICMS, FCP, DIFAL, ST, IPI, PIS e COFINS de cada item, com base, alíquota, valor e fundamento legal. `itens[].avisos` lista o que o emissor deve conferir.
+- `itens[].ibs_cbs`: estado, base, CBS, IBS e, quando a Receita devolve, `diferimento`, `imposto_seletivo`, `compra_governamental`, `pendente_suspenso` (Simples) e outros grupos. O texto original da Receita fica em `oficial`.
+- `totais`: soma de cada tributo (CBS, IBS e IS são `null` se algum item não foi calculado). `bases` e `componentes` trazem as bases e as parcelas do total da NF-e (vBC, vBCST, vProd, frete, desconto, ICMS desonerado).
+- `valor_nota`: a partir de 2027, no regime regular, soma CBS, IBS e IS (NT 2025.002 v1.53). O campo `valor_nota_inclui_ibs_cbs` diz se a soma foi feita.
 
 O Swagger traz exemplos prontos: regime regular, Simples, Imposto Seletivo e CRT 3 optante pelo Simples. O desenho completo do JSON de entrada e saída está em [docs/api-json.md](docs/api-json.md).
 
@@ -103,6 +116,17 @@ curl -X POST "http://localhost:9000/v1/danfse?canhoto=false"   -H "Content-Type:
 
 Retorna `{"status": "ok"}`.
 
+## Regras por ano
+
+| Período | O que muda |
+|---|---|
+| 2026 | IBS/CBS calculados em modo de teste (`CALCULO_SIMULADO`). PIS/COFINS ainda existem. `valor_nota` não soma IBS/CBS/IS. |
+| 2027 | PIS/COFINS e IPI zerados (EC 132). `aliquotas_nominais` obrigatórias. O Simples passa a ser calculado. `valor_nota` soma IBS, CBS e IS no regime regular. |
+| 2029 a 2032 | ICMS interno reduzido a 9/10, 8/10, 7/10 e 6/10 (ADCT art. 128). A alíquota interestadual fica cheia. A redução dos benefícios fiscais só gera aviso. |
+| 2033 em diante | ICMS extinto (ADCT art. 129). |
+
+Os percentuais de 2029 a 2032 foram conferidos em resumos do texto da EC 132, não no texto literal. Confirme no Diário Oficial antes de usar em produção.
+
 ## Erros
 
 | HTTP | Quando | Código |
@@ -123,6 +147,7 @@ Para rodar os testes de todos os projetos em Docker e subir a stack para um test
 .\testar.ps1              # atualiza os repositórios, testa tudo e sobe a stack
 .\testar.ps1 -SemPull     # sem git pull
 .\testar.ps1 -SemSobe     # sem subir a stack no final
+.\testar.ps1 -ComJava     # inclui os testes Maven das calculadoras Java
 ```
 
 Só o `service`:

@@ -26,13 +26,17 @@ services:
   regime-regular:
     image: maven:3.9-eclipse-temurin-25
     working_dir: /work
-    volumes: ["./calculadora-rtc-regime-regular:/work", "m2:/root/.m2"]
-    command: mvn -B -ntp test
+    # os testes leem o SQLite gerado pelo Flyway (o Dockerfile faz o mesmo); o volume "db" é reaproveitado pelo simples-nacional
+    volumes: ["./calculadora-rtc-regime-regular:/work", "m2:/root/.m2", "db:/work/calculadora"]
+    command: >
+      sh -c "mkdir -p calculadora/db && rm -f calculadora/db/calculadora-pro.db &&
+             mvn -B -ntp -q flyway:migrate -Dflyway.configFiles=./flyway/flyway-pro.conf &&
+             mvn -B -ntp test"
 
   simples-nacional:
     image: maven:3.9-eclipse-temurin-25
     working_dir: /work
-    volumes: ["./calculadora-rtc-simples-nacional:/work", "m2:/root/.m2"]
+    volumes: ["./calculadora-rtc-simples-nacional:/work", "m2:/root/.m2", "db:/work/calculadora:ro"]
     command: mvn -B -ntp test
 
   gerador-danfse:
@@ -42,5 +46,6 @@ services:
     command: sh -c "go vet ./...; a=$$?; go test -count=1 ./...; b=$$?; [ $$a -eq 0 ] && [ $$b -eq 0 ]"
 
 volumes:
+  db:
   m2:
   gomod:
