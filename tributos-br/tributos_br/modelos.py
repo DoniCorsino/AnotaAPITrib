@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import asdict, dataclass, field
 from datetime import date
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from enum import Enum
 
 ZERO = Decimal(0)
@@ -17,7 +17,10 @@ def D(valor) -> Decimal:
         return valor
     if isinstance(valor, float):
         return Decimal(repr(valor))
-    return Decimal(valor)
+    try:
+        return Decimal(valor)
+    except InvalidOperation:
+        raise ValueError(f"número inválido: {valor!r}") from None
 
 
 def centavos(valor: Decimal) -> Decimal:

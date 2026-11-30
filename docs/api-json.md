@@ -496,6 +496,7 @@ Erros de entrada voltam com HTTP 422 e `{ "erro", "code", "pointer" }`.
 | SVC-114 | service | XML da auditoria com `mod` diferente de 55 |
 | SVC-115 | service | XML acima de `MAX_XML_BYTES` (HTTP 413) |
 | SVC-116 | service | NCM da consulta sem 8 dígitos |
+| SVC-117 | service | `emitente` ou `destinatario` ausente ou fora de objeto; `itens` fora de lista; item fora de objeto |
 
 O município x UF é validado pelos dois primeiros dígitos do código IBGE, antes de chamar o `tributos-br` ou a Receita. O Simples não usa o município e não é validado.
 

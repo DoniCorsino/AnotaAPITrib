@@ -475,3 +475,20 @@ def test_consulta_de_ncm_com_uma_fonte_fora_do_ar_avisa_e_segue():
     sem_legado = montar_ncm("84713012", "2026-11-30", None, {"tributadoPeloImpostoSeletivo": False})
     assert sem_legado["existe"] is None and sem_legado["imposto_seletivo"]["sujeito"] is False
     assert "tributos-br indisponível" in sem_legado["avisos"][0]
+
+
+def test_estrutura_da_nota_antes_de_calcular():
+    from service.calculo import _conferir_estrutura
+
+    ok = {"emitente": {}, "destinatario": {}, "itens": [{}]}
+    _conferir_estrutura(ok)
+    for ruim, ponteiro in (
+        ({**ok, "destinatario": None}, "#/destinatario"),
+        ({k: v for k, v in ok.items() if k != "emitente"}, "#/emitente"),
+        ({**ok, "emitente": "SP"}, "#/emitente"),
+        ({**ok, "itens": {"a": 1}}, "#/itens"),
+        ({**ok, "itens": ["x"]}, "#/itens/0"),
+    ):
+        with pytest.raises(payloads.EntradaInvalida) as erro:
+            _conferir_estrutura(ruim)
+        assert (erro.value.codigo, erro.value.pointer) == ("SVC-117", ponteiro)

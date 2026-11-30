@@ -23,7 +23,21 @@ class LegadoRecusou(Exception):
         self.status, self.corpo = status, corpo
 
 
+def _conferir_estrutura(nota: dict) -> None:
+    """emitente e destinatario são objetos, e itens é uma lista de objetos: sem isso o resto do cálculo quebra em 500."""
+    for campo in ("emitente", "destinatario"):
+        if not isinstance(nota.get(campo), dict):
+            raise EntradaInvalida(f"{campo} é obrigatório e deve ser um objeto", "SVC-117", f"#/{campo}")
+    itens = nota.get("itens")
+    if itens is not None and not isinstance(itens, list):
+        raise EntradaInvalida("itens deve ser uma lista", "SVC-117", "#/itens")
+    for n, item in enumerate(itens or []):
+        if not isinstance(item, dict):
+            raise EntradaInvalida("cada item deve ser um objeto", "SVC-117", f"#/itens/{n}")
+
+
 def _normalizar(nota: dict) -> dict:
+    _conferir_estrutura(nota)
     nota = copy.deepcopy(nota)
     nota.setdefault(
         "data", date.today().isoformat()

@@ -75,3 +75,8 @@ def test_arroz_a_aliquota_modal_avisa_que_a_uf_pode_ter_regra_propria():
     avisos = calcular(nota).como_dict()["itens"][0]["avisos"]
     texto = " ".join(a["aviso"] for a in avisos)
     assert "cesta básica nacional" in texto and "MG pode ter alíquota reduzida" in texto
+
+
+def test_numero_invalido_e_erro_de_entrada_e_nao_excecao_do_decimal():
+    with pytest.raises(ValueError, match="número inválido: 'abc'"):
+        Item("84713012", "abc")
