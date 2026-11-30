@@ -5,7 +5,7 @@ from __future__ import annotations
 from decimal import Decimal
 
 from .. import tabelas
-from ..modelos import ZERO, Item, Nota, Regime, Tributo, centavos, pct
+from ..modelos import ZERO, Item, Nota, Tributo, centavos, pct
 from .aliquotas import _avisar, _interna, com_transicao
 from .beneficio import _Aplicado
 

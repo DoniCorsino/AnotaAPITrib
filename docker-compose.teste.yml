@@ -1,0 +1,46 @@
+# Usado por testar.ps1 (não suba direto). Cada serviço roda os testes de um projeto e sai com código != 0 se falhar.
+# docker compose -f docker-compose.teste.yml run --rm <servico>
+services:
+  service:
+    image: python:3.12-slim
+    working_dir: /work
+    environment: { PYTHONPATH: /work, PYTHONDONTWRITEBYTECODE: "1", PIP_ROOT_USER_ACTION: ignore }
+    volumes: ["./service:/work/service:ro"]
+    command: >
+      sh -c "pip install -q -r service/requirements.txt pytest ruff 2>/dev/null;
+             ruff check --no-cache --output-format concise --select E,F,W,I,B,UP,SIM,RUF --ignore E501,RUF001,RUF002,RUF003 service; a=$$?;
+             python -m pytest -p no:cacheprovider -q service/tests; b=$$?;
+             [ $$a -eq 0 ] && [ $$b -eq 0 ]"
+
+  tributos-br:
+    image: python:3.12-slim
+    working_dir: /work
+    environment: { PYTHONPATH: /work, PYTHONDONTWRITEBYTECODE: "1", PIP_ROOT_USER_ACTION: ignore }
+    volumes: ["./tributos-br:/work:ro"]
+    command: >
+      sh -c "pip install -q -r api/requirements.txt pytest ruff openpyxl rich 2>/dev/null;
+             ruff check --no-cache --output-format concise .; a=$$?;
+             python -m pytest -p no:cacheprovider -q tests; b=$$?;
+             [ $$a -eq 0 ] && [ $$b -eq 0 ]"
+
+  regime-regular:
+    image: maven:3.9-eclipse-temurin-25
+    working_dir: /work
+    volumes: ["./calculadora-rtc-regime-regular:/work", "m2:/root/.m2"]
+    command: mvn -B -ntp test
+
+  simples-nacional:
+    image: maven:3.9-eclipse-temurin-25
+    working_dir: /work
+    volumes: ["./calculadora-rtc-simples-nacional:/work", "m2:/root/.m2"]
+    command: mvn -B -ntp test
+
+  gerador-danfse:
+    image: golang:1.27.1
+    working_dir: /work
+    volumes: ["./calculadora-rtc-gerador-danfse:/work", "gomod:/go/pkg/mod"]
+    command: sh -c "go vet ./...; a=$$?; go test -count=1 ./...; b=$$?; [ $$a -eq 0 ] && [ $$b -eq 0 ]"
+
+volumes:
+  m2:
+  gomod:

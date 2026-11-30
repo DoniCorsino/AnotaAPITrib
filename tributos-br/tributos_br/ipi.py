@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from . import tabelas
-from .modelos import ZERO, Item, Nota, Regime, Tributo, centavos, pct
+from .modelos import ZERO, Item, Nota, Tributo, centavos, pct
 
 
 def calcular(nota: Nota, item: Item) -> Tributo | None:

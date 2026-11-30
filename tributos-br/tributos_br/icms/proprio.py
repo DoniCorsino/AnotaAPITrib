@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from ..modelos import ZERO, Item, Nota, Regime, Tratamento, Tributo, centavos, pct
+from ..modelos import ZERO, Item, Nota, Tratamento, Tributo, centavos, pct
 from .beneficio import _Aplicado
 
 
