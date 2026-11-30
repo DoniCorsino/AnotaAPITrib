@@ -43,7 +43,7 @@ services:
 
   gerador-danfse:
     build: ./calculadora-rtc-gerador-danfse
-    ports: ["8085:8080"]
+    ports: ["127.0.0.1:8085:8080"]
     restart: unless-stopped
 
   tributos-br:
@@ -56,7 +56,7 @@ services:
     build:
       context: .
       dockerfile: service/Dockerfile
-    ports: ["8088:8000"]
+    ports: ["127.0.0.1:8088:8000"]
     restart: unless-stopped
     environment:
       TRIBUTOS_BR_URL: http://tributos-br:8000
