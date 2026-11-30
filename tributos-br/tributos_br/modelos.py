@@ -295,6 +295,31 @@ class ResultadoNota:
         return soma
 
     @property
+    def bases(self) -> dict[str, Decimal]:
+        """Soma da base de cada tributo (vBC, vBCST etc. do total da NF-e)."""
+        soma: dict[str, Decimal] = {}
+        for r in self.itens:
+            for nome, t in r.tributos.items():
+                soma[nome] = soma.get(nome, ZERO) + t.base
+        return soma
+
+    @property
+    def componentes(self) -> dict[str, Decimal]:
+        """Parcelas do valor da nota: vProd, vFrete, vSeg, vOutro, vDesc e o ICMS desonerado (vICMSDeson)."""
+        itens = [r.item for r in self.itens]
+        desonerado = sum(
+            (D(r.tributos["ICMS"].extras.get("valor_desonerado", 0)) for r in self.itens if "ICMS" in r.tributos), ZERO
+        )
+        return {
+            "produtos": sum((i.valor for i in itens), ZERO),
+            "frete": sum((i.frete for i in itens), ZERO),
+            "seguro": sum((i.seguro for i in itens), ZERO),
+            "outras": sum((i.outras for i in itens), ZERO),
+            "desconto": sum((i.desconto for i in itens), ZERO),
+            "icms_desonerado": desonerado,
+        }
+
+    @property
     def valor_nota(self) -> Decimal:
         return sum((r.valor_total for r in self.itens), ZERO)
 
@@ -333,6 +358,8 @@ class ResultadoNota:
                 ],
                 "finalidade": self.finalidade,
                 "totais": {n: _din(v) for n, v in self.totais.items()},
+                "bases": {n: _din(v) for n, v in self.bases.items()},
+                "componentes": {n: _din(v) for n, v in self.componentes.items()},
                 "valor_nota": _din(self.valor_nota),
             }
         )

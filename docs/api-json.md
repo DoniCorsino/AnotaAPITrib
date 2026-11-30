@@ -351,6 +351,13 @@ Limitação observada: a calculadora do Simples só aceita NF-e a partir de 2027
   - `credito` e `debito`: sem ICMS, IPI, PIS e COFINS (`tributos` vazio). Só o IBS/CBS é calculado.
 - A Receita não recebe a finalidade: as calculadoras ignoram `finNFe`.
 
+## Totais de base
+
+O topo da resposta traz o que o emissor precisa para o total da NF-e:
+
+- **`bases`:** soma da base de cada tributo calculado (`ICMS` = vBC, `ICMS_ST` = vBCST, `FCP`, `DIFAL`, `PIS`, `COFINS`, `IPI`), mais `IBS_CBS` (base do IBS/CBS, `null` se algum item não foi calculado). Em nota de crédito ou débito o objeto vem vazio.
+- **`componentes`:** `produtos` (vProd), `frete`, `seguro`, `outras`, `desconto` e `icms_desonerado` (vICMSDeson, soma do `valor_desonerado` do ICMS).
+
 ## Imposto Seletivo
 
 A calculadora da Receita calcula o IS a partir de 2027 (em 2026 não há classificação de IS). Um NCM sujeito ao IS sem o grupo volta REG-013.

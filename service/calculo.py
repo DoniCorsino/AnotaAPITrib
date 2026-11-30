@@ -204,6 +204,13 @@ def _juntar(nota: dict, legado: dict, ibs: list[dict], calculadora: str | None) 
     legado.setdefault("totais", {}).update(
         {k: str(v) if completo else None for k, v in totais.items()}
     )
+    # vBCIBSCBS: soma da base de IBS/CBS; null se algum item não foi calculado
+    base_ibs = sum(
+        (Decimal(str(c["base_calculo"])) for c in ibs if c.get("base_calculo") is not None),
+        Decimal(0),
+    )
+    if any(c.get("base_calculo") is not None for c in ibs):
+        legado.setdefault("bases", {})["IBS_CBS"] = str(base_ibs) if completo else None
     legado["calculadora_ibs_cbs"] = calculadora
     legado["estado_ibs_cbs"] = _estado_geral(ibs)
     return legado
