@@ -129,6 +129,10 @@ Resposta: `itens[].tributos`, `itens[].ibs_cbs`, `totais`, `bases`, `w03` (totai
 
 Todos os campos (IS, compra governamental, `finalidade`, `icms_previsto`, `icms_monofasico` de combustíveis, exportação) estão em [docs/api-json.md](docs/api-json.md).
 
+### `GET /v1/ncm/{ncm}`
+
+Consulta um NCM: se existe na tabela vigente do Siscomex, os `cclass_trib` sugeridos pela LC 214 e se ele é do Imposto Seletivo (via calculadora da Receita). Parâmetro opcional `data`.
+
 ### `POST /v1/auditar`
 
 Recebe o XML da NF-e (`Content-Type: application/xml`), recalcula os tributos e compara com a nota. Só modelo 55. Parâmetro opcional `regime` (`real` ou `presumido`) quando o CRT é 3.

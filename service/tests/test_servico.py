@@ -445,3 +445,33 @@ def test_w03_so_no_regime_regular_com_todos_os_itens_calculados():
     assert "w03" not in _juntar(nota, dict(legado, itens=[{"valor_total": "100.00"}]), [{"estado": "FALHA_TECNICA", "erros": []}], "regime-regular")
     r = _juntar(nota, dict(legado, itens=[{"valor_total": "100.00"}]), [ok], "regime-regular")
     assert "w03" in r and "vNFTot" not in r["w03"] and "ISTot" not in r["w03"]  # 2026: sem soma e sem IS
+
+
+def test_consulta_de_ncm_junta_siscomex_cclass_trib_e_imposto_seletivo():
+    from service.ncm import montar_ncm
+
+    legado = {"existe": True, "descricao": "Cigarros", "cclass_trib_sugeridos": [{"codigo": "200003", "nome": "x"}]}
+    receita = {
+        "capitulo": "Fumo",
+        "posicao": "Cigarros",
+        "tributadoPeloImpostoSeletivo": True,
+        "temAliquotaAdValorem": True,
+        "temAliquotaAdRem": True,
+        "unidade": "VN",
+    }
+    r = montar_ncm("24022000", "2027-03-15", legado, receita)
+    assert r["existe"] is True and r["descricao"] == "Cigarros" and r["avisos"] == []
+    assert r["imposto_seletivo"] == {"sujeito": True, "ad_valorem": True, "ad_rem": True, "unidade": "VN"}
+    assert r["classificacao"] == {"capitulo": "Fumo", "posicao": "Cigarros"}
+    assert r["cclass_trib_sugeridos"][0]["codigo"] == "200003"
+
+
+def test_consulta_de_ncm_com_uma_fonte_fora_do_ar_avisa_e_segue():
+    from service.ncm import montar_ncm
+
+    sem_receita = montar_ncm("84713012", "2026-11-30", {"existe": True, "descricao": "x"}, None)
+    assert sem_receita["imposto_seletivo"] is None and sem_receita["existe"] is True
+    assert "Imposto Seletivo" in sem_receita["avisos"][0]
+    sem_legado = montar_ncm("84713012", "2026-11-30", None, {"tributadoPeloImpostoSeletivo": False})
+    assert sem_legado["existe"] is None and sem_legado["imposto_seletivo"]["sujeito"] is False
+    assert "tributos-br indisponível" in sem_legado["avisos"][0]

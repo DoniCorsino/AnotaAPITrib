@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 from contextlib import asynccontextmanager
+from datetime import date
 from typing import Annotated
 
 import httpx
@@ -11,6 +12,7 @@ from fastapi import Body, FastAPI, Request
 from fastapi.responses import JSONResponse, Response
 
 from . import calculo, clientes, config
+from . import ncm as consulta_ncm
 from .payloads import EntradaInvalida
 
 
@@ -251,3 +253,12 @@ async def gerar_danfse(request: Request, stc: str | None = None, canhoto: str | 
         media_type=resposta.headers.get("content-type"),
         headers=headers,
     )
+
+
+@app.get("/v1/ncm/{ncm}")
+async def consultar_ncm(ncm: str, data: date | None = None):
+    """NCM na tabela vigente do Siscomex, cClassTrib sugeridos para a LC 214 e se o NCM é do Imposto Seletivo."""
+    ncm = ncm.replace(".", "").strip()
+    if len(ncm) != 8 or not ncm.isdigit():
+        raise EntradaInvalida("NCM deve ter 8 dígitos", "SVC-116", "#/ncm")
+    return await consulta_ncm.consultar(ncm, data or date.today())

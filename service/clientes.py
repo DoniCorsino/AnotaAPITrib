@@ -42,6 +42,11 @@ async def post_xml(url: str, corpo: bytes, params: dict | None = None) -> httpx.
     )
 
 
+async def get(url: str, params: dict | None = None) -> httpx.Response:
+    assert _http is not None, "cliente HTTP não aberto"
+    return await _http.get(url, params=params)
+
+
 async def post(url: str, payload: dict) -> httpx.Response:
     assert _http is not None, "cliente HTTP não aberto"
     return await _http.post(

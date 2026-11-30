@@ -15,7 +15,7 @@ from tributos_br.__main__ import nota_de_dict
 from tributos_br.auditoria import auditar
 from tributos_br.calculo import calcular
 from tributos_br.modelos import EntradaInvalida
-from tributos_br.tabelas import sugerir_cclass_trib
+from tributos_br.tabelas import descricao_ncm, ncm_existe, sugerir_cclass_trib
 from tributos_br.validacao import validar_ncms
 
 
@@ -43,6 +43,22 @@ async def entrada_invalida(_, erro: Exception):
 @app.get("/saude")
 def saude():
     return {"status": "ok", "versao": __version__}
+
+
+@app.get("/ncm/{ncm}")
+def consultar_ncm(ncm: str, data: date | None = None):
+    """O NCM existe na tabela vigente (Siscomex)? E quais cClassTrib da LC 214 listam o NCM em anexo."""
+    ncm = ncm.replace(".", "").strip()
+    if len(ncm) != 8 or not ncm.isdigit():
+        raise EntradaInvalida(f"NCM deve ter 8 dígitos: {ncm!r}", "ENT-004", "ncm", "#/ncm")
+    data = data or date.today()
+    return {
+        "ncm": ncm,
+        "data": data.isoformat(),
+        "existe": ncm_existe(ncm, data),
+        "descricao": descricao_ncm(ncm),
+        "cclass_trib_sugeridos": [{"codigo": c, "nome": n} for c, n in sugerir_cclass_trib(ncm, data)],
+    }
 
 
 @app.post("/calcular")
