@@ -29,7 +29,13 @@ def _interna(item: Item, uf: str, nota: Nota, st: bool = False) -> tuple[Decimal
     if produto := tabelas.aliquota_produto(uf, item.ncm, nota.data, final=nota.consumidor_final or st):
         fcp = dados.fcp if produto.fcp is None else produto.fcp
         return produto.aliquota, fcp, f"alíquota de {uf} para o produto ({produto.fundamento})", produto.condicao
-    return dados.aliquota_interna, dados.fcp, f"alíquota modal de {uf} ({dados.fonte})", ""
+    conferir = ""
+    if tabelas.no_anexo_lc214(1, item.ncm):
+        conferir = (
+            f"NCM {item.ncm} é da cesta básica nacional (LC 214/2025, Anexo I): {uf} pode ter alíquota reduzida ou "
+            "isenção de ICMS para este produto, e o motor usou a alíquota modal"
+        )
+    return dados.aliquota_interna, dados.fcp, f"alíquota modal de {uf} ({dados.fonte})", conferir
 
 
 def _avisar(extras: dict, texto: str):

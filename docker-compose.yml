@@ -1,15 +1,21 @@
 # docker compose up --build
-#   tributos-br      http://localhost:8087/docs
-#   regime regular   http://localhost:8080/api/swagger-ui.html
-#   simples nacional http://localhost:8086/api/swagger-ui.html
-#   gerador DANFSe   http://localhost:8085
+#
+# Única porta aberta para o cliente:
+#   service  http://localhost:8088/docs
+#
+# tributos-br, regime-regular e simples-nacional ficam só na rede interna do compose:
+# o service os chama pelo nome (tributos-br:8000, regime-regular:8080, simples-nacional:8082).
+# gerador-danfse não faz parte do cálculo e segue publicado em http://localhost:8085.
 services:
   regime-regular:
     build:
       context: .
       dockerfile: docker/calculadoras.Dockerfile
       target: runtime-regime
-    ports: ["8080:8080"]
+    environment:
+      # a documentação fica só no service (http://localhost:8088/docs)
+      SPRINGDOC_API_DOCS_ENABLED: "false"
+      SPRINGDOC_SWAGGER_UI_ENABLED: "false"
     restart: unless-stopped
     healthcheck:
       test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/8080' || exit 1"]
@@ -23,7 +29,10 @@ services:
       context: .
       dockerfile: docker/calculadoras.Dockerfile
       target: runtime-simples
-    ports: ["8086:8082"]
+    environment:
+      # a documentação fica só no service (http://localhost:8088/docs)
+      SPRINGDOC_API_DOCS_ENABLED: "false"
+      SPRINGDOC_SWAGGER_UI_ENABLED: "false"
     restart: unless-stopped
     healthcheck:
       test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/8082' || exit 1"]
@@ -39,7 +48,22 @@ services:
 
   tributos-br:
     build: ./tributos-br
-    ports: ["8087:8000"]
     restart: unless-stopped
     environment:
       WORKERS: 4
+
+  service:
+    build:
+      context: .
+      dockerfile: service/Dockerfile
+    ports: ["8088:8000"]
+    restart: unless-stopped
+    environment:
+      TRIBUTOS_BR_URL: http://tributos-br:8000
+      REGIME_REGULAR_URL: http://regime-regular:8080/api
+      SIMPLES_NACIONAL_URL: http://simples-nacional:8082/api
+      WORKERS: 4
+    depends_on:
+      tributos-br: { condition: service_healthy }
+      regime-regular: { condition: service_healthy }
+      simples-nacional: { condition: service_healthy }

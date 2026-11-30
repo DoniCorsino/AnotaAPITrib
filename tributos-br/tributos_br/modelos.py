@@ -41,6 +41,18 @@ class Tratamento(str, Enum):
     DIFERIMENTO = "diferimento"
 
 
+# destinatário no exterior: exportação
+EXTERIOR = "EX"
+
+
+class EntradaInvalida(ValueError):
+    """Entrada recusada, com código estável (ENT-xxx), o campo e o caminho dele no JSON (pointer)."""
+
+    def __init__(self, mensagem: str, codigo: str, campo: str | None = None, pointer: str | None = None):
+        super().__init__(mensagem)
+        self.codigo, self.campo, self.pointer = codigo, campo, pointer
+
+
 UFS = frozenset(
     [
         "AC",
@@ -87,8 +99,8 @@ class Participante:
 
     def __post_init__(self):
         object.__setattr__(self, "uf", self.uf.upper())
-        if self.uf not in UFS:
-            raise ValueError(f"UF inválida: {self.uf!r}")
+        if self.uf not in UFS and self.uf != EXTERIOR:
+            raise EntradaInvalida(f"UF inválida: {self.uf!r}", "ENT-001", "uf")
         object.__setattr__(self, "regime", Regime(self.regime))
         if self.aliquota_credito_sn is not None:
             object.__setattr__(self, "aliquota_credito_sn", D(self.aliquota_credito_sn))
@@ -110,7 +122,7 @@ class Beneficio:
         for nome in ("percentual", "reducao_destino"):
             valor = D(getattr(self, nome))
             if not 0 <= valor <= 100:
-                raise ValueError(f"{nome} deve estar entre 0 e 100")
+                raise EntradaInvalida(f"{nome} deve estar entre 0 e 100", "ENT-002", nome)
             object.__setattr__(self, nome, valor)
 
 
@@ -137,21 +149,21 @@ class Item:
 
     def __post_init__(self):
         if self.pis_cofins not in (None, "monofasico", "aliquota_zero", "isenta", "suspensao"):
-            raise ValueError(f"pis_cofins inválido: {self.pis_cofins!r}")
+            raise EntradaInvalida(f"pis_cofins inválido: {self.pis_cofins!r}", "ENT-003", "pis_cofins")
         ncm = self.ncm.replace(".", "").strip()
         if len(ncm) != 8 or not ncm.isdigit():
-            raise ValueError(f"NCM deve ter 8 dígitos: {self.ncm!r}")
+            raise EntradaInvalida(f"NCM deve ter 8 dígitos: {self.ncm!r}", "ENT-004", "ncm")
         object.__setattr__(self, "ncm", ncm)
         if self.origem not in range(9):
-            raise ValueError(f"origem deve ser de 0 a 8: {self.origem!r}")
+            raise EntradaInvalida(f"origem deve ser de 0 a 8: {self.origem!r}", "ENT-005", "origem")
         for nome in ("valor", "frete", "seguro", "outras", "desconto", "aliquota_ipi", "aliquota_icms", "mva"):
             if (v := getattr(self, nome)) is not None:
                 v = D(v)
                 if v < 0:
-                    raise ValueError(f"{nome} não pode ser negativo")
+                    raise EntradaInvalida(f"{nome} não pode ser negativo", "ENT-006", nome)
                 object.__setattr__(self, nome, v)
         if self.desconto > self.valor:
-            raise ValueError("desconto maior que o valor do item")
+            raise EntradaInvalida("desconto maior que o valor do item", "ENT-007", "desconto")
 
     @property
     def valor_operacao(self) -> Decimal:
@@ -171,15 +183,25 @@ class Nota:
 
     def __post_init__(self):
         if not self.itens:
-            raise ValueError("a nota precisa de ao menos um item")
+            raise EntradaInvalida("a nota precisa de ao menos um item", "ENT-008", "itens")
+        if self.emitente.uf == EXTERIOR:
+            raise EntradaInvalida(
+                "o emitente não pode ser do exterior (EX): EX vale só como destino, em exportação",
+                "ENT-009",
+                "emitente/uf",
+            )
         if self.metodo_difal not in (None, "unica", "dupla", "por_dentro"):
-            raise ValueError(f"metodo_difal inválido: {self.metodo_difal!r}")
+            raise EntradaInvalida(f"metodo_difal inválido: {self.metodo_difal!r}", "ENT-010", "metodo_difal")
         if self.consumidor_final is None:
             object.__setattr__(self, "consumidor_final", not self.destinatario.contribuinte_icms)
 
     @property
+    def exportacao(self) -> bool:
+        return self.destinatario.uf == EXTERIOR
+
+    @property
     def interestadual(self) -> bool:
-        return self.emitente.uf != self.destinatario.uf
+        return self.emitente.uf != self.destinatario.uf and not self.exportacao
 
 
 @dataclass
@@ -192,10 +214,30 @@ class Tributo:
     extras: dict[str, Decimal | str] = field(default_factory=dict)
 
 
+def _din(valor: Decimal) -> Decimal:
+    """Dinheiro na saída: sempre duas casas ("0.00", nunca "0")."""
+    return valor.quantize(Decimal("0.01"))
+
+
+def _tributo_dict(t: Tributo) -> dict:
+    d = asdict(t)
+    d["base"], d["valor"] = _din(t.base), _din(t.valor)
+    return d
+
+
 @dataclass
 class ResultadoItem:
     item: Item
     tributos: dict[str, Tributo]
+
+    @property
+    def avisos(self) -> list[dict[str, str]]:
+        """O que conferir, uma vez por texto: PIS e COFINS com o mesmo aviso saem como "PIS/COFINS"."""
+        por_texto: dict[str, list[str]] = {}
+        for nome, t in self.tributos.items():
+            if texto := t.extras.get("conferir"):
+                por_texto.setdefault(texto, []).append(nome)
+        return [{"tributo": "/".join(nomes), "aviso": texto} for texto, nomes in por_texto.items()]
 
     @property
     def valor_total(self) -> Decimal:
@@ -240,12 +282,15 @@ class ResultadoNota:
                 "itens": [
                     {
                         "ncm": r.item.ncm,
-                        "valor_total": r.valor_total,
-                        "tributos": {n: asdict(t) for n, t in r.tributos.items()},
+                        "valor_operacao": _din(r.item.valor_operacao),
+                        "valor_total": _din(r.valor_total),
+                        "tributos": {n: _tributo_dict(t) for n, t in r.tributos.items()},
+                        # o que o emissor deve conferir, sem precisar abrir cada tributo
+                        "avisos": r.avisos,
                     }
                     for r in self.itens
                 ],
-                "totais": self.totais,
-                "valor_nota": self.valor_nota,
+                "totais": {n: _din(v) for n, v in self.totais.items()},
+                "valor_nota": _din(self.valor_nota),
             }
         )

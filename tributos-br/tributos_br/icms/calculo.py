@@ -13,7 +13,33 @@ from .proprio import _proprio, _simples
 from .st import _substituicao
 
 
+def _aviso_st_nao_calculada(nota: Nota, item: Item) -> str:
+    """Sem `cest` (nem `mva`) a ST não é calculada; se o NCM está no Conv. 142/18, o ICMS e o vNF saem incompletos."""
+    revenda = nota.destinatario.contribuinte_icms and not nota.consumidor_final
+    if not revenda or item.cest or item.mva is not None:
+        return ""
+    cests = tabelas.cests_do_ncm(item.ncm)
+    if not cests:
+        return ""
+    lista = ", ".join(cests[:4]) + ("..." if len(cests) > 4 else "")
+    aviso = (
+        f"NCM {item.ncm} consta no Conv. ICMS 142/2018 (CEST {lista}): se a operação for sujeita a ST, informe o cest; "
+        "sem ele o ICMS e o valor da nota saem sem a ST"
+    )
+    if nota.destinatario.uf == "MG" and any(c.startswith("03") for c in cests):
+        aviso += "; em MG a ST de bebidas leva 2 p.p. de FEM (Dec. 46.927/2015), que não é calculado aqui"
+    return aviso
+
+
+def _exportacao(nota: Nota) -> dict[str, Tributo]:
+    """Exportação: não incidência (CF, art. 155, §2º, X, a; LC 87/1996, art. 3º, II). Sem DIFAL, FCP nem ST."""
+    cst = "400" if nota.emitente.regime == Regime.SIMPLES else "41"
+    return {"ICMS": Tributo(ZERO, ZERO, ZERO, cst, "exportação: não incidência do ICMS (CF, art. 155, §2º, X, a)")}
+
+
 def calcular(nota: Nota, item: Item, valor_ipi: Decimal) -> dict[str, Tributo]:
+    if nota.exportacao:
+        return _exportacao(nota)
     emit, dest = nota.emitente, nota.destinatario
     if item.cest:
         tabelas.conferir_cest(item.cest, item.ncm)
@@ -48,6 +74,8 @@ def calcular(nota: Nota, item: Item, valor_ipi: Decimal) -> dict[str, Tributo]:
             tributos["ICMS"].cst = {"00": "10", "20": "70", "40": "30", "41": "30"}.get(tributos["ICMS"].cst, "90")
     if st:
         tributos.update(st)
+    elif aviso := _aviso_st_nao_calculada(nota, item):
+        _avisar(tributos["ICMS"].extras, aviso)
 
     if nota.interestadual and nota.consumidor_final and not dest.contribuinte_icms:
         tributos.update(_difal(nota, item, base_cheia, aliquota, ZERO if sem_icms else icms_cheio, beneficio))

@@ -87,7 +87,7 @@ cliente <- JSON único <-----------------------------+
 
 1. **Alíquotas nominais a partir de 2027.** O cliente informa, ou a API busca nas consultas de dados abertos da própria calculadora e guarda em cache? Recomendação: a API busca, para o cliente não precisar conhecer essas alíquotas.
 2. **`cst` e `cclass_trib` por item.** Obrigatórios do cliente? O `tributos-br` sugere o `cClassTrib` pelo NCM (`sugerir_cclass_trib`), mas é só sugestão. Recomendação: manter obrigatório, porque escolher a classificação é responsabilidade de quem emite.
-3. **`municipio`.** A Receita pede o município do fato gerador. Falta verificar se, para mercadoria, é o do emitente ou o do destinatário, antes de nomear o campo.
+3. **`municipio`.** A Receita pede o município do fato gerador. O `service` usa a UF do destinatário (o IBS é do destino, LC 214) e o `municipio` informado na nota. Essa leitura da lei ainda não foi confirmada na documentação da calculadora.
 4. **Nomes dos campos.** `snake_case` em português, como o `tributos-br`, em vez de `camelCase` como a Receita. Proposta: manter `snake_case`.
 
 ## Pontos ainda não verificados
@@ -95,3 +95,89 @@ cliente <- JSON único <-----------------------------+
 - O endpoint `/simples-nacional` aceita a base de cálculo pronta ou espera outros dados? O exemplo da documentação dele não foi lido em detalhe.
 - O `Item.cclass_trib` foi removido do `tributos-br` num commit anterior e precisa voltar (ou o bloco `ibs_cbs` o substitui).
 - Os limites de carga das calculadoras não foram medidos.
+
+## Implementado no `service/`
+
+O código está em `service/`, um arquivo por responsabilidade: `regime.py` lê o regime do emitente, `roteamento.py` escolhe a calculadora, `calculo.py` chama o cálculo na ordem certa (legado, depois IBS/CBS), `payloads.py` traduz o formato de cada calculadora. `main.py` é o servidor (`POST /v1/calcular`).
+
+Campos do bloco `ibs_cbs` de cada item, conforme o regime:
+
+- **Regime regular:** `cst`, `cclass_trib` e, a partir de 2027, `aliquotas_nominais` (`cbs`, `ibs_estadual`, `ibs_municipal`). A base de cálculo vai como `gComponentesBC` e a calculadora aplica a vigência de cada componente.
+- **Simples Nacional:** `cclass_trib`, `c_ativ_sn`, `p_ibs_sn` e `p_cbs_sn`. A base é produtos + frete + seguro + outras − desconto, sem subtrair ICMS, PIS e COFINS. O emitente pode informar `crt` (padrão `1`).
+
+Limitação observada: a calculadora do Simples só aceita NF-e a partir de 2027. Antes disso responde VSN-015 (tpDoc não suportado), e o item volta com `estado` igual a `INCONSISTENCIA_ENTRADA`.
+
+## Códigos e estados do IBS/CBS no item
+
+`ibs_cbs.estado`: `CALCULADO`, `CALCULO_SIMULADO`, `INCONSISTENCIA_ENTRADA`, `NAO_APLICAVEL`, `NAO_IMPLEMENTADO` ou `FALHA_TECNICA`.
+
+- `NAO_APLICAVEL`: data do fato gerador anterior a 2026. O `service` responde sem chamar a Receita.
+- `totais.CBS` e `totais.IBS` são `null` quando algum item não foi calculado. Nunca `"0"`, que pareceria um cálculo de valor zero.
+
+Erros do próprio `service` (a Receita traz os seus, como `REG-011` e `VSN-015`):
+
+| Código | Campo |
+|---|---|
+| SVC-100 | nota sem itens |
+| SVC-101 | `municipio` |
+| SVC-102 | `ibs_cbs.cst` |
+| SVC-103 | `ibs_cbs.cclass_trib` |
+| SVC-104 | `ibs_cbs.aliquotas_nominais` (e seus subcampos) |
+| SVC-105 | `ibs_cbs.c_ativ_sn` |
+| SVC-106 | `ibs_cbs.p_ibs_sn` |
+| SVC-107 | `ibs_cbs.p_cbs_sn` |
+| SVC-002 | calculadora da Receita indisponível |
+| SVC-003 | calculadora da Receita respondeu 5xx |
+
+Cada erro traz `pointer` com o caminho do campo (`#/itens/0/ibs_cbs/cst`).
+
+O `municipio` precisa pertencer à UF do destinatário. A Receita recusa com `REG-018` ("Município não pertencente à UF") se não pertencer.
+
+## Campos novos no resultado dos tributos legados
+
+- `itens[].avisos`: lista `{tributo, aviso}` com tudo o que o emissor deve conferir, sem abrir cada tributo. O `extras.conferir` continua onde estava.
+- `DIFAL.extras.aliquota_diferenca`: alíquota interna do destino menos a interestadual. A `aliquota` do DIFAL continua sendo a interna do destino.
+- `itens[].valor_operacao`: valor do produto + frete + seguro + outras − desconto.
+
+
+## Exportação
+
+Destinatário com `uf: "EX"` é exportação (vale só como destino; emitente `EX` é recusado).
+
+- **tributos-br:** ICMS sem incidência (CST 41; CSOSN 400 no Simples), sem DIFAL, FCP nem ST; PIS/COFINS CST 08 (49 no Simples); IPI imune, CST 54. O valor da nota é só a operação.
+- **service:** sem `ibs_cbs` no item, assume `cst` 410 e `cclass_trib` 410004 (Exportações de bens e serviços) e avisa. Outro código (por exemplo 410013, combustíveis) deve ser informado no item.
+- **Receita:** a calculadora aceita a UF e o município do emitente numa exportação; com UF `EX` ela recusa (`REG-018`). O `service` envia a UF do emitente, então `municipio` deve ser o do emitente.
+- Item sem alíquota (imunidade, não incidência, exportação) volta `CALCULADO` com CBS e IBS em `0.00`: a Receita não devolve o grupo `gIBSCBS` nesses casos.
+
+## Validações e erros de entrada
+
+Erros de entrada voltam com HTTP 422 e `{ "erro", "code", "pointer" }`.
+
+| Código | Quem emite | Significado |
+|---|---|---|
+| ENT-001 | tributos-br | UF inválida (`EX` vale só como destino) |
+| ENT-002 | tributos-br | percentual fora de 0 a 100 |
+| ENT-003 | tributos-br | `pis_cofins` inválido |
+| ENT-004 | tributos-br | NCM sem 8 dígitos |
+| ENT-005 | tributos-br | origem fora de 0 a 8 |
+| ENT-006 | tributos-br | valor negativo |
+| ENT-007 | tributos-br | desconto maior que o valor do item |
+| ENT-008 | tributos-br | nota sem itens |
+| ENT-009 | tributos-br | emitente no exterior |
+| ENT-010 | tributos-br | `metodo_difal` inválido |
+| ENT-011 | tributos-br | NCM que não existe na TIPI (só até 2026: a TIPI do projeto é de 2022) |
+| SVC-108 | service | município não pertence à UF (regime regular: UF do destinatário; exportação: UF do emitente) |
+| SVC-004 | service | `tributos-br` fora do ar (HTTP 503) |
+
+O município x UF é validado pelos dois primeiros dígitos do código IBGE, antes de chamar o `tributos-br` ou a Receita. O Simples não usa o município e não é validado.
+
+## Topo da resposta
+
+- `estado_ibs_cbs`: `COMPLETO` (todos os itens calculados), `PARCIAL`, `NAO_CALCULADO` ou `NAO_APLICAVEL` (data anterior a 2026).
+- `calculadora_ibs_cbs`: qual calculadora da Receita foi usada.
+- Valores em dinheiro saem sempre com duas casas (`"0.00"`, nunca `"0"`).
+
+## Ainda sem fonte oficial confirmada
+
+- Método de DIFAL de BA, SP e MG (`difal_conferido = nao` no `ufs.csv`): a nota sai com aviso. Para MG a base dupla vem de acórdãos do CCMG, e há comentário não oficial em sentido contrário.
+- Alíquota interna de ICMS de cesta básica por UF (arroz em MG, por exemplo): o motor usa a modal e avisa.

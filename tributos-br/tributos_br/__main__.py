@@ -11,20 +11,31 @@ from pathlib import Path
 
 from .auditoria import auditar
 from .calculo import calcular
-from .modelos import Beneficio, Item, Nota, Participante
+from .modelos import Beneficio, EntradaInvalida, Item, Nota, Participante
+
+
+def _apontando(pointer: str, construir):
+    """Chama `construir()` e, se a entrada for recusada, diz onde está o campo no JSON."""
+    try:
+        return construir()
+    except EntradaInvalida as erro:
+        erro.pointer = f"{pointer}/{erro.campo}" if erro.campo else pointer
+        raise
 
 
 def nota_de_dict(dados: dict) -> Nota:
     itens = []
-    for i in dados["itens"]:
+    for n, i in enumerate(dados["itens"]):
         i = dict(i)
         if isinstance(i.get("beneficio"), dict):
             i["beneficio"] = Beneficio(**i["beneficio"])
-        itens.append(Item(**i))
+        itens.append(_apontando(f"#/itens/{n}", lambda i=i: Item(**i)))
     extras = {k: dados[k] for k in ("consumidor_final", "metodo_difal") if k in dados}
     if "data" in dados:
         extras["data"] = date.fromisoformat(dados["data"])
-    return Nota(Participante(**dados["emitente"]), Participante(**dados["destinatario"]), itens, **extras)
+    emitente = _apontando("#/emitente", lambda: Participante(**dados["emitente"]))
+    destinatario = _apontando("#/destinatario", lambda: Participante(**dados["destinatario"]))
+    return _apontando("#", lambda: Nota(emitente, destinatario, itens, **extras))
 
 
 def main(argv: list[str] | None = None) -> int:

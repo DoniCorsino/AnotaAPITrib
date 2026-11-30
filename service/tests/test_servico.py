@@ -1,0 +1,243 @@
+"""Regime, roteamento e payloads: lógica pura, sem rede."""
+
+import pytest
+
+from service import payloads
+from service.regime import Regime, obter_regime
+from service.roteamento import rota_para
+
+NOTA = {
+    "emitente": {"uf": "SP", "regime": "real"},
+    "destinatario": {"uf": "RJ", "contribuinte_icms": False},
+    "data": "2026-10-23",
+    "municipio": 3304557,
+    "itens": [
+        {
+            "ncm": "84713012",
+            "valor": "1000",
+            "frete": "50",
+            "desconto": "20",
+            "ibs_cbs": {"cst": "000", "cclass_trib": "000001"},
+        }
+    ],
+}
+LEGADO = {
+    "itens": [
+        {
+            "tributos": {
+                "ICMS": {"valor": "123.60"},
+                "PIS": {"valor": "14.22"},
+                "COFINS": {"valor": "65.51"},
+                "DIFAL": {"valor": "0.00"},
+            }
+        }
+    ]
+}
+
+
+@pytest.mark.parametrize(
+    "regime,esperado",
+    [
+        ("real", Regime.REGULAR),
+        ("presumido", Regime.REGULAR),
+        ("simples", Regime.SIMPLES),
+    ],
+)
+def test_regime_do_emitente(regime, esperado):
+    assert obter_regime({"emitente": {"regime": regime}}) is esperado
+
+
+def test_regime_padrao_e_lucro_real():
+    assert obter_regime({"emitente": {"uf": "SP"}}) is Regime.REGULAR
+
+
+def test_regime_invalido():
+    with pytest.raises(ValueError, match="regime desconhecido"):
+        obter_regime({"emitente": {"regime": "mei"}})
+    with pytest.raises(ValueError, match="emitente ausente"):
+        obter_regime({})
+
+
+def test_roteamento_por_regime():
+    assert rota_para(Regime.REGULAR).nome == "regime-regular"
+    assert rota_para(Regime.REGULAR).url.endswith(
+        "/calculadora/observabilidade/regime-geral"
+    )
+    assert rota_para(Regime.SIMPLES).nome == "simples-nacional"
+    assert rota_para(Regime.SIMPLES).url.endswith(
+        "/calculadora/observabilidade/simples-nacional"
+    )
+
+
+def test_regular_manda_componentes_da_base():
+    p = payloads.montar_regular(NOTA, LEGADO)
+    item = p["itens"][0]
+    assert p["uf"] == "RJ" and p["municipio"] == 3304557 and p["tpDoc"] == 55
+    assert p["dhFatoGerador"] == "2026-10-23T00:00:00-03:00"
+    assert (item["cst"], item["cClassTrib"]) == ("000", "000001")
+    c = item["gComponentesBC"]
+    assert (
+        c["vProd"],
+        c["vFrete"],
+        c["vDesc"],
+        c["vICMS"],
+        c["vPIS"],
+        c["vCOFINS"],
+    ) == tuple(map(payloads._dec, ("1000", "50", "20", "123.60", "14.22", "65.51")))
+    assert "aliquotasNominais" not in item  # proibido antes de 2027
+
+
+def test_regular_exige_aliquotas_nominais_em_2027():
+    nota = {**NOTA, "data": "2027-03-15"}
+    with pytest.raises(payloads.EntradaInvalida, match="aliquotas_nominais"):
+        payloads.montar_regular(nota, LEGADO)
+    nota["itens"][0]["ibs_cbs"]["aliquotas_nominais"] = {
+        "cbs": "8.8",
+        "ibs_estadual": "0.05",
+        "ibs_municipal": "0.05",
+    }
+    assert payloads.montar_regular(nota, LEGADO)["itens"][0]["aliquotasNominais"][
+        "cbs"
+    ] == payloads._dec("8.8")
+
+
+def test_regular_exige_municipio_e_classificacao():
+    with pytest.raises(payloads.EntradaInvalida, match="municipio"):
+        payloads.montar_regular({**NOTA, "municipio": None}, LEGADO)
+    sem = {**NOTA, "itens": [{**NOTA["itens"][0], "ibs_cbs": {"cst": "000"}}]}
+    with pytest.raises(payloads.EntradaInvalida, match="cclass_trib"):
+        payloads.montar_regular(sem, LEGADO)
+
+
+def test_simples_base_sem_subtrair_icms():
+    nota = {
+        **NOTA,
+        "emitente": {"uf": "SP", "regime": "simples"},
+        "itens": [
+            {
+                "ncm": "84713012",
+                "valor": "1000",
+                "frete": "50",
+                "desconto": "20",
+                "ibs_cbs": {
+                    "cclass_trib": "000001",
+                    "c_ativ_sn": "01",
+                    "p_ibs_sn": "0.10",
+                    "p_cbs_sn": "0.90",
+                },
+            }
+        ],
+    }
+    legado = {"itens": [{"valor_operacao": "1030.00", "tributos": {}}]}
+    p = payloads.montar_simples(nota, legado)
+    item = p["itens"][0]
+    assert p["CRT"] == "1" and p["tpDoc"] == "55"
+    assert (
+        item["baseCalculo"] == "1030.00"
+    )  # valor_operacao do tributos-br, sem ICMS/PIS/COFINS
+    assert (item["cAtivSN"], item["pIBSSN"], item["pCBSSN"]) == ("01", "0.10", "0.90")
+
+
+def test_ler_regular_resposta_da_receita():
+    resposta = {
+        "objetos": [
+            {
+                "nObj": 1,
+                "estadoItem": "CALCULADO",
+                "tribCalc": {
+                    "IBSCBS": {
+                        "gIBSCBS": {
+                            "vBC": "826.67",
+                            "gIBSUF": {"pIBSUF": "0.10", "vIBSUF": "0.83"},
+                            "gIBSMun": {"pIBSMun": "0.00", "vIBSMun": "0.00"},
+                            "vIBS": "0.83",
+                            "gCBS": {"pCBS": "0.90", "vCBS": "7.44"},
+                        }
+                    }
+                },
+            }
+        ]
+    }
+    item = payloads.ler_regular(resposta)[0]
+    assert item["estado"] == "CALCULADO" and item["base_calculo"] == "826.67"
+    assert item["cbs"] == {"aliquota": "0.90", "valor": "7.44"}
+    assert item["ibs"] == {"valor": "0.83"} and item["ibs_uf"]["valor"] == "0.83"
+
+
+def test_um_codigo_por_campo():
+    esperado = {
+        "cst": "SVC-102",
+        "cclass_trib": "SVC-103",
+    }
+    for campo, codigo in esperado.items():
+        ibs = {"cst": "000", "cclass_trib": "000001"}
+        del ibs[campo]
+        nota = {**NOTA, "itens": [{**NOTA["itens"][0], "ibs_cbs": ibs}]}
+        with pytest.raises(payloads.EntradaInvalida) as erro:
+            payloads.montar_regular(nota, LEGADO)
+        assert erro.value.codigo == codigo
+        assert erro.value.pointer == f"#/itens/0/ibs_cbs/{campo}"
+    with pytest.raises(payloads.EntradaInvalida) as erro:
+        payloads.montar_regular({**NOTA, "municipio": None}, LEGADO)
+    assert (erro.value.codigo, erro.value.pointer) == ("SVC-101", "#/municipio")
+
+
+def test_aliquota_nominal_incompleta_nao_vira_500():
+    nota = {**NOTA, "data": "2027-03-15"}
+    nota["itens"][0]["ibs_cbs"]["aliquotas_nominais"] = {"cbs": "8.8"}
+    with pytest.raises(payloads.EntradaInvalida) as erro:
+        payloads.montar_regular(nota, LEGADO)
+    assert erro.value.codigo == "SVC-104" and erro.value.pointer.endswith(
+        "/aliquotas_nominais/ibs_estadual"
+    )
+
+
+def test_antes_de_2026_nao_se_aplica():
+    import asyncio
+
+    from service.calculo import _ibs_cbs
+
+    nota = {**NOTA, "data": "2025-12-31"}
+    [item] = asyncio.run(_ibs_cbs(nota, LEGADO, rota_para(Regime.REGULAR)))
+    assert item["estado"] == "NAO_APLICAVEL" and item["erros"] == []
+
+
+NOTA2 = {"itens": [NOTA["itens"][0], NOTA["itens"][0]]}
+
+
+def test_totais_null_se_algum_item_nao_foi_calculado():
+    from service.calculo import _juntar
+
+    rota = rota_para(Regime.REGULAR)
+    ok = {"estado": "CALCULADO", "cbs": {"valor": "6.48"}, "ibs": {"valor": "0.72"}}
+    erro = {"estado": "INCONSISTENCIA_ENTRADA", "erros": []}
+    todos = _juntar(NOTA2, {"itens": [{}, {}]}, [ok, ok], rota)["totais"]
+    assert (todos["CBS"], todos["IBS"]) == ("12.96", "1.44")
+    parcial = _juntar(NOTA2, {"itens": [{}, {}]}, [ok, erro], rota)["totais"]
+    assert parcial["CBS"] is None and parcial["IBS"] is None
+
+
+def test_avisa_quando_o_cclass_trib_nao_esta_entre_os_sugeridos_do_ncm():
+    from service.calculo import _juntar
+
+    rota = rota_para(Regime.REGULAR)
+    ok = {"estado": "CALCULADO", "cbs": {"valor": "1"}, "ibs": {"valor": "1"}}
+    nota = {
+        "itens": [
+            {
+                "ncm": "10063021",
+                "valor": "100",
+                "ibs_cbs": {"cst": "000", "cclass_trib": "000001"},
+            }
+        ]
+    }
+    legado = {"itens": [{"cclass_trib_sugeridos": ["200003", "200034"]}]}
+    item = _juntar(nota, legado, [ok], rota)["itens"][0]
+    assert (
+        item["avisos"][0]["tributo"] == "IBS_CBS"
+        and "200003" in item["avisos"][0]["aviso"]
+    )
+    # classificação coerente com o NCM: sem aviso
+    nota["itens"][0]["ibs_cbs"]["cclass_trib"] = "200003"
+    legado = {"itens": [{"cclass_trib_sugeridos": ["200003", "200034"]}]}
+    assert "avisos" not in _juntar(nota, legado, [ok], rota)["itens"][0]

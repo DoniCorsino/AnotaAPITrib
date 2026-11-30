@@ -19,6 +19,12 @@ def _cest() -> dict[str, tuple[str, ...]]:
     return {cest: tuple(ncms) for cest, ncms in tabela.items()}
 
 
+@lru_cache(maxsize=8192)
+def cests_do_ncm(ncm: str) -> tuple[str, ...]:
+    """CEST do Conv. ICMS 142/2018 que listam o NCM: sinal de que a operação pode estar sujeita a ST."""
+    return tuple(sorted(cest for cest, ncms in _cest().items() if _cobre(ncms, ncm)))
+
+
 def conferir_cest(cest: str, ncm: str) -> None:
     """Conv. 142/18, cl. 7ª."""
     ncms = _cest().get(cest)

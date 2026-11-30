@@ -1,0 +1,106 @@
+"""Servidor: POST /v1/calcular recebe a operação e devolve tributos legados + IBS/CBS num JSON só."""
+
+from __future__ import annotations
+
+from contextlib import asynccontextmanager
+from typing import Annotated
+
+import httpx
+from fastapi import Body, FastAPI
+from fastapi.responses import JSONResponse
+
+from . import calculo, clientes
+from .payloads import EntradaInvalida
+
+
+@asynccontextmanager
+async def ciclo_de_vida(_):
+    clientes.abrir()
+    yield
+    await clientes.fechar()
+
+
+EXEMPLOS = {
+    "regime_regular": {
+        "summary": "Lucro real, SP para RJ, consumidor final",
+        "value": {
+            "emitente": {"uf": "SP", "regime": "real"},
+            "destinatario": {"uf": "RJ", "contribuinte_icms": False},
+            "data": "2026-10-23",
+            "municipio": 3304557,
+            "itens": [
+                {
+                    "ncm": "84713012",
+                    "valor": "1000",
+                    "frete": "50",
+                    "desconto": "20",
+                    "ibs_cbs": {"cst": "000", "cclass_trib": "000001"},
+                }
+            ],
+        },
+    },
+    "simples": {
+        "summary": "Simples Nacional (IBS/CBS a partir de 2027)",
+        "value": {
+            "emitente": {"uf": "SP", "regime": "simples"},
+            "destinatario": {"uf": "SP"},
+            "data": "2027-03-15",
+            "itens": [
+                {
+                    "ncm": "84713012",
+                    "valor": "1000",
+                    "ibs_cbs": {
+                        "cclass_trib": "000001",
+                        "c_ativ_sn": "01",
+                        "p_ibs_sn": "0.10",
+                        "p_cbs_sn": "0.90",
+                    },
+                }
+            ],
+        },
+    },
+}
+
+app = FastAPI(title="service", version="0.1.0", lifespan=ciclo_de_vida)
+
+
+@app.exception_handler(EntradaInvalida)
+async def entrada_invalida_com_codigo(_, erro: EntradaInvalida):
+    return JSONResponse(
+        {"erro": str(erro), "code": erro.codigo, "pointer": erro.pointer},
+        status_code=422,
+    )
+
+
+@app.exception_handler(ValueError)
+async def entrada_invalida(_, erro: Exception):
+    return JSONResponse({"erro": str(erro)}, status_code=422)
+
+
+@app.exception_handler(calculo.LegadoRecusou)
+async def legado_recusou(_, erro: calculo.LegadoRecusou):
+    return JSONResponse(erro.corpo, status_code=erro.status)
+
+
+@app.exception_handler(httpx.HTTPError)
+async def legado_fora(_, erro: httpx.HTTPError):
+    return JSONResponse(
+        {
+            "erro": f"tributos-br indisponível: {type(erro).__name__}",
+            "code": "SVC-004",
+            "pointer": None,
+        },
+        status_code=503,
+    )
+
+
+@app.get("/saude")
+async def saude():
+    return {"status": "ok"}
+
+
+@app.post("/v1/calcular")
+async def calcular(
+    nota: Annotated[dict, Body(openapi_examples=EXEMPLOS)],
+):
+    return await calculo.calcular(nota)

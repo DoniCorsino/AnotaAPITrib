@@ -1,0 +1,201 @@
+"""Chama o cálculo na ordem certa: tributos legados primeiro, IBS/CBS depois, na calculadora do regime."""
+
+from __future__ import annotations
+
+import copy
+from datetime import date
+from decimal import Decimal
+
+import httpx
+
+from . import clientes, config
+from .municipio import validar_municipio
+from .payloads import EntradaInvalida
+from .regime import Regime, obter_regime
+from .roteamento import Rota, rota_para
+
+CALCULADOS = ("CALCULADO", "CALCULO_SIMULADO")
+ANO_INICIO_IBS_CBS = 2026
+
+
+class LegadoRecusou(Exception):
+    def __init__(self, status: int, corpo):
+        self.status, self.corpo = status, corpo
+
+
+def _normalizar(nota: dict) -> dict:
+    nota = copy.deepcopy(nota)
+    nota.setdefault(
+        "data", date.today().isoformat()
+    )  # as duas pontas precisam da mesma data
+    if not nota.get("itens"):
+        raise EntradaInvalida(
+            "a nota precisa de ao menos um item", "SVC-100", "#/itens"
+        )
+    if str((nota.get("destinatario") or {}).get("uf", "")).upper() == "EX":
+        _classificar_exportacao(nota)
+    return nota
+
+
+def _classificar_exportacao(nota: dict) -> None:
+    """Exportação de bem sem classificação informada: 410004 (Exportações de bens e serviços), com aviso."""
+    assumidos = []
+    for n, item in enumerate(nota["itens"], 1):
+        ibs = item.setdefault("ibs_cbs", {})
+        if not ibs.get("cclass_trib"):
+            ibs.update({"cst": "410", "cclass_trib": "410004"})
+            assumidos.append(n)
+    nota["_cclass_assumido"] = assumidos
+
+
+def _validar_municipio(nota: dict, regime: Regime) -> None:
+    """O IBS é do destino; na exportação vale a UF do emitente. O Simples não usa o município."""
+    if regime is Regime.SIMPLES or not nota.get("municipio"):
+        return
+    exportacao = str(nota["destinatario"].get("uf", "")).upper() == "EX"
+    uf = nota["emitente" if exportacao else "destinatario"].get("uf", "")
+    validar_municipio(nota["municipio"], uf)
+
+
+def _estado_geral(ibs: list[dict]) -> str:
+    """Resumo do IBS/CBS da nota inteira, para o cliente não precisar olhar item a item."""
+    estados = [i.get("estado") for i in ibs]
+    if all(e in CALCULADOS for e in estados):
+        return "COMPLETO"
+    if all(e == "NAO_APLICAVEL" for e in estados):
+        return "NAO_APLICAVEL"
+    return "PARCIAL" if any(e in CALCULADOS for e in estados) else "NAO_CALCULADO"
+
+
+def _para_legado(nota: dict) -> dict:
+    """O tributos-br não conhece os campos de IBS/CBS."""
+    legado = copy.deepcopy(nota)
+    legado.pop("municipio", None)
+    legado.pop("_cclass_assumido", None)
+    legado["emitente"].pop("crt", None)
+    for item in legado["itens"]:
+        item.pop("ibs_cbs", None)
+    return legado
+
+
+async def _legado(nota: dict) -> dict:
+    resposta = await clientes.post(
+        f"{config.TRIBUTOS_BR_URL}/calcular", _para_legado(nota)
+    )
+    if resposta.status_code != 200:
+        raise LegadoRecusou(resposta.status_code, resposta.json())
+    return resposta.json()
+
+
+def _falha(n: int, estado: str, codigo: str, detalhe) -> list[dict]:
+    return [
+        {"estado": estado, "erros": [{"code": codigo, "detail": detalhe}]}
+        for _ in range(n)
+    ]
+
+
+async def _ibs_cbs(nota: dict, legado: dict, rota: Rota) -> list[dict]:
+    """Nunca levanta: se o IBS/CBS falhar, os tributos legados já calculados continuam valendo."""
+    n = len(nota["itens"])
+    if date.fromisoformat(nota["data"]).year < ANO_INICIO_IBS_CBS:
+        return [
+            {
+                "estado": "NAO_APLICAVEL",
+                "erros": [],
+                "motivo": f"IBS e CBS só existem a partir de {ANO_INICIO_IBS_CBS}",
+            }
+            for _ in range(n)
+        ]
+    try:
+        payload = rota.montar(nota, legado)
+    except EntradaInvalida as erro:
+        return [
+            {
+                "estado": "INCONSISTENCIA_ENTRADA",
+                "erros": [
+                    {"code": erro.codigo, "detail": str(erro), "pointer": erro.pointer}
+                ],
+            }
+            for _ in range(n)
+        ]
+    try:
+        resposta = await clientes.post(rota.url, payload)
+    except httpx.HTTPError as erro:
+        return _falha(
+            n,
+            "FALHA_TECNICA",
+            "SVC-002",
+            f"{rota.nome} indisponível: {type(erro).__name__}",
+        )
+    if resposta.status_code >= 500:
+        return _falha(
+            n,
+            "FALHA_TECNICA",
+            "SVC-003",
+            f"{rota.nome} respondeu {resposta.status_code}",
+        )
+    corpo = resposta.json()
+    if resposta.status_code != 200:  # operação inteira recusada pela Receita
+        return [
+            {
+                "estado": "INCONSISTENCIA_ENTRADA",
+                "erros": corpo.get("errors") or [corpo],
+            }
+            for _ in range(n)
+        ]
+    return rota.ler(corpo)
+
+
+def _avisar_cclass(nota: dict, n: int, item: dict) -> None:
+    """NCM listado em anexo da LC 214 (cesta básica, regimes especiais) com cClassTrib que não o contempla."""
+    sugeridos = item.get("cclass_trib_sugeridos") or []
+    bruto = nota["itens"][n - 1]
+    informado = (bruto.get("ibs_cbs") or {}).get("cclass_trib")
+    if sugeridos and informado and informado not in sugeridos:
+        item.setdefault("avisos", []).append(
+            {
+                "tributo": "IBS_CBS",
+                "aviso": (
+                    f"NCM {bruto['ncm']} consta nos anexos da LC 214/2025 "
+                    f"(cClassTrib {', '.join(sugeridos)}), mas foi informado {informado}: confira a classificação"
+                ),
+            }
+        )
+
+
+def _juntar(nota: dict, legado: dict, ibs: list[dict], rota: Rota) -> dict:
+    """Total de CBS/IBS só existe se todos os itens foram calculados; senão é null, nunca "0"."""
+    totais = {"CBS": Decimal(0), "IBS": Decimal(0)}
+    completo = True
+    for n, (item, calculo) in enumerate(zip(legado["itens"], ibs, strict=True), 1):
+        item["numero"] = n
+        item["ibs_cbs"] = calculo
+        _avisar_cclass(nota, n, item)
+        if n in nota.get("_cclass_assumido", []):
+            item.setdefault("avisos", []).append(
+                {
+                    "tributo": "IBS_CBS",
+                    "aviso": "exportação sem classificação informada: assumido cClassTrib 410004 (CST 410)",
+                }
+            )
+        if calculo.get("estado") in CALCULADOS:
+            totais["CBS"] += Decimal(str((calculo.get("cbs") or {}).get("valor") or 0))
+            totais["IBS"] += Decimal(str((calculo.get("ibs") or {}).get("valor") or 0))
+        else:
+            completo = False
+    legado.setdefault("totais", {}).update(
+        {k: str(v) if completo else None for k, v in totais.items()}
+    )
+    legado["calculadora_ibs_cbs"] = rota.nome
+    legado["estado_ibs_cbs"] = _estado_geral(ibs)
+    return legado
+
+
+async def calcular(nota: dict) -> dict:
+    regime = obter_regime(nota)  # regime.py
+    nota = _normalizar(nota)
+    _validar_municipio(nota, regime)  # antes de chamar qualquer dependência
+    legado = await _legado(nota)  # 1º: ICMS, DIFAL, ST, IPI, PIS/COFINS
+    rota = rota_para(regime)  # roteamento.py: qual calculadora da Receita
+    ibs = await _ibs_cbs(nota, legado, rota)  # 2º: IBS/CBS, com os valores do passo 1
+    return _juntar(nota, legado, ibs, rota)

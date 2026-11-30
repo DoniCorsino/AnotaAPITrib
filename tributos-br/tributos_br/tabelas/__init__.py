@@ -6,6 +6,16 @@ from .beneficios import Regra, _beneficios, _ncms_da_regra, _percentual, regra, 
 from .classificacao import ClassTrib, _cclass, cclass_trib, no_anexo_lc214, sugerir_cclass_trib
 from .pis_cofins import Monofasico, _casa_monofasico, _ex_da_lista, _monofasicos, monofasico
 from .produto import AliquotaProduto, _aliquotas_produto, aliquota_produto
-from .substituicao_tributaria import AcordoST, _acordos, _cest, _excluido, _mva, acordo_st, conferir_cest, mva
+from .substituicao_tributaria import (
+    AcordoST,
+    _acordos,
+    _cest,
+    _excluido,
+    _mva,
+    acordo_st,
+    cests_do_ncm,
+    conferir_cest,
+    mva,
+)
 from .tipi import _tipi, aliquota_tipi
 from .uf import DadosUF, _ufs, dados_uf

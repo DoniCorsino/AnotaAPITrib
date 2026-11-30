@@ -58,3 +58,24 @@ def test_tocantins_consulta_65_2021():
 def test_ufs_sem_confirmacao_avisam(uf):
     origem = "RJ" if uf == "SP" else "SP"
     assert "conferir" in difal(origem, uf, "1000")["DIFAL"].extras
+
+
+def test_difal_expoe_a_aliquota_da_diferenca():
+    # a `aliquota` do DIFAL é a interna do destino; o que se paga é a diferença para a interestadual
+    t = difal("SP", "RJ", "1000")["DIFAL"]
+    assert t.extras["aliquota_diferenca"] == t.aliquota - t.extras["aliquota_interestadual"]
+
+
+def test_aviso_sobe_para_o_nivel_do_item():
+    nota = Nota(Participante("SP"), Participante("BA", contribuinte_icms=False), [Item("84713012", "1000")], data=HOJE)
+    item = calcular(nota).como_dict()["itens"][0]
+    assert [a["tributo"] for a in item["avisos"]] == ["DIFAL"]
+    assert "sem confirmação" in item["avisos"][0]["aviso"]
+    assert "conferir" in item["tributos"]["DIFAL"]["extras"]  # continua onde estava
+
+
+def test_mg_usa_base_dupla_e_avisa_que_falta_exemplo_oficial():
+    # SP>MG, valor da operação 1.030: base (1030 − 123,60) / 0,82 = 1.105,37; 1.105,37 × 18% − 123,60
+    t = difal("SP", "MG", "1000", frete="50", desconto="20")["DIFAL"]
+    assert (t.extras["metodo"], t.base, t.valor) == ("dupla", D("1105.37"), D("75.37"))
+    assert "sem confirmação" in t.extras["conferir"]

@@ -41,7 +41,13 @@ def _difal(
         else:
             valor = centavos(base_dest * pct(aliquota_dest - aliquota_inter))
     valor = max(valor, ZERO)
-    extras: dict = {"aliquota_interestadual": aliquota_inter, "valor_icms_origem": icms_origem, "metodo": metodo}
+    extras: dict = {
+        "aliquota_interestadual": aliquota_inter,
+        # `aliquota` do tributo é a interna do destino; o DIFAL deduz o ICMS de origem, então o que se paga é a diferença
+        "aliquota_diferenca": aliquota_dest - aliquota_inter,
+        "valor_icms_origem": icms_origem,
+        "metodo": metodo,
+    }
     if reducao:
         extras["reducao_base_destino"] = reducao
     if not nota.metodo_difal and not dados.difal_conferido:

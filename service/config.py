@@ -1,0 +1,15 @@
+"""Endereços e limites, todos por variável de ambiente (valores padrão: rede do docker compose)."""
+
+from __future__ import annotations
+
+import os
+
+TRIBUTOS_BR_URL = os.getenv("TRIBUTOS_BR_URL", "http://tributos-br:8000")
+REGIME_REGULAR_URL = os.getenv("REGIME_REGULAR_URL", "http://regime-regular:8080/api")
+SIMPLES_NACIONAL_URL = os.getenv(
+    "SIMPLES_NACIONAL_URL", "http://simples-nacional:8082/api"
+)
+
+# uma calculadora lenta não pode segurar o serviço inteiro
+TIMEOUT_SEGUNDOS = float(os.getenv("TIMEOUT_SEGUNDOS", "5"))
+MAX_CONEXOES = int(os.getenv("MAX_CONEXOES", "100"))

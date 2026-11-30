@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import xml.etree.ElementTree as ET
+from datetime import date
+from functools import lru_cache
 
 from fastapi import FastAPI, Request
 from fastapi.concurrency import run_in_threadpool
@@ -12,8 +14,22 @@ from tributos_br import __version__
 from tributos_br.__main__ import nota_de_dict
 from tributos_br.auditoria import auditar
 from tributos_br.calculo import calcular
+from tributos_br.modelos import EntradaInvalida
+from tributos_br.tabelas import sugerir_cclass_trib
+from tributos_br.validacao import validar_ncms
+
+
+@lru_cache(maxsize=8192)
+def _sugeridos(ncm: str, data: date) -> tuple[str, ...]:
+    return tuple(codigo for codigo, _ in sugerir_cclass_trib(ncm, data))
+
 
 app = FastAPI(title="tributos-br", version=__version__)
+
+
+@app.exception_handler(EntradaInvalida)
+async def entrada_com_codigo(_, erro: EntradaInvalida):
+    return JSONResponse({"erro": str(erro), "code": erro.codigo, "pointer": erro.pointer}, status_code=422)
 
 
 @app.exception_handler(LookupError)
@@ -31,8 +47,16 @@ def saude():
 
 @app.post("/calcular")
 def calcular_nota(nota: dict):
-    """IPI, ICMS, FCP, DIFAL, ST e PIS/COFINS de uma nota (mesmo JSON do CLI)."""
-    return calcular(nota_de_dict(nota)).como_dict()
+    """IPI, ICMS, FCP, DIFAL, ST e PIS/COFINS de uma nota (mesmo JSON do CLI).
+
+    Cada item traz `cclass_trib_sugeridos`: os cClassTrib dos anexos da LC 214 que listam o NCM.
+    """
+    n = nota_de_dict(nota)
+    validar_ncms(n)
+    resultado = calcular(n).como_dict()
+    for item, saida in zip(n.itens, resultado["itens"], strict=True):
+        saida["cclass_trib_sugeridos"] = list(_sugeridos(item.ncm, n.data))
+    return resultado
 
 
 @app.post("/auditar")
