@@ -105,6 +105,17 @@ CENARIOS = [
         com_credito(revenda("simples", **CAL), "2.5"),
         {"ICMS.cst": "201", "ICMS_ST.valor": "88.20"},
     ),
+    (
+        "ST cobrada anteriormente (st_anterior): CST 60, sem ICMS nem ST",
+        revenda(ncm="22021000", cest="0300700", st_anterior=True),
+        {"ICMS.cst": "60", "ICMS.valor": "0.00", "ausentes": ["ICMS_ST"], "PIS.base": "1000.00",
+         "aviso_contem": "vICMSSTRet"},
+    ),
+    (
+        "Simples com ST cobrada anteriormente: CSOSN 500",
+        revenda("simples", ncm="22021000", cest="0300700", st_anterior=True),
+        {"ICMS.cst": "500", "ICMS.valor": "0.00", "ausentes": ["ICMS_ST"]},
+    ),
     ("MEI: igual ao Simples", nota("mei"), {"ICMS.cst": "102", "PIS.cst": "49", "ausentes": ["IPI"]}),
     (
         "arroz (cesta básica): tributação cheia e aviso para o contador conferir",

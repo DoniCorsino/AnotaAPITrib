@@ -190,8 +190,16 @@ class Item:
     pis_cofins: str | None = None
     # ICMS monofásico de combustíveis: no lugar do ICMS ad valorem
     icms_monofasico: MonofasicoICMS | None = None
+    # mercadoria que já veio com o ICMS-ST cobrado anteriormente (CST 60; CSOSN 500 no Simples): sem ICMS nem ST nesta venda
+    st_anterior: bool = False
 
     def __post_init__(self):
+        if self.st_anterior and (self.mva is not None or self.icms_monofasico):
+            raise EntradaInvalida(
+                "st_anterior não combina com mva nem com icms_monofasico: a ST já foi cobrada antes",
+                "ENT-017",
+                "st_anterior",
+            )
         if self.pis_cofins not in (None, "monofasico", "aliquota_zero", "isenta", "suspensao"):
             raise EntradaInvalida(f"pis_cofins inválido: {self.pis_cofins!r}", "ENT-003", "pis_cofins")
         ncm = self.ncm.replace(".", "").strip()

@@ -85,9 +85,29 @@ def _monofasico(nota: Nota, item: Item) -> dict[str, Tributo]:
     return base
 
 
+def _st_anterior(nota: Nota) -> dict[str, Tributo]:
+    """ICMS cobrado anteriormente por ST: o substituído não destaca ICMS nem calcula ST (CST 60; CSOSN 500)."""
+    cst = "500" if nota.emitente.regime.no_das else "60"
+    return {
+        "ICMS": Tributo(
+            ZERO,
+            ZERO,
+            ZERO,
+            cst,
+            "ICMS cobrado anteriormente por substituição tributária: sem ICMS próprio nem ST nesta venda",
+            {
+                "conferir": "informe na nota os valores retidos anteriormente (vBCSTRet, pST, vICMSSubstituto e "
+                "vICMSSTRet): este cálculo não os deduz"
+            },
+        )
+    }
+
+
 def calcular(nota: Nota, item: Item, valor_ipi: Decimal) -> dict[str, Tributo]:
     if nota.exportacao:
         return _exportacao(nota)
+    if item.st_anterior:
+        return _st_anterior(nota)
     if item.icms_monofasico:
         return _monofasico(nota, item)
     if nota.data.year >= ANO_FIM_ICMS:

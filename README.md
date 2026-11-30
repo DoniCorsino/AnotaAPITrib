@@ -121,6 +121,7 @@ Campos principais:
 - `emitente.industria`: `true` para indústria ou equiparado a industrial (inclui importador). **Só com ele o IPI é calculado**, pela TIPI do NCM ou por `itens[].aliquota_ipi`. Sem a flag, a nota sai sem IPI. O Simples e o MEI não destacam IPI.
 - `municipio`: código IBGE do **destinatário** (o IBS é do destino); os 2 primeiros dígitos batem com a UF do destinatário. Na exportação vale o município do emitente. O Simples não usa.
 - `data`: padrão é hoje. Antes de 2026 o IBS/CBS vem `NAO_APLICAVEL`.
+- `itens[].st_anterior: true`: mercadoria que já veio com o ICMS-ST cobrado anteriormente. O ICMS sai com CST 60 (CSOSN 500 no Simples e no MEI), sem valor e sem ST. A nota precisa trazer os valores retidos (`vBCSTRet`, `pST`, `vICMSSubstituto`, `vICMSSTRet`), que a API não deduz. Não combina com `mva`.
 - `itens[].cest` e `itens[].mva`: a ST só é calculada em venda para contribuinte que vai revender, com MVA na tabela da UF de destino ou informada em `mva`. Com `cest` informado e sem como aplicar a ST, o ICMS traz um aviso em `extras.conferir`.
 - `itens[].ibs_cbs`: `cst` e `cclass_trib`. No Simples, também `c_ativ_sn`, `p_ibs_sn` e `p_cbs_sn`.
 

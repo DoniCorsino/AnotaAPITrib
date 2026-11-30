@@ -53,6 +53,7 @@ class Itens:
         beneficio = _beneficio(icms, _txt(prod, "cBenef"))
         return Item(
             icms_monofasico=_monofasico(icms),
+            st_anterior=icms is not None and icms.tag in ("ICMS60", "ICMSSN500"),
             ncm=ncm,
             valor=_dec(prod, "vProd"),
             origem=int(_txt(icms, "orig") or 0),

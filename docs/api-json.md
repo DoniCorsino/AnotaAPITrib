@@ -387,6 +387,7 @@ No `tributos-br`, `itens[].icms_monofasico` (`quantidade`, `ad_rem`, `cst`) troc
 
 - **IPI:** só é calculado com `emitente.industria: true` (indústria, equiparado ou importador). A alíquota vem da TIPI pelo NCM, ou de `itens[].aliquota_ipi`. Sem a flag, o IPI não aparece na resposta. No Simples e no MEI o IPI não é destacado, e a partir de 2027 ele é zerado.
 - **ST:** é calculada em venda para contribuinte que vai revender (`destinatario.contribuinte_icms: true` e `consumidor_final: false`), com MVA da tabela da UF de destino para o CEST e o NCM, ou com `itens[].mva`. Na operação interestadual exige acordo de ST entre as UFs.
+- **ST cobrada anteriormente (`itens[].st_anterior: true`):** o substituído revende a mercadoria sem ICMS próprio nem ST: CST 60 no regime normal e CSOSN 500 no Simples e no MEI. O ICMS sai zerado, o aviso lembra de informar na nota os valores retidos (`vBCSTRet`, `pST`, `vICMSSubstituto` e `vICMSSTRet`), e a combinação com `mva` ou `icms_monofasico` volta 422 (ENT-017). A auditoria reconhece `ICMS60` e `ICMSSN500`.
 - **ST não calculada:** quando há `cest` e a API não consegue aplicar a ST (sem MVA na tabela, sem `mva` informada ou sem acordo entre as UFs), o ICMS do item traz um aviso em `extras.conferir`. Sem `cest`, o aviso aparece se o NCM consta no Conv. ICMS 142/2018.
 
 ## Totais de base
