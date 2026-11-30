@@ -125,7 +125,7 @@ Retorna `{"status": "ok"}`.
 | 2029 a 2032 | ICMS interno reduzido a 9/10, 8/10, 7/10 e 6/10 (ADCT art. 128). A alíquota interestadual fica cheia. A redução dos benefícios fiscais só gera aviso. |
 | 2033 em diante | ICMS extinto (ADCT art. 129). |
 
-Os percentuais de 2029 a 2032 foram conferidos em resumos do texto da EC 132, não no texto literal. Confirme no Diário Oficial antes de usar em produção.
+Os percentuais de 2029 a 2032 e a extinção em 2033 foram conferidos no texto da EC 132 publicado pelo [Senado](https://legis.senado.leg.br/norma/37959796/publicacao/37963893) (ADCT, arts. 128 e 129). A página avisa que não substitui o Diário Oficial.
 
 ## Erros
 
