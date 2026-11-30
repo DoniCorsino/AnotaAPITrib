@@ -383,6 +383,12 @@ No `tributos-br`, `itens[].icms_monofasico` (`quantidade`, `ad_rem`, `cst`) troc
 - A `ad_rem` é informada pelo cliente: **a API não consulta a tabela do Confaz**, que muda por ato. O item traz um aviso. Os CST 15 e 53 não são calculados (ENT-016). Sem destaque no Simples (CSOSN 400).
 - O `vICMSMono` entra nos componentes da base do IBS/CBS e `ICMS_MONO` aparece em `totais` e `bases`. O PIS/COFINS segue a regra de sempre; não há tratamento específico para combustíveis.
 
+## IPI e substituição tributária
+
+- **IPI:** só é calculado com `emitente.industria: true` (indústria, equiparado ou importador). A alíquota vem da TIPI pelo NCM, ou de `itens[].aliquota_ipi`. Sem a flag, o IPI não aparece na resposta. No Simples e no MEI o IPI não é destacado, e a partir de 2027 ele é zerado.
+- **ST:** é calculada em venda para contribuinte que vai revender (`destinatario.contribuinte_icms: true` e `consumidor_final: false`), com MVA da tabela da UF de destino para o CEST e o NCM, ou com `itens[].mva`. Na operação interestadual exige acordo de ST entre as UFs.
+- **ST não calculada:** quando há `cest` e a API não consegue aplicar a ST (sem MVA na tabela, sem `mva` informada ou sem acordo entre as UFs), o ICMS do item traz um aviso em `extras.conferir`. Sem `cest`, o aviso aparece se o NCM consta no Conv. ICMS 142/2018.
+
 ## Totais de base
 
 O topo da resposta traz o que o emissor precisa para o total da NF-e:

@@ -22,10 +22,20 @@ from .st import _substituicao
 
 
 def _aviso_st_nao_calculada(nota: Nota, item: Item) -> str:
-    """Sem `cest` (nem `mva`) a ST não é calculada; se o NCM está no Conv. 142/18, o ICMS e o vNF saem incompletos."""
+    """ST que não foi calculada numa venda para revenda: o ICMS e o vNF saem sem ela.
+
+    Com `cest` informado, avisa sempre: sem MVA na tabela da UF de destino e sem `mva` na nota (ou sem acordo de ST
+    entre as UFs), a ST some em silêncio. Sem `cest`, avisa se o NCM consta no Conv. 142/18.
+    """
     revenda = nota.destinatario.contribuinte_icms and not nota.consumidor_final
-    if not revenda or item.cest or item.mva is not None:
+    if not revenda or item.mva is not None:
         return ""
+    if item.cest:
+        return (
+            f"CEST {item.cest} informado, mas a ST não foi calculada: não há MVA na tabela de {nota.destinatario.uf} "
+            "para este NCM e CEST (ou não há acordo de ST entre as UFs) e nenhuma mva foi informada; "
+            "se a operação for sujeita a ST, informe a mva"
+        )
     cests = tabelas.cests_do_ncm(item.ncm)
     if not cests:
         return ""

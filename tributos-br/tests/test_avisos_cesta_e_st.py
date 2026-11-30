@@ -47,3 +47,36 @@ def test_consumidor_final_ou_com_cest_nao_avisa():
     assert "conferir" not in final["ICMS"].extras
     com_cest = tributos(Participante("SP"), Participante("SP"), Item(REFRIGERANTE, "1000", cest="0301001"))
     assert "informe o cest" not in com_cest["ICMS"].extras.get("conferir", "")
+
+
+def _para_revenda(regime="real", **item):
+    emit = Participante("SP", regime)
+    dest = Participante("SP", contribuinte_icms=True)
+    nota = Nota(emit, dest, [Item(**item)], data=HOJE, consumidor_final=False)
+    return calcular(nota).itens[0].tributos
+
+
+def test_cest_sem_mva_na_tabela_avisa_que_a_st_nao_foi_calculada():
+    t = _para_revenda(ncm="38151210", valor="1000", cest="0100100")  # sem MVA de SP na tabela
+    assert "ICMS_ST" not in t
+    assert "CEST 0100100 informado, mas a ST não foi calculada" in t["ICMS"].extras["conferir"]
+
+
+def test_cest_sem_mva_no_simples_tambem_avisa():
+    t = _para_revenda("simples", ncm="38151210", valor="1000", cest="0100100")
+    assert "ICMS_ST" not in t and "a ST não foi calculada" in t["ICMS"].extras["conferir"]
+
+
+def test_cest_com_mva_na_tabela_calcula_a_st_e_nao_avisa():
+    t = _para_revenda(ncm="25221000", valor="1000", cest="1000100")
+    assert "ICMS_ST" in t and "conferir" not in t["ICMS"].extras
+
+
+def test_cest_com_mva_informada_nao_avisa():
+    t = _para_revenda(ncm="38151210", valor="1000", cest="0100100", mva="40")
+    assert "ICMS_ST" in t and "conferir" not in t["ICMS"].extras
+
+
+def test_cest_em_venda_a_consumidor_final_nao_avisa():
+    nota = Nota(Participante("SP"), Participante("SP", contribuinte_icms=False), [Item("38151210", "1000", cest="0100100")], data=HOJE)
+    assert "conferir" not in calcular(nota).itens[0].tributos["ICMS"].extras

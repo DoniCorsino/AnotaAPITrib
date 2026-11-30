@@ -117,8 +117,10 @@ curl -X POST http://localhost:9000/v1/calcular \
 Campos principais:
 
 - `emitente.regime`: `real` (padrão), `presumido`, `simples` ou `mei`.
+- `emitente.industria`: `true` para indústria ou equiparado a industrial (inclui importador). **Só com ele o IPI é calculado**, pela TIPI do NCM ou por `itens[].aliquota_ipi`. Sem a flag, a nota sai sem IPI. O Simples e o MEI não destacam IPI.
 - `municipio`: código IBGE; os 2 primeiros dígitos batem com a UF do destinatário. O Simples não usa.
 - `data`: padrão é hoje. Antes de 2026 o IBS/CBS vem `NAO_APLICAVEL`.
+- `itens[].cest` e `itens[].mva`: a ST só é calculada em venda para contribuinte que vai revender, com MVA na tabela da UF de destino ou informada em `mva`. Com `cest` informado e sem como aplicar a ST, o ICMS traz um aviso em `extras.conferir`.
 - `itens[].ibs_cbs`: `cst` e `cclass_trib`. No Simples, também `c_ativ_sn`, `p_ibs_sn` e `p_cbs_sn`.
 
 Resposta: `itens[].tributos`, `itens[].ibs_cbs`, `totais`, `bases`, `w03` (totais do IBS/CBS/IS com as tags do XML, regime regular), `valor_nota` e `estado_ibs_cbs` (`COMPLETO`, `PARCIAL`, `NAO_CALCULADO` ou `NAO_APLICAVEL`).
