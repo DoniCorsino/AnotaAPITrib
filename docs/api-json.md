@@ -351,6 +351,15 @@ Limitação observada: a calculadora do Simples só aceita NF-e a partir de 2027
   - `credito` e `debito`: sem ICMS, IPI, PIS e COFINS (`tributos` vazio). Só o IBS/CBS é calculado.
 - A Receita não recebe a finalidade: as calculadoras ignoram `finNFe`.
 
+## Auditoria de NF-e
+
+`POST /v1/auditar` recebe o XML de uma NF-e (`Content-Type: application/xml`) e devolve o relatório do `tributos-br`: confere as contas da nota, recalcula os tributos pela legislação e compara com o que veio no XML.
+
+- **Parâmetro `regime`** (`real` ou `presumido`): só vale quando o CRT é 3 e o PIS da nota não revela o regime.
+- **Resposta:** `{chave, ok, achados[]}`. Cada achado tem `tipo` (`conta`, `regra` ou `aviso`), `item`, `campo`, `nota` (o que veio), `esperado` e `detalhe`. `ok` é `false` se houver achado de `conta` ou de `regra`.
+- **Devolução, complementar, ajuste e nota de entrada:** só as contas são conferidas, com um aviso.
+- **Erros:** XML que não é NF-e volta 422; `mod` diferente de 55 volta SVC-114 (a NFC-e não é auditada); corpo acima de 5 MB (`MAX_XML_BYTES`) volta 413 com SVC-115.
+
 ## Totais de base
 
 O topo da resposta traz o que o emissor precisa para o total da NF-e:

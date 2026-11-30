@@ -35,6 +35,13 @@ def _corpo(payload: dict) -> bytes:
     ).encode()
 
 
+async def post_xml(url: str, corpo: bytes, params: dict | None = None) -> httpx.Response:
+    assert _http is not None, "cliente HTTP não aberto"
+    return await _http.post(
+        url, content=corpo, params=params, headers={"Content-Type": "application/xml"}
+    )
+
+
 async def post(url: str, payload: dict) -> httpx.Response:
     assert _http is not None, "cliente HTTP não aberto"
     return await _http.post(

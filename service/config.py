@@ -13,3 +13,5 @@ SIMPLES_NACIONAL_URL = os.getenv(
 # uma calculadora lenta não pode segurar o serviço inteiro
 TIMEOUT_SEGUNDOS = float(os.getenv("TIMEOUT_SEGUNDOS", "5"))
 MAX_CONEXOES = int(os.getenv("MAX_CONEXOES", "100"))
+# XML de NF-e enviado para auditoria
+MAX_XML_BYTES = int(os.getenv("MAX_XML_BYTES", str(5 * 1024 * 1024)))

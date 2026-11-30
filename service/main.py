@@ -2,14 +2,15 @@
 
 from __future__ import annotations
 
+import re
 from contextlib import asynccontextmanager
 from typing import Annotated
 
 import httpx
-from fastapi import Body, FastAPI
+from fastapi import Body, FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from . import calculo, clientes
+from . import calculo, clientes, config
 from .payloads import EntradaInvalida
 
 
@@ -160,3 +161,43 @@ async def calcular(
     nota: Annotated[dict, Body(openapi_examples=EXEMPLOS)],
 ):
     return await calculo.calcular(nota)
+
+
+_MODELO = re.compile(rb"<(?:\w+:)?mod>\s*(\d+)\s*</")
+
+
+@app.post(
+    "/v1/auditar",
+    openapi_extra={
+        "requestBody": {
+            "required": True,
+            "content": {"application/xml": {"schema": {"type": "string"}}},
+        }
+    },
+)
+async def auditar(request: Request, regime: str | None = None):
+    """Audita o XML de uma NF-e: confere as contas, recalcula os tributos e compara com o que veio na nota.
+
+    `regime` (`real` ou `presumido`) só vale quando o CRT da nota é 3 e o PIS não denuncia o regime.
+    """
+    xml = await request.body()
+    if len(xml) > config.MAX_XML_BYTES:
+        return JSONResponse(
+            {
+                "erro": f"XML maior que {config.MAX_XML_BYTES} bytes",
+                "code": "SVC-115",
+                "pointer": None,
+            },
+            status_code=413,
+        )
+    modelo = _MODELO.search(xml)
+    if modelo and modelo.group(1) != b"55":
+        raise EntradaInvalida(
+            f"a auditoria cobre só NF-e (mod 55); o XML é do modelo {modelo.group(1).decode()}",
+            "SVC-114",
+            "#/ide/mod",
+        )
+    resposta = await clientes.post_xml(
+        f"{config.TRIBUTOS_BR_URL}/auditar", xml, {"regime": regime} if regime else None
+    )
+    return JSONResponse(resposta.json(), status_code=resposta.status_code)

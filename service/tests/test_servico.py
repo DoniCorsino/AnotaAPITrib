@@ -345,3 +345,4 @@ def test_simples_manda_is_ja_calculado():
                     "imposto_seletivo": {"valor": "100"}},
     }]}
     assert payloads.montar_simples(nota, legado)["itens"][0]["valorImpostoSeletivo"] == "100.00"
+
