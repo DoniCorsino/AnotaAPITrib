@@ -9,6 +9,7 @@ REGIME_REGULAR_URL = os.getenv("REGIME_REGULAR_URL", "http://regime-regular:8080
 SIMPLES_NACIONAL_URL = os.getenv(
     "SIMPLES_NACIONAL_URL", "http://simples-nacional:8082/api"
 )
+GERADOR_DANFSE_URL = os.getenv("GERADOR_DANFSE_URL", "http://gerador-danfse:8080")
 
 # uma calculadora lenta não pode segurar o serviço inteiro
 TIMEOUT_SEGUNDOS = float(os.getenv("TIMEOUT_SEGUNDOS", "5"))

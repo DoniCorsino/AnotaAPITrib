@@ -8,7 +8,7 @@ from typing import Annotated
 
 import httpx
 from fastapi import Body, FastAPI, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 
 from . import calculo, clientes, config
 from .payloads import EntradaInvalida
@@ -201,3 +201,53 @@ async def auditar(request: Request, regime: str | None = None):
         f"{config.TRIBUTOS_BR_URL}/auditar", xml, {"regime": regime} if regime else None
     )
     return JSONResponse(resposta.json(), status_code=resposta.status_code)
+
+
+@app.post(
+    "/v1/danfse",
+    openapi_extra={
+        "requestBody": {
+            "required": True,
+            "content": {"application/xml": {"schema": {"type": "string"}}},
+        }
+    },
+    responses={200: {"content": {"application/pdf": {}}}},
+)
+async def gerar_danfse(request: Request, stc: str | None = None, canhoto: str | None = None):
+    """Gera o DANFSe em PDF a partir do XML da NFS-e nacional, pelo gerador-danfse.
+
+    `stc`: situação da nota (0=válida, 1=substituída, 2=cancelada). `canhoto`: `true` ou `false`.
+    """
+    xml = await request.body()
+    if len(xml) > config.MAX_XML_BYTES:
+        return JSONResponse(
+            {
+                "erro": f"XML maior que {config.MAX_XML_BYTES} bytes",
+                "code": "SVC-115",
+                "pointer": None,
+            },
+            status_code=413,
+        )
+    params = {k: v for k, v in (("stc", stc), ("canhoto", canhoto)) if v is not None}
+    try:
+        resposta = await clientes.post_xml(
+            f"{config.GERADOR_DANFSE_URL}/api/danfse", xml, params or None
+        )
+    except httpx.HTTPError as erro:
+        return JSONResponse(
+            {
+                "erro": f"gerador-danfse indisponível: {type(erro).__name__}",
+                "code": "SVC-005",
+                "pointer": None,
+            },
+            status_code=503,
+        )
+    headers = {}
+    if "content-disposition" in resposta.headers:
+        headers["Content-Disposition"] = resposta.headers["content-disposition"]
+    return Response(
+        resposta.content,
+        status_code=resposta.status_code,
+        media_type=resposta.headers.get("content-type"),
+        headers=headers,
+    )

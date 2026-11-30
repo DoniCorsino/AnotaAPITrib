@@ -62,6 +62,7 @@ services:
       TRIBUTOS_BR_URL: http://tributos-br:8000
       REGIME_REGULAR_URL: http://regime-regular:8080/api
       SIMPLES_NACIONAL_URL: http://simples-nacional:8082/api
+      GERADOR_DANFSE_URL: http://gerador-danfse:8080
       WORKERS: 4
     depends_on:
       tributos-br: { condition: service_healthy }
