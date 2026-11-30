@@ -29,7 +29,7 @@ cliente -> service -> tributos-br        (tributos atuais)
 | `tributos-br` | Python / FastAPI | interna | ICMS, DIFAL, ST, IPI, PIS/COFINS |
 | `regime-regular` | Java | interna | IBS/CBS para lucro real e presumido |
 | `simples-nacional` | Java | interna | IBS/CBS para o Simples Nacional |
-| `gerador-danfse` | Go | 9001 (localhost) | Gerador de DANFSe, fora do cálculo |
+| `gerador-danfse` | Go | 9001 (localhost) | Gera o PDF do DANFSe (NFS-e), fora do cálculo |
 
 Só `service` e `gerador-danfse` são publicados, e apenas em `127.0.0.1`.
 
@@ -86,6 +86,19 @@ Recebe o XML de uma NF-e (`Content-Type: application/xml`), confere as contas, r
 - Parâmetro opcional `regime` (`real` ou `presumido`), usado quando o CRT é 3 e o PIS não revela o regime.
 - Limite de tamanho do XML: 5 MB por padrão.
 
+### `POST /v1/danfse`
+
+Recebe o XML da NFS-e nacional (`Content-Type: application/xml`) e devolve o DANFSe em PDF. O `service` repassa o XML ao `gerador-danfse`.
+
+```bash
+curl -X POST "http://localhost:9000/v1/danfse?canhoto=false"   -H "Content-Type: application/xml"   --data-binary @nfse.xml   -o danfse.pdf
+```
+
+- `stc` (opcional): situação da nota, `0` válida, `1` substituída ou `2` cancelada. Sem o parâmetro, vale `0`.
+- `canhoto` (opcional): `true` ou `false`. Sem o parâmetro, o canhoto aparece.
+- Erros do gerador (XML vazio ou inválido, parâmetro inválido) voltam com o status e o corpo originais.
+- Limite de tamanho do XML: 5 MB por padrão.
+
 ### `GET /saude`
 
 Retorna `{"status": "ok"}`.
@@ -95,8 +108,9 @@ Retorna `{"status": "ok"}`.
 | HTTP | Quando | Código |
 |---|---|---|
 | 422 | Entrada inválida (campo, município, regime) | `SVC-xxx`, com `pointer` para o campo |
-| 413 | XML da auditoria acima do limite | `SVC-115` |
+| 413 | XML da auditoria ou do DANFSe acima do limite | `SVC-115` |
 | 503 | `tributos-br` fora do ar | `SVC-004` |
+| 503 | `gerador-danfse` fora do ar | `SVC-005` |
 | repassado | `tributos-br` recusou a nota | corpo e status originais |
 
 Falhas na calculadora de IBS/CBS não derrubam a chamada. Ficam no item, como `FALHA_TECNICA` (`SVC-002`, `SVC-003`) ou `INCONSISTENCIA_ENTRADA`.
