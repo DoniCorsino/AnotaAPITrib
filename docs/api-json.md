@@ -351,6 +351,15 @@ Limitação observada: a calculadora do Simples só aceita NF-e a partir de 2027
   - `credito` e `debito`: sem ICMS, IPI, PIS e COFINS (`tributos` vazio). Só o IBS/CBS é calculado.
 - A Receita não recebe a finalidade: as calculadoras ignoram `finNFe`.
 
+## Imposto Seletivo
+
+A calculadora da Receita calcula o IS a partir de 2027 (em 2026 não há classificação de IS). Um NCM sujeito ao IS sem o grupo volta REG-013.
+
+- **Entrada, regime regular**, em `ibs_cbs` do item: `imposto_seletivo: {cst, cclass_trib, base_calculo, quantidade, unidade, imposto_informado}`. `cst` e `cclass_trib` são obrigatórios (SVC-110 e SVC-111); sem `base_calculo` vale o `valor_operacao` do `tributos-br`. As alíquotas vão em `aliquotas_nominais.imposto_seletivo: {ad_valorem, ad_rem}`.
+- **Com IS, a base do IBS/CBS é a base do IS mais o IS.** A API envia o IS no lugar dos componentes da base, então ICMS, PIS e COFINS não são descontados automaticamente; o item traz um aviso.
+- **Saída:** `itens[].ibs_cbs.imposto_seletivo` (`base_calculo`, `aliquota_ad_valorem`, `aliquota_ad_rem`, `valor`) e `totais.IS`, que só existe quando algum item tem IS e vira `null` se algum item não foi calculado.
+- **Simples:** `imposto_seletivo.valor` é o IS já calculado, repassado como `valorImpostoSeletivo`. A base do Simples não inclui o IS.
+
 ## ICMS previsto e transição do ICMS
 
 - **`icms_previsto`** (nota, `true`): cada item traz `icms_previsto`, o ICMS próprio que o fornecimento futuro terá (`"0.00"` se não houver). Serve à nota de débito tipo 06 (`finalidade: "debito"`) e à nota com `tpOperGov` 4, e a API o liga sozinha quando `compra_governamental.tp_oper_gov` é 4. Em `credito` e `debito` os `tributos` seguem vazios; o valor sai só em `icms_previsto`.

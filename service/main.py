@@ -59,6 +59,37 @@ EXEMPLOS = {
             ],
         },
     },
+    "imposto_seletivo": {
+        "summary": "Imposto Seletivo (cigarros, 2027)",
+        "value": {
+            "emitente": {"uf": "SP", "regime": "real"},
+            "destinatario": {"uf": "SP", "contribuinte_icms": False},
+            "data": "2027-03-15",
+            "municipio": 3550308,
+            "itens": [
+                {
+                    "ncm": "24022000",
+                    "valor": "1000",
+                    "ibs_cbs": {
+                        "cst": "000",
+                        "cclass_trib": "000001",
+                        "aliquotas_nominais": {
+                            "cbs": "8.8",
+                            "ibs_estadual": "0.1",
+                            "ibs_municipal": "0",
+                            "imposto_seletivo": {"ad_valorem": "10", "ad_rem": "0"},
+                        },
+                        "imposto_seletivo": {
+                            "cst": "000",
+                            "cclass_trib": "000001",
+                            "quantidade": "1",
+                            "unidade": "UN",
+                        },
+                    },
+                }
+            ],
+        },
+    },
     "simples_crt3_opcao_simples": {
         "summary": "CRT 3 que optou pelo Simples (tp_regime_ibs_cbs = 2)",
         "value": {

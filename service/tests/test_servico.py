@@ -283,3 +283,65 @@ def test_tp_oper_gov_4_pede_icms_previsto_ao_legado():
     legado = calculo._para_legado(nota)
     assert legado["icms_previsto"] is True and "compra_governamental" not in legado
     assert "icms_previsto" not in calculo._para_legado(NOTA)
+
+
+def _nota_is(**is_extra):
+    item = {
+        "ncm": "24022000",
+        "valor": "1000",
+        "ibs_cbs": {
+            "cst": "000",
+            "cclass_trib": "000001",
+            "aliquotas_nominais": {
+                "cbs": "8.8",
+                "ibs_estadual": "0.1",
+                "ibs_municipal": "0",
+                "imposto_seletivo": {"ad_valorem": "10", "ad_rem": "0"},
+            },
+            "imposto_seletivo": {"cst": "000", "cclass_trib": "000001", **is_extra},
+        },
+    }
+    return {**NOTA, "data": "2027-03-15", "itens": [item]}
+
+
+def test_regular_com_imposto_seletivo_manda_o_grupo_sem_componentes():
+    legado = {"itens": [{"valor_operacao": "1000.00", "tributos": {}}]}
+    item = payloads.montar_regular(_nota_is(quantidade="1", unidade="UN"), legado)["itens"][0]
+    assert "gComponentesBC" not in item
+    assert item["impostoSeletivo"] == {
+        "cst": "000",
+        "cClassTrib": "000001",
+        "baseCalculo": 1000,
+        "quantidade": 1,
+        "unidade": "UN",
+    }
+    assert item["aliquotasNominais"]["impostoSeletivo"] == {"adValorem": 10, "adRem": 0}
+
+
+def test_imposto_seletivo_exige_cst_e_cclass_trib():
+    legado = {"itens": [{"valor_operacao": "1000.00", "tributos": {}}]}
+    nota = _nota_is()
+    nota["itens"][0]["ibs_cbs"]["imposto_seletivo"].pop("cst")
+    with pytest.raises(payloads.EntradaInvalida) as erro:
+        payloads.montar_regular(nota, legado)
+    assert erro.value.codigo == "SVC-110"
+
+
+def test_ler_regular_imposto_seletivo():
+    resposta = {"objetos": [{"estadoItem": "CALCULO_SIMULADO", "tribCalc": {
+        "IS": {"vBCIS": "1000.00", "pIS": "10.00", "adRemIS": "0.00", "vIS": "100.00"},
+        "IBSCBS": {"gIBSCBS": {"vBC": "1100.00", "gCBS": {"pCBS": "8.80", "vCBS": "96.80"}}},
+    }}]}
+    item = payloads.ler_regular(resposta)[0]
+    assert item["imposto_seletivo"]["valor"] == "100.00"
+    assert item["imposto_seletivo"]["base_calculo"] == "1000.00"
+
+
+def test_simples_manda_is_ja_calculado():
+    legado = {"itens": [{"valor_operacao": "1000.00", "tributos": {}}]}
+    nota = {**NOTA, "emitente": {"uf": "SP", "regime": "simples"}, "itens": [{
+        "ncm": "24022000", "valor": "1000",
+        "ibs_cbs": {"cclass_trib": "000001", "c_ativ_sn": "01", "p_ibs_sn": "1", "p_cbs_sn": "2",
+                    "imposto_seletivo": {"valor": "100"}},
+    }]}
+    assert payloads.montar_simples(nota, legado)["itens"][0]["valorImpostoSeletivo"] == "100.00"

@@ -3,6 +3,9 @@
 Entrada de IBS/CBS no item da nota (bloco `ibs_cbs`):
   regime regular: cst, cclass_trib e, a partir de 2027, aliquotas_nominais {cbs, ibs_estadual, ibs_municipal}
   Simples:        cclass_trib, c_ativ_sn, p_ibs_sn, p_cbs_sn
+Imposto Seletivo, no item (ibs_cbs.imposto_seletivo): cst, cclass_trib, base_calculo, quantidade, unidade,
+  imposto_informado; as alíquotas ficam em aliquotas_nominais.imposto_seletivo {ad_valorem, ad_rem}.
+  No Simples, imposto_seletivo.valor é o IS já calculado.
 Compra governamental, na nota: compra_governamental {tp_ente_gov 1 a 4, tp_oper_gov 1 a 5 (opcional)}
 """
 
@@ -25,6 +28,8 @@ CODIGOS = {
     "p_ibs_sn": "SVC-106",
     "p_cbs_sn": "SVC-107",
     "compra_governamental": "SVC-109",
+    "imposto_seletivo.cst": "SVC-110",
+    "imposto_seletivo.cclass_trib": "SVC-111",
 }
 
 
@@ -81,6 +86,30 @@ def _compra_governamental(nota: dict) -> tuple[int, int | None] | None:
     )
 
 
+def _imposto_seletivo(item: dict, n: int, resultado: dict) -> dict | None:
+    """Grupo impostoSeletivo da Receita. Sem base informada, vale o valor da operação do tributos-br."""
+    bloco = (item.get("ibs_cbs") or {}).get("imposto_seletivo")
+    if not bloco:
+        return None
+    for campo, chave in (("cst", "imposto_seletivo.cst"), ("cclass_trib", "imposto_seletivo.cclass_trib")):
+        if bloco.get(campo) in (None, ""):
+            raise EntradaInvalida(
+                f"ibs_cbs.imposto_seletivo.{campo} é obrigatório no item {n}",
+                CODIGOS[chave],
+                f"#/itens/{n - 1}/ibs_cbs/imposto_seletivo/{campo}",
+            )
+    base = bloco.get("base_calculo")
+    saida = {
+        "cst": str(bloco["cst"]),
+        "cClassTrib": str(bloco["cclass_trib"]),
+        "baseCalculo": _dec(base) if base not in (None, "") else _dec(resultado["valor_operacao"]),
+    }
+    for campo, destino in (("quantidade", "quantidade"), ("unidade", "unidade"), ("imposto_informado", "impostoInformado")):
+        if bloco.get(campo) not in (None, ""):
+            saida[destino] = bloco[campo] if campo == "unidade" else _dec(bloco[campo])
+    return saida
+
+
 def _exportacao(nota: dict) -> bool:
     return str(nota["destinatario"].get("uf", "")).upper() == "EX"
 
@@ -130,6 +159,10 @@ def montar_regular(nota: dict, legado: dict) -> dict:
             "cClassTrib": _bloco(item, "cclass_trib", n),
             "gComponentesBC": {k: v for k, v in componentes.items() if v is not None},
         }
+        if imposto_sel := _imposto_seletivo(item, n, resultado):
+            # com IS, a Receita deriva a base de IBS/CBS: base do IS + IS (não aceita junto dos componentes)
+            saida["impostoSeletivo"] = imposto_sel
+            del saida["gComponentesBC"]
         if ano >= 2027:  # antes disso a Receita proíbe o campo
             nominais = (item.get("ibs_cbs") or {}).get("aliquotas_nominais") or {}
             faltam = [
@@ -150,6 +183,12 @@ def montar_regular(nota: dict, legado: dict) -> dict:
                 "ibsEstadual": _dec(nominais["ibs_estadual"]),
                 "ibsMunicipal": _dec(nominais["ibs_municipal"]),
             }
+            if is_nominal := nominais.get("imposto_seletivo"):
+                saida["aliquotasNominais"]["impostoSeletivo"] = {
+                    destino: _dec(is_nominal[campo])
+                    for campo, destino in (("ad_valorem", "adValorem"), ("ad_rem", "adRem"))
+                    if is_nominal.get(campo) not in (None, "")
+                }
         itens.append(saida)
     operacao = {
         "id": uuid.uuid4().hex,
@@ -248,6 +287,13 @@ def ler_regular(resposta: dict) -> list[dict]:
                 "ibs": {"valor": grupo.get("vIBS")},
             }
         item |= _extras_regular(ibscbs, grupo)
+        if imposto := (obj.get("tribCalc") or {}).get("IS"):
+            item["imposto_seletivo"] = {
+                "base_calculo": imposto.get("vBCIS"),
+                "aliquota_ad_valorem": imposto.get("pIS"),
+                "aliquota_ad_rem": imposto.get("adRemIS"),
+                "valor": imposto.get("vIS"),
+            }
         saida.append(item)
     return saida
 
@@ -269,7 +315,9 @@ def montar_simples(nota: dict, legado: dict) -> dict:
                 "cClassTrib": _bloco(item, "cclass_trib", n),
                 "ncm": item["ncm"],
                 "baseCalculo": str(base.quantize(_CENTAVOS)),
-                "valorImpostoSeletivo": "0.00",
+                "valorImpostoSeletivo": str(
+                    _dec(((item.get("ibs_cbs") or {}).get("imposto_seletivo") or {}).get("valor")).quantize(_CENTAVOS)
+                ),
                 "pIBSSN": str(_bloco(item, "p_ibs_sn", n)),
                 "pCBSSN": str(_bloco(item, "p_cbs_sn", n)),
             }
@@ -311,5 +359,7 @@ def ler_simples(resposta: dict) -> list[dict]:
                     "ibs": t.get("vIBSPendSusp"),
                 },
             }
+            if (t.get("IS") or {}).get("valor") not in (None, "", "0.00", "0"):
+                item["imposto_seletivo"] = {"valor": t["IS"]["valor"]}
         saida.append(item)
     return saida

@@ -169,7 +169,8 @@ def _avisar_cclass(nota: dict, n: int, item: dict) -> None:
 
 def _juntar(nota: dict, legado: dict, ibs: list[dict], calculadora: str | None) -> dict:
     """Total de CBS/IBS só existe se todos os itens foram calculados; senão é null, nunca "0"."""
-    totais = {"CBS": Decimal(0), "IBS": Decimal(0)}
+    totais = {"CBS": Decimal(0), "IBS": Decimal(0), "IS": Decimal(0)}
+    tem_is = False
     completo = True
     for n, (item, calculo) in enumerate(zip(legado["itens"], ibs, strict=True), 1):
         item["numero"] = n
@@ -182,11 +183,24 @@ def _juntar(nota: dict, legado: dict, ibs: list[dict], calculadora: str | None) 
                     "aviso": "exportação sem classificação informada: assumido cClassTrib 410004 (CST 410)",
                 }
             )
+        if (nota["itens"][n - 1].get("ibs_cbs") or {}).get("imposto_seletivo"):
+            item.setdefault("avisos", []).append(
+                {
+                    "tributo": "IBS_CBS",
+                    "aviso": "com Imposto Seletivo a base de IBS/CBS é a base do IS mais o IS: ICMS, PIS e COFINS não são descontados automaticamente",
+                }
+            )
         if calculo.get("estado") in CALCULADOS:
+            valor_is = (calculo.get("imposto_seletivo") or {}).get("valor")
+            if valor_is is not None:
+                tem_is = True
+                totais["IS"] += Decimal(str(valor_is))
             totais["CBS"] += Decimal(str((calculo.get("cbs") or {}).get("valor") or 0))
             totais["IBS"] += Decimal(str((calculo.get("ibs") or {}).get("valor") or 0))
         else:
             completo = False
+    if not tem_is:
+        del totais["IS"]  # só aparece quando algum item tem Imposto Seletivo
     legado.setdefault("totais", {}).update(
         {k: str(v) if completo else None for k, v in totais.items()}
     )
