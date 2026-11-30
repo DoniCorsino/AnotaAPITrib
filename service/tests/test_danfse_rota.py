@@ -5,10 +5,10 @@ import pytest
 
 pytest.importorskip("fastapi")
 
-from fastapi.testclient import TestClient
+from fastapi.testclient import TestClient  # noqa: E402
 
-from service import clientes, config
-from service.main import app
+from service import clientes, config  # noqa: E402
+from service.main import app  # noqa: E402
 
 XML = b"<NFSe><infNFSe/></NFSe>"
 PDF = b"%PDF-1.7 fake"

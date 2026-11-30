@@ -5,10 +5,10 @@ import pytest
 
 pytest.importorskip("fastapi")
 
-from fastapi.testclient import TestClient
+from fastapi.testclient import TestClient  # noqa: E402
 
-from service import clientes, config
-from service.main import app
+from service import clientes, config  # noqa: E402
+from service.main import app  # noqa: E402
 
 NFE = b'<infNFe Id="NFe35261011222333000181550010000000011000000010"><ide><mod>55</mod></ide></infNFe>'
 RELATORIO = {"chave": "35261011222333000181550010000000011000000010", "ok": True, "achados": []}

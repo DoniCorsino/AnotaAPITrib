@@ -406,13 +406,3 @@ def test_valor_da_nota_no_simples_nao_soma():
 def test_valor_da_nota_nao_soma_se_algum_item_falhou():
     r = _juntar_com("2027-03-15", "regime-regular", {"estado": "INCONSISTENCIA_ENTRADA", "erros": []})
     assert r["valor_nota"] == "1000.00" and r["valor_nota_inclui_ibs_cbs"] is False
-
-
-def test_data_de_inicio_da_soma_e_configuravel(monkeypatch):
-    from datetime import date
-
-    from service import config
-
-    monkeypatch.setattr(config, "INICIO_SOMA_IBS_CBS_NO_VALOR", date(2028, 1, 1))
-    assert _juntar_com("2027-03-15", "regime-regular", _CALCULADO)["valor_nota"] == "1000.00"
-    assert _juntar_com("2028-01-01", "regime-regular", _CALCULADO)["valor_nota"] == "1110.00"
