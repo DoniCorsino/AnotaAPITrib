@@ -98,6 +98,27 @@ Só `service` e `gerador-danfse` abrem porta, e apenas em `127.0.0.1`. O cálcul
 
 ### `POST /v1/calcular`
 
+Exemplo para **2026** (regime regular; não envia `aliquotas_nominais`):
+
+```bash
+curl -X POST http://localhost:9000/v1/calcular \
+  -H "Content-Type: application/json" \
+  -d '{
+    "emitente": {"uf": "SP", "regime": "real"},
+    "destinatario": {"uf": "RJ", "contribuinte_icms": false},
+    "data": "2026-10-23",
+    "municipio": 3304557,
+    "itens": [{
+      "ncm": "84713012",
+      "quantidade": "2",
+      "valor": "1000",
+      "ibs_cbs": {"cst": "000", "cclass_trib": "000001"}
+    }]
+  }'
+```
+
+Exemplo para **2027** (regime regular; `aliquotas_nominais` obrigatórias em cada item):
+
 ```bash
 curl -X POST http://localhost:9000/v1/calcular \
   -H "Content-Type: application/json" \
