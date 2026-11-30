@@ -1,11 +1,11 @@
 # docker compose up --build
 #
 # Única porta aberta para o cliente:
-#   service  http://localhost:8088/docs
+#   service  http://localhost:9000/docs
 #
 # tributos-br, regime-regular e simples-nacional ficam só na rede interna do compose:
 # o service os chama pelo nome (tributos-br:8000, regime-regular:8080, simples-nacional:8082).
-# gerador-danfse não faz parte do cálculo e segue publicado em http://localhost:8085.
+# gerador-danfse não faz parte do cálculo e segue publicado em http://localhost:9001.
 services:
   regime-regular:
     build:
@@ -13,7 +13,7 @@ services:
       dockerfile: docker/calculadoras.Dockerfile
       target: runtime-regime
     environment:
-      # a documentação fica só no service (http://localhost:8088/docs)
+      # a documentação fica só no service (http://localhost:9000/docs)
       SPRINGDOC_API_DOCS_ENABLED: "false"
       SPRINGDOC_SWAGGER_UI_ENABLED: "false"
     restart: unless-stopped
@@ -30,7 +30,7 @@ services:
       dockerfile: docker/calculadoras.Dockerfile
       target: runtime-simples
     environment:
-      # a documentação fica só no service (http://localhost:8088/docs)
+      # a documentação fica só no service (http://localhost:9000/docs)
       SPRINGDOC_API_DOCS_ENABLED: "false"
       SPRINGDOC_SWAGGER_UI_ENABLED: "false"
     restart: unless-stopped
@@ -43,7 +43,7 @@ services:
 
   gerador-danfse:
     build: ./calculadora-rtc-gerador-danfse
-    ports: ["127.0.0.1:8085:8080"]
+    ports: ["127.0.0.1:9001:8080"]
     restart: unless-stopped
 
   tributos-br:
@@ -56,7 +56,7 @@ services:
     build:
       context: .
       dockerfile: service/Dockerfile
-    ports: ["127.0.0.1:8088:8000"]
+    ports: ["127.0.0.1:9000:8000"]
     restart: unless-stopped
     environment:
       TRIBUTOS_BR_URL: http://tributos-br:8000

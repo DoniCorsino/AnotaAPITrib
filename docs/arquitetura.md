@@ -10,18 +10,18 @@ flowchart LR
 
     subgraph compose["docker compose (rede interna)"]
         direction LR
-        service["service<br/>FastAPI :8088<br/>POST /v1/calcular"]
+        service["service<br/>FastAPI :9000<br/>POST /v1/calcular"]
         tributos["tributos-br<br/>FastAPI :8000<br/>ICMS, DIFAL, ST, IPI, PIS/COFINS"]
         regular["regime-regular<br/>Java :8080<br/>IBS/CBS - Lucro Real/Presumido"]
         simples["simples-nacional<br/>Java :8082<br/>IBS/CBS - Simples"]
-        danfse["gerador-danfse<br/>Go :8085<br/>fora do cálculo"]
+        danfse["gerador-danfse<br/>Go :9001<br/>fora do cálculo"]
     end
 
-    cliente -- "única porta aberta: 8088" --> service
+    cliente -- "única porta aberta: 9000" --> service
     service -- "1º tributos atuais" --> tributos
     service -- "2º regime real/presumido" --> regular
     service -- "2º regime simples" --> simples
-    cliente -. "publicado à parte: 8085" .-> danfse
+    cliente -. "publicado à parte: 9001" .-> danfse
 ```
 
 ## Fluxo de uma chamada
