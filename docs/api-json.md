@@ -389,6 +389,7 @@ No regime regular, com todos os itens calculados, a resposta traz `w03` com as t
 No `tributos-br`, `itens[].icms_monofasico` (`quantidade`, `ad_rem`, `cst`) troca o ICMS ad valorem pelo ad rem (LC 192/2022, Conv. ICMS 199/2022):
 - `cst` `02` (padrão): `ICMS_MONO` = `quantidade` × `ad_rem` (R$ por unidade, ex.: litro). O `ICMS` do item sai zerado com CST 02.
 - `cst` `61` (cobrado anteriormente): nada a recolher; o valor aparece em `ICMS.extras.valor_retido_anteriormente`.
+- **Combustíveis no PIS/COFINS (até 2026):** NCM de gasolina, diesel, GLP, GN liquefeito e etanol, sem `pis_cofins` declarado, sai com a tributação geral e um aviso em `extras.conferir`: o PIS/COFINS desses produtos é monofásico, concentrado no produtor ou importador (Lei 9.718/1998, arts. 4º e 5º; Decreto 5.059/2004, cujas alíquotas mudam por decreto). Na revenda, informe `pis_cofins: "monofasico"` (CST 04) e confirme o CST com o contador: as fontes oficiais que li não fecham se é 04 ou 06.
 - A `ad_rem` é informada pelo cliente: **a API não consulta a tabela do Confaz**, que muda por ato. O item traz um aviso. Os CST 15 e 53 não são calculados (ENT-016). Sem destaque no Simples (CSOSN 400).
 - O `vICMSMono` entra nos componentes da base do IBS/CBS e `ICMS_MONO` aparece em `totais` e `bases`. O PIS/COFINS segue a regra de sempre; não há tratamento específico para combustíveis.
 
@@ -480,8 +481,18 @@ Erros de entrada voltam com HTTP 422 e `{ "erro", "code", "pointer" }`.
 | ENT-009 | tributos-br | emitente no exterior |
 | ENT-010 | tributos-br | `metodo_difal` inválido |
 | ENT-011 | tributos-br | NCM que não existe na tabela vigente do Siscomex (`dados/ncm.csv`, atualizada por `scripts/atualizar_ncm.py`) ou que ainda não existia na data da nota; só até 2026 |
+| ENT-012 | tributos-br | `finalidade` inválida |
+| ENT-016 | tributos-br | `icms_monofasico` inválido (CST fora de 02 e 61, ou valor negativo) |
+| ENT-017 | tributos-br | `st_anterior` combinado com `mva` ou `icms_monofasico` |
 | SVC-108 | service | município não pertence à UF (regime regular: UF do destinatário; exportação: UF do emitente) |
 | SVC-004 | service | `tributos-br` fora do ar (HTTP 503) |
+| SVC-005 | service | `gerador-danfse` fora do ar (HTTP 503) |
+| SVC-109 | service | `compra_governamental` inválida |
+| SVC-110 | service | `ibs_cbs.imposto_seletivo.cst` ausente |
+| SVC-111 | service | `ibs_cbs.imposto_seletivo.cclass_trib` ausente |
+| SVC-114 | service | XML da auditoria com `mod` diferente de 55 |
+| SVC-115 | service | XML acima de `MAX_XML_BYTES` (HTTP 413) |
+| SVC-116 | service | NCM da consulta sem 8 dígitos |
 
 O município x UF é validado pelos dois primeiros dígitos do código IBGE, antes de chamar o `tributos-br` ou a Receita. O Simples não usa o município e não é validado.
 

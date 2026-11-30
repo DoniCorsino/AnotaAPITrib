@@ -15,6 +15,9 @@ _SEM_INCIDENCIA = {
     "suspensao": ("09", "suspensão"),
 }
 
+# gasolinas, diesel, GLP, GN liquefeito e etanol: PIS/COFINS monofásico concentrado no produtor ou importador
+_COMBUSTIVEIS = ("271012", "27101921", "271020", "271113", "27111910", "2207")
+
 _ALIQUOTAS = {
     Regime.REAL: (Decimal("1.65"), Decimal("7.6"), "não cumulativo (Leis 10.637/2002 e 10.833/2003)"),
     Regime.PRESUMIDO: (Decimal("0.65"), Decimal(3), "cumulativo (Lei 9.718/1998)"),
@@ -59,6 +62,12 @@ def calcular(nota: Nota, item: Item, valor_icms: Decimal) -> dict[str, Tributo]:
     else:
         pis, cofins, fundamento = _ALIQUOTAS[regime]
     fundamento += "; base sem o ICMS (STF, Tema 69)"
+    if cst == "01" and item.ncm.startswith(_COMBUSTIVEIS):
+        extras["conferir"] = (
+            f"NCM {item.ncm} é de combustível: o PIS/COFINS é monofásico, concentrado no produtor ou importador "
+            "(Lei 9.718/1998, arts. 4º e 5º; Decreto 5.059/2004, com alíquotas que mudam por decreto). Este cálculo usou "
+            "a alíquota geral: na revenda informe pis_cofins='monofasico' e confirme o CST com o contador"
+        )
     if cst == "01" and tabelas.no_anexo_lc214(1, item.ncm):
         extras["conferir"] = (
             f"NCM {item.ncm} é da cesta básica nacional (LC 214/2025, Anexo I): confira se há alíquota zero de "

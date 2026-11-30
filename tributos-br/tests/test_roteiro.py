@@ -158,12 +158,20 @@ CENARIOS = [
         nota(icms_monofasico={"quantidade": "1000", "ad_rem": "1.22"}),
         {"ICMS.cst": "02", "ICMS.valor": "0.00", "ICMS_MONO.valor": "1220.00"},
     ),
-    pytest.param(
-        "gasolina: PIS/COFINS monofásico na revenda (CST 04)",
+    (
+        "gasolina sem declarar o monofásico: tributação geral e aviso de combustível",
         nota(ncm="27101259"),
-        {"PIS.cst": "04", "PIS.valor": "0.00", "COFINS.cst": "04"},
-        marks=pytest.mark.xfail(strict=True, reason="a tabela de PIS/COFINS monofásico não tem combustíveis"),
-        id="gasolina: PIS/COFINS monofásico na revenda (CST 04)",
+        {"PIS.cst": "01", "aviso_contem": "é de combustível"},
+    ),
+    (
+        "gasolina declarada monofásica na revenda: CST 04 e sem aviso",
+        nota(ncm="27101259", pis_cofins="monofasico"),
+        {"PIS.cst": "04", "PIS.valor": "0.00", "COFINS.cst": "04", "sem_avisos": True},
+    ),
+    (
+        "2027: combustível não leva aviso de PIS/COFINS, que acabaram",
+        nota(ncm="27101259", data="2027-03-15"),
+        {"ausentes": ["PIS", "COFINS"], "sem_avisos": True},
     ),
 ]
 

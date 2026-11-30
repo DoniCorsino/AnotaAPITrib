@@ -110,3 +110,32 @@ def test_todo_ncm_das_tabelas_existe_na_tipi_vigente():
 @pytest.mark.parametrize("anexo,quantidade", [("lei10485_anexo_i", 51), ("lei10485_anexo_ii", 15)])
 def test_anexos_da_lei_10485_completos(anexo, quantidade):
     assert len(tabelas._ex_da_lista(anexo)) == quantidade
+
+
+def test_combustivel_sem_declaracao_avisa_que_o_monofasico_nao_foi_aplicado():
+    from tributos_br.pis_cofins import _COMBUSTIVEIS
+
+    t = calcular(_nota_combustivel("27101259")).itens[0].tributos
+    assert t["PIS"].cst == "01" and "é de combustível" in t["PIS"].extras["conferir"]
+    assert "é de combustível" in t["COFINS"].extras["conferir"]
+    # gasolina, diesel, GLP e etanol
+    for ncm in ("27101259", "27101921", "27102000", "27111910", "22071000"):
+        assert ncm.startswith(_COMBUSTIVEIS), ncm
+
+
+def test_ncm_de_combustivel_declarado_monofasico_nao_avisa():
+    t = calcular(_nota_combustivel("27101259", pis_cofins="monofasico")).itens[0].tributos
+    assert t["PIS"].cst == "04" and "conferir" not in t["PIS"].extras
+
+
+def test_ncm_comum_nao_leva_aviso_de_combustivel():
+    t = calcular(_nota_combustivel("84713012")).itens[0].tributos
+    assert "conferir" not in t["PIS"].extras
+
+
+def _nota_combustivel(ncm, **item):
+    from datetime import date
+
+    from tributos_br import Item, Nota, Participante
+
+    return Nota(Participante("SP"), Participante("SP", contribuinte_icms=False), [Item(ncm, "1000", **item)], data=date(2026, 11, 24))
