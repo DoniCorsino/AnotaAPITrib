@@ -192,6 +192,8 @@ class Item:
     icms_monofasico: MonofasicoICMS | None = None
     # mercadoria que já veio com o ICMS-ST cobrado anteriormente (CST 60; CSOSN 500 no Simples): sem ICMS nem ST nesta venda
     st_anterior: bool = False
+    # informativa; valor continua sendo o total do item (vProd)
+    quantidade: Decimal | None = None
 
     def __post_init__(self):
         if self.st_anterior and (self.mva is not None or self.icms_monofasico):
@@ -208,12 +210,14 @@ class Item:
         object.__setattr__(self, "ncm", ncm)
         if self.origem not in range(9):
             raise EntradaInvalida(f"origem deve ser de 0 a 8: {self.origem!r}", "ENT-005", "origem")
-        for nome in ("valor", "frete", "seguro", "outras", "desconto", "aliquota_ipi", "aliquota_icms", "mva"):
+        for nome in ("valor", "frete", "seguro", "outras", "desconto", "aliquota_ipi", "aliquota_icms", "mva", "quantidade"):
             if (v := getattr(self, nome)) is not None:
                 v = D(v)
                 if v < 0:
                     raise EntradaInvalida(f"{nome} não pode ser negativo", "ENT-006", nome)
                 object.__setattr__(self, nome, v)
+        if self.quantidade is not None and self.quantidade == 0:
+            raise EntradaInvalida("quantidade deve ser maior que zero", "ENT-006", "quantidade")
         if self.desconto > self.valor:
             raise EntradaInvalida("desconto maior que o valor do item", "ENT-007", "desconto")
 
@@ -381,6 +385,7 @@ class ResultadoNota:
                 "itens": [
                     {
                         "ncm": r.item.ncm,
+                        **({"quantidade": r.item.quantidade} if r.item.quantidade is not None else {}),
                         "valor_operacao": _din(r.item.valor_operacao),
                         "valor_total": _din(r.valor_total),
                         "tributos": {n: _tributo_dict(t) for n, t in r.tributos.items()},

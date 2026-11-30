@@ -103,16 +103,33 @@ curl -X POST http://localhost:9000/v1/calcular \
   -H "Content-Type: application/json" \
   -d '{
     "emitente": {"uf": "SP", "regime": "real"},
-    "destinatario": {"uf": "RJ", "contribuinte_icms": false},
-    "data": "2026-10-23",
-    "municipio": 3304557,
+    "destinatario": {"uf": "SP", "contribuinte_icms": false},
+    "data": "2027-01-01",
+    "municipio": 3550308,
     "itens": [{
       "ncm": "84713012",
+      "quantidade": "2",
       "valor": "1000",
-      "ibs_cbs": {"cst": "000", "cclass_trib": "000001"}
+      "ibs_cbs": {
+        "cst": "000",
+        "cclass_trib": "000001",
+        "aliquotas_nominais": {
+          "cbs": "0.90",
+          "ibs_estadual": "0.10",
+          "ibs_municipal": "0.00"
+        }
+      }
     }]
   }'
 ```
+
+#### Suporte ao padrão de IBS/CBS de 2027
+
+A API já está mapeada para receber as alíquotas nominais no payload de 2027. No regime regular (`real` ou `presumido`), informe `ibs_cbs.aliquotas_nominais` em **cada item**, com `cbs`, `ibs_estadual` e `ibs_municipal`. A API converte esses campos para `aliquotasNominais` no formato da calculadora oficial da Receita. Os percentuais do exemplo são ilustrativos: envie os valores aplicáveis à operação.
+
+Com data a partir de 2027, esses três campos são obrigatórios no regime regular. Quando todos os itens forem calculados, a resposta inclui IBS/CBS nos totais e soma IBS, CBS e IS (quando houver) em `itens[].valor_total` e `valor_nota`. Se faltar uma alíquota, os tributos atuais ainda são retornados, mas o IBS/CBS do item vem como `INCONSISTENCIA_ENTRADA`.
+
+No Simples Nacional, a API usa a calculadora própria e recebe `cclass_trib`, `c_ativ_sn`, `p_ibs_sn` e `p_cbs_sn` em `ibs_cbs`; não use `aliquotas_nominais` nesse regime. O MEI não calcula IBS/CBS nesta API.
 
 Campos principais:
 
@@ -121,6 +138,7 @@ Campos principais:
 - `emitente.industria`: `true` para indústria ou equiparado a industrial (inclui importador). **Só com ele o IPI é calculado**, pela TIPI do NCM ou por `itens[].aliquota_ipi`. Sem a flag, a nota sai sem IPI. O Simples e o MEI não destacam IPI.
 - `municipio`: código IBGE do **destinatário** (o IBS é do destino); os 2 primeiros dígitos batem com a UF do destinatário. Na exportação vale o município do emitente. O Simples não usa.
 - `data`: padrão é hoje. Antes de 2026 o IBS/CBS vem `NAO_APLICAVEL`.
+- `itens[].quantidade`: opcional e informativa; deve ser maior que zero. `itens[].valor` continua sendo o valor total do item e não é multiplicado pela quantidade.
 - `itens[].st_anterior: true`: mercadoria que já veio com o ICMS-ST cobrado anteriormente. O ICMS sai com CST 60 (CSOSN 500 no Simples e no MEI), sem valor e sem ST. A nota precisa trazer os valores retidos (`vBCSTRet`, `pST`, `vICMSSubstituto`, `vICMSSTRet`), que a API não deduz. Não combina com `mva`.
 - `itens[].cest` e `itens[].mva`: a ST só é calculada em venda para contribuinte que vai revender, com MVA na tabela da UF de destino ou informada em `mva`. Com `cest` informado e sem como aplicar a ST, o ICMS traz um aviso em `extras.conferir`.
 - `itens[].ibs_cbs`: `cst` e `cclass_trib`. No Simples, também `c_ativ_sn`, `p_ibs_sn` e `p_cbs_sn`.

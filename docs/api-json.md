@@ -33,6 +33,7 @@ Payload real, aceito pelo `service` (resposta abaixo gerada com ele):
     {
       "ncm": "84713012",
       "descricao": "Notebook 14 pol",
+      "quantidade": "2",
       "valor": "1000",
       "frete": "50",
       "seguro": "10",
@@ -55,6 +56,7 @@ Payload real, aceito pelo `service` (resposta abaixo gerada com ele):
 ```
 
 - Os campos que já existem no `tributos-br` ficam como estão. Entram somente `municipio` (código IBGE) na nota e o bloco `ibs_cbs` em cada item, com `cst` e `cclass_trib`.
+- `itens[].quantidade` é opcional, deve ser maior que zero e volta na resposta. `itens[].valor` continua sendo o valor total do item (`vProd`); a quantidade é informativa e não multiplica `valor`.
 - O `regime` do emitente (`real`, `presumido` ou `simples`) decide qual calculadora da Receita é chamada.
 - O `numero` do item e o `id` da operação, que a Receita exige, são gerados pela API: a posição do item (começando em 1) e um UUID.
 - A partir de 2027 a Receita exige `aliquotasNominais` em cada item e proíbe antes disso. Ver decisão 1.
@@ -68,6 +70,7 @@ Resposta real do `service` para a entrada acima (HTTP 200, dois itens):
   "itens": [
     {
       "ncm": "84713012",
+      "quantidade": "2",
       "valor_operacao": "1045.00",
       "valor_total": "1201.75",
       "tributos": {

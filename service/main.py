@@ -34,6 +34,7 @@ EXEMPLOS = {
             "itens": [
                 {
                     "ncm": "84713012",
+                    "quantidade": "2",
                     "valor": "1000",
                     "frete": "50",
                     "desconto": "20",
