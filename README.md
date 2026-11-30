@@ -101,19 +101,6 @@ Retorna `{"status": "ok"}`.
 
 Falhas na calculadora de IBS/CBS não derrubam a chamada. Ficam no item, como `FALHA_TECNICA` (`SVC-002`, `SVC-003`) ou `INCONSISTENCIA_ENTRADA`.
 
-## Configuração
-
-Variáveis de ambiente do `service`, definidas em [service/config.py](service/config.py):
-
-| Variável | Padrão | Uso |
-|---|---|---|
-| `TRIBUTOS_BR_URL` | `http://tributos-br:8000` | endereço do tributos-br |
-| `REGIME_REGULAR_URL` | `http://regime-regular:8080/api` | calculadora do regime regular |
-| `SIMPLES_NACIONAL_URL` | `http://simples-nacional:8082/api` | calculadora do Simples |
-| `TIMEOUT_SEGUNDOS` | `5` | timeout de cada chamada |
-| `MAX_CONEXOES` | `100` | limite do pool HTTP |
-| `MAX_XML_BYTES` | `5242880` | tamanho máximo do XML de auditoria |
-
 ## Testes
 
 Para rodar os testes de todos os projetos em Docker e subir a stack para um teste de fumaça:
