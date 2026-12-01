@@ -2,195 +2,553 @@
 
 **Versão atual: 0.4.0**
 
-API de cálculo tributário para NF-e modelo 55. Uma chamada devolve os tributos atuais (ICMS, DIFAL, ST, IPI, PIS/COFINS, IS) e o IBS/CBS da reforma, calculado nas calculadoras oficiais da Receita.
+API centralizada de cálculo tributário para NF-e, com integração às calculadoras oficiais da Receita Federal para IBS/CBS.
 
-Também confere XML de NF-e e gera o PDF do DANFSe.
+---
 
-Não emite nem transmite a nota.
+# 1. O QUE A API ATENDE
 
-## Versões
+A API possui três funcionalidades principais:
 
-| Versão | O que faz |
-|---|---|
-| **0.4.0** (atual) | `POST /v1/auditar`, `POST /v1/danfse`, base do IS corrigida, `valor_nota` com IBS/CBS/IS em 2027, `Makefile` |
-| 0.3.0 | MEI, `finalidade`, `icms_previsto`, transição do ICMS, Imposto Seletivo, `bases` |
-| 0.2.0 | `service` com IBS/CBS por regime, resposta única |
-| 0.1.0 | `tributos-br`, calculadoras da Receita, Docker Compose |
+### 1.1 Cálculo tributário — NF-e modelo 55
 
-## Como funciona
+Calcula os seguintes tributos por produto:
 
+- ICMS próprio
+- DIFAL
+- ICMS-ST
+- FCP
+- IPI
+- PIS
+- COFINS
+- IBS
+- CBS
+- Imposto Seletivo (IS)
+
+### 1.2 Reforma Tributária
+
+- Integração com a calculadora oficial do regime regular.
+- Integração com a calculadora oficial do Simples Nacional.
+- Suporte aos formatos de 2026 e 2027.
+- Transição do ICMS entre 2029 e 2033.
+- Tratamento de operações específicas da reforma.
+
+### 1.3 Auditoria e documentos fiscais
+
+- **Auditoria de NF-e:** recebe XML, recalcula tributos e identifica divergências.
+- **Geração de DANFSe:** recebe XML da NFS-e nacional e devolve o PDF auxiliar.
+
+### Limitações
+
+- Não emite nem transmite notas à SEFAZ.
+- Não audita NFC-e modelo 65.
+- Não calcula tributos de serviços.
+- Não calcula IBS/CBS para MEI.
+- A auditoria do IBS/CBS confere a aritmética do XML, não compara com um novo cálculo da Receita.
+
+---
+
+# 2. ARQUITETURA DO PROJETO
+
+### Fluxo principal de cálculo
+
+```mermaid
+flowchart TD
+    A["SISTEMA CLIENTE"] --> B["SERVICE - PYTHON / FASTAPI"]
+    
+    B --> C["TRIBUTOS-BR"]
+    C --> D["Cálculo de ICMS, DIFAL, ST, FCP, IPI e PIS/COFINS"]
+    
+    D --> E{"REGIME TRIBUTÁRIO"}
+    
+    E -->|"Lucro Real"| F["CALCULADORA REGIME REGULAR"]
+    E -->|"Lucro Presumido"| F
+    E -->|"Simples Nacional"| G["CALCULADORA SIMPLES NACIONAL"]
+    E -->|"MEI"| H["Sem cálculo de IBS/CBS"]
+    
+    F --> I["IBS / CBS"]
+    G --> I
+    
+    I --> J["SERVICE CONSOLIDA OS RESULTADOS"]
+    H --> J
+    
+    J --> K["RESPOSTA JSON"]
+    K --> L["SISTEMA CLIENTE"]
 ```
-cliente -> service -> tributos-br        (1º: tributos atuais)
-                   -> regime-regular     (2º: IBS/CBS, real/presumido)
-                   -> simples-nacional   (2º: IBS/CBS, Simples)
+
+### Fluxos independentes
+
+```mermaid
+flowchart TD
+    A["SISTEMA CLIENTE"] --> B["SERVICE"]
+    
+    B --> C["POST /v1/auditar"]
+    C --> D["TRIBUTOS-BR"]
+    D --> E["Conferência e recálculo do XML"]
+    E --> F["Relatório de divergências"]
+    
+    B --> G["POST /v1/danfse"]
+    G --> H["GERADOR DANFSE - GO"]
+    H --> I["PDF DA NFS-e"]
 ```
 
-- `real` e `presumido` vão ao `regime-regular`; `simples` ao `simples-nacional`; `mei` não calcula IBS/CBS.
-- Se a Receita falhar, os tributos atuais continuam na resposta.
+### Responsabilidade de cada serviço
 
-## Cálculo
-
-1. **Valor da operação** = produtos + frete + seguro + outras − desconto.
-2. **Tributos atuais:** IPI, ICMS, DIFAL, ST, PIS/COFINS (sem ICMS na base, STF Tema 69).
-3. **Base do IBS/CBS** = valor da operação − ICMS − FCP − DIFAL − PIS − COFINS.
-4. **IBS/CBS** = base × alíquota. O IBS é do destino (`municipio`).
-5. **`valor_nota`** soma CBS, IBS e IS a partir de 2027 (regime regular).
-
-Exemplo (SP → RJ, consumidor final, lucro real, 2026):
-
-| Passo | Resultado |
-|---|---|
-| Valor da operação (1000 + 50 + 10 + 5 − 20) | 1.045,00 |
-| **Base do IBS/CBS** (1.045,00 − ICMS 144,21 − DIFAL+FCP 120,18 − PIS 14,86 − COFINS 68,46) | **697,29** |
-| CBS 0,90% / IBS 0,10% | 6,28 / 0,70 |
-
-## Reforma tributária
-
-| Ano | Regra |
-|---|---|
-| 2026 | IBS/CBS em teste; `valor_nota` sem IBS/CBS/IS |
-| 2027 | `aliquotas_nominais` obrigatórias; `valor_nota` soma IBS/CBS/IS; PIS/COFINS e IPI zerados |
-| 2029–2032 | ICMS interno em 9/10 a 6/10 da alíquota (ADCT 128); interestadual cheia |
-| 2033 | ICMS extinto (ADCT 129) |
-
-Fonte dos arts. 128 e 129: [Senado](https://legis.senado.leg.br/norma/37959796/publicacao/37963893) (não substitui o Diário Oficial).
-
-Limites:
-
-- `cst` e `cclass_trib` vêm do emissor.
-- A Receita não publica alíquota de referência para 2027; informe `aliquotas_nominais` em cada item.
-- Benefícios fiscais de ICMS: a redução só gera aviso.
-
-## Subir
-
-Requisito: Docker.
-
-```bash
-make up        # sobe a stack
-make update    # git pull nas calculadoras da Receita e sobe de novo
-make down      # derruba
-```
-
-Sem `make`: `docker compose up -d --build`. A primeira subida demora (compila as calculadoras Java).
-
-- Swagger: <http://localhost:9000/docs>
-- Saúde: `GET http://localhost:9000/saude`
-
-| Serviço | Porta | Função |
+| Serviço | Tecnologia | Responsabilidade |
 |---|---|---|
-| `service` | 9000 | API pública |
-| `tributos-br` | interna | ICMS, DIFAL, ST, IPI, PIS/COFINS |
-| `regime-regular` | interna | IBS/CBS, real e presumido |
-| `simples-nacional` | interna | IBS/CBS, Simples |
-| `gerador-danfse` | 9001 | PDF do DANFSe |
+| service | Python / FastAPI | Recebe requisições, valida e direciona os cálculos |
+| tributos-br | Python | Calcula tributos atuais |
+| regime-regular | Java | Calcula IBS/CBS para Lucro Real e Presumido |
+| simples-nacional | Java | Calcula IBS/CBS para o Simples |
+| gerador-danfse | Go | Gera o PDF da NFS-e |
 
-Só `service` e `gerador-danfse` abrem porta, e só em `127.0.0.1`.
+**Integração:** comunicação HTTP interna entre os serviços. Somente o Service é utilizado como entrada principal para cálculo e auditoria.
 
-## Endpoints
+---
 
-### `POST /v1/calcular`
+# 3. COMO INICIALIZAR E COMANDOS MAKEFILE
+
+### Requisitos
+
+- Docker
+- Docker Compose
+- Git
+- Make (para utilizar os comandos Makefile)
+
+### Inicializar
+
+Na raiz do projeto:
 
 ```bash
-curl -X POST http://localhost:9000/v1/calcular \
-  -H "Content-Type: application/json" \
-  -d '{
-    "emitente": {"uf": "SP", "regime": "real", "industria": true},
-    "destinatario": {"uf": "RJ", "contribuinte_icms": false},
-    "data": "2026-10-23",
-    "municipio": 3304557,
-    "itens": [{
-      "ncm": "84713012",
-      "valor": "1000",
-      "ibs_cbs": {"cst": "000", "cclass_trib": "000001"}
-    }]
-  }'
+make up
 ```
 
-Para 2027, cada item precisa de `aliquotas_nominais`:
+O comando constrói as imagens e inicia todos os serviços.
+
+### Comandos disponíveis
+
+| Comando | Função |
+|---|---|
+| `make up` | Constrói e inicia os serviços |
+| `make update` | Atualiza os três repositórios das calculadoras oficiais e reconstrói a stack |
+| `make down` | Encerra os serviços |
+
+### Sem Makefile
+
+```bash
+docker compose up -d --build
+```
+
+### Acessos
+
+| Recurso | Endereço |
+|---|---|
+| Swagger | http://localhost:9000/docs |
+| Saúde | http://localhost:9000/saude |
+
+A primeira inicialização pode demorar devido à compilação das calculadoras Java.
+
+---
+
+# 4. VERSÕES DO PROJETO
+
+| Versão | Implementações |
+|---|---|
+| **0.4.0** | Auditoria de NF-e, geração de DANFSe, ajustes no IS e totais de 2027 |
+| 0.3.0 | MEI, finalidade, ICMS previsto, transição do ICMS e Imposto Seletivo |
+| 0.2.0 | Integração IBS/CBS por regime e resposta unificada |
+| 0.1.0 | Estrutura inicial, tributos-br e calculadoras da Receita |
+
+---
+
+# 5. COMO OS CÁLCULOS SÃO REALIZADOS POR REGIME
+
+O cálculo é separado em duas etapas:
+
+1. Cálculo dos tributos atuais.
+2. Cálculo do IBS/CBS, conforme o regime tributário.
+
+## 5.1 Lucro Real
+
+**Primeira etapa — Tributos atuais**
+
+O serviço `tributos-br` calcula:
+
+- ICMS
+- DIFAL
+- ICMS-ST
+- FCP
+- IPI, quando aplicável
+- PIS: 1,65%
+- COFINS: 7,6%
+
+PIS e COFINS utilizam a base sem ICMS, conforme STF Tema 69.
+
+**Segunda etapa — IBS/CBS**
+
+O Service encaminha os dados para a calculadora oficial do regime regular.
+
+Fluxo:
+
+```text
+TRIBUTOS-BR
+    |
+    v
+Calcula tributos atuais
+    |
+    v
+Calcula a base do IBS/CBS
+    |
+    v
+SERVICE
+    |
+    v
+CALCULADORA OFICIAL - REGIME REGULAR
+    |
+    v
+Calcula IBS estadual
+Calcula IBS municipal
+Calcula CBS
+    |
+    v
+Retorna resultado ao SERVICE
+```
+
+Base do IBS/CBS:
+
+```text
+Valor da operação
+- ICMS
+- FCP
+- DIFAL
+- PIS
+- COFINS
+= Base do IBS/CBS
+```
+
+A calculadora oficial recebe os componentes da base e aplica as regras tributárias correspondentes.
+
+Em 2027, o payload precisa informar as alíquotas nominais de CBS, IBS estadual e IBS municipal em cada item.
+
+## 5.2 Lucro Presumido
+
+**Primeira etapa — Tributos atuais**
+
+O serviço `tributos-br` calcula:
+
+- ICMS
+- DIFAL
+- ICMS-ST
+- FCP
+- IPI, quando aplicável
+- PIS: 0,65%
+- COFINS: 3%
+
+PIS e COFINS seguem o regime cumulativo.
+
+**Segunda etapa — IBS/CBS**
+
+Utiliza a mesma calculadora oficial do Lucro Real: `regime-regular`.
+
+Fluxo:
+
+```text
+TRIBUTOS-BR
+    |
+    v
+Calcula tributos atuais
+    |
+    v
+Calcula a base do IBS/CBS
+    |
+    v
+SERVICE
+    |
+    v
+CALCULADORA OFICIAL - REGIME REGULAR
+    |
+    v
+Calcula IBS estadual
+Calcula IBS municipal
+Calcula CBS
+    |
+    v
+Retorna resultado ao SERVICE
+```
+
+A base segue a mesma estrutura do Lucro Real.
+
+A diferença entre os regimes está principalmente no cálculo dos tributos atuais, especialmente PIS e COFINS.
+
+## 5.3 Simples Nacional
+
+**Primeira etapa — Tributos atuais**
+
+O serviço `tributos-br` aplica as regras do Simples Nacional:
+
+- ICMS conforme CSOSN.
+- ICMS-ST, quando aplicável.
+- IPI sem destaque.
+- PIS e COFINS sem destaque, recolhidos no DAS.
+- Sem cálculo de DIFAL nesta implementação.
+
+**Segunda etapa — IBS/CBS**
+
+O Service direciona os dados para a calculadora oficial do Simples Nacional.
+
+Fluxo:
+
+```text
+TRIBUTOS-BR
+    |
+    v
+Calcula tributos do Simples
+    |
+    v
+SERVICE
+    |
+    v
+CALCULADORA OFICIAL - SIMPLES NACIONAL
+    |
+    v
+Recebe dados específicos do Simples
+    |
+    v
+Calcula IBS/CBS conforme regras do regime
+    |
+    v
+Retorna resultado ao SERVICE
+```
+
+Campos específicos:
+
+- `cclass_trib`
+- `c_ativ_sn`
+- `p_ibs_sn`
+- `p_cbs_sn`
+
+A base utilizada pela calculadora do Simples é o valor integral da operação:
+
+```text
+Produtos
++ Frete
++ Seguro
++ Outras despesas
+- Desconto
+= Base do IBS/CBS
+```
+
+Não utiliza a dedução de ICMS, PIS e COFINS aplicada ao regime regular.
+
+**Disponibilidade:** a integração atual da calculadora do Simples aceita NF-e a partir de 2027. Em 2026, retorna `VSN-015`.
+
+## 5.4 MEI
+
+**Tributos atuais**
+
+O `tributos-br` aplica o tratamento do MEI:
+
+- ICMS conforme CSOSN 102.
+- Sem DIFAL.
+- Sem destaque de IPI.
+- PIS e COFINS sem destaque.
+
+**IBS/CBS**
+
+Não é calculado nesta versão. O Service não direciona o MEI para nenhuma calculadora.
+
+## 5.5 Resumo dos regimes
+
+| Regime | Tributos atuais | Calculadora IBS/CBS |
+|---|---|---|
+| Lucro Real | tributos-br | regime-regular |
+| Lucro Presumido | tributos-br | regime-regular |
+| Simples Nacional | tributos-br | simples-nacional |
+| MEI | tributos-br | Não utiliza |
+
+### Regras gerais da Reforma Tributária
+
+| Período | Tratamento |
+|---|---|
+| 2026 | IBS/CBS em fase de teste |
+| 2027 | Novo formato com alíquotas nominais obrigatórias no regime regular |
+| 2029–2032 | Transição gradual do ICMS |
+| 2033 | Extinção do ICMS |
+
+**Importante:** a API não escolhe automaticamente as alíquotas nominais de 2027. Elas precisam ser informadas pelo cliente.
+
+---
+
+# 6. O QUE A API ACEITA NO PAYLOAD
+
+Endpoint principal: `POST /v1/calcular`
+
+A API recebe um JSON com os dados do emitente, destinatário, operação e produtos.
+
+## 6.1 Estrutura principal
 
 ```json
-"ibs_cbs": {
-  "cst": "000",
-  "cclass_trib": "000001",
-  "aliquotas_nominais": {"cbs": "0.90", "ibs_estadual": "0.10", "ibs_municipal": "0.00"}
+{
+  "emitente": {},
+  "destinatario": {},
+  "data": "2027-01-01",
+  "consumidor_final": true,
+  "finalidade": "normal",
+  "municipio": 3550308,
+  "itens": []
 }
 ```
 
-Campos principais:
+## 6.2 Dados do emitente
 
-- `emitente.regime`: `real` (padrão), `presumido`, `simples` ou `mei`.
-- `emitente.industria`: `true` para calcular IPI. Sem ele, o IPI não sai.
-- `municipio`: IBGE do destinatário (na exportação, do emitente).
-- `data`: padrão é hoje. Antes de 2026, o IBS/CBS vem `NAO_APLICAVEL`.
-- `itens[].valor`: valor total do item. `quantidade` é só informativa.
-- `itens[].cest` e `itens[].mva`: ST só para venda a contribuinte que revende.
-- `itens[].beneficio`: código de benefício (ex.: `conv52_91_anexo_i`) ou objeto com `tratamento`, `percentual`, `cbenef`.
-- `itens[].st_anterior: true`: ICMS-ST já cobrado antes. Exige os valores retidos.
-
-Resposta: `itens[].tributos`, `itens[].ibs_cbs`, `totais`, `bases`, `valor_nota` e `estado_ibs_cbs` (`COMPLETO`, `PARCIAL`, `NAO_CALCULADO` ou `NAO_APLICAVEL`).
-
-Todos os campos (IS, compra governamental, `finalidade`, `icms_previsto`, exportação, combustíveis) estão em [docs/api-json.md](docs/api-json.md).
-
-### `POST /v1/auditar`
-
-Recebe o XML da NF-e (`Content-Type: application/xml`) e confere as contas e tributos. Só modelo 55. `regime` (`real` ou `presumido`) é opcional e usado quando o CRT é 3.
-
-No IBS/CBS, confere só a aritmética da nota. Não compara com a calculadora da Receita.
-
-### `POST /v1/danfse`
-
-Recebe o XML da NFS-e e devolve o PDF.
-
-```bash
-curl -X POST "http://localhost:9000/v1/danfse?canhoto=false" \
-  -H "Content-Type: application/xml" \
-  --data-binary @nfse.xml \
-  -o danfse.pdf
-```
-
-Parâmetros: `stc` (`0` válida, `1` substituída, `2` cancelada) e `canhoto` (`true` ou `false`).
-
-### `GET /saude`
-
-Retorna `{"status": "ok"}`.
-
-## Erros
-
-| HTTP | Quando | Código |
+| Campo | Tipo | Descrição |
 |---|---|---|
-| 422 | Entrada inválida | `SVC-xxx`, com `pointer` para o campo |
-| 413 | XML acima do limite | `SVC-115` |
-| 503 | `tributos-br` fora do ar | `SVC-004` |
-| 503 | `gerador-danfse` fora do ar | `SVC-005` |
+| `uf` | String | UF do emitente |
+| `regime` | String | `real`, `presumido`, `simples` ou `mei` |
+| `industria` | Boolean | Identifica indústria ou equiparado |
+| `cnpj` | String | CNPJ do emitente |
 
-Falha na calculadora de IBS/CBS não derruba a chamada: fica no item (`FALHA_TECNICA` ou `INCONSISTENCIA_ENTRADA`).
+## 6.3 Dados do destinatário
 
-## Testes
+| Campo | Tipo | Descrição |
+|---|---|---|
+| `uf` | String | UF do destinatário |
+| `contribuinte_icms` | Boolean | Indica se é contribuinte do ICMS |
+| `regime` | String | Regime do destinatário, quando aplicável |
 
-```bash
-docker compose -f docker-compose.teste.yml run --rm service   # ruff + pytest
+## 6.4 Dados gerais da nota
+
+| Campo | Tipo | Descrição |
+|---|---|---|
+| `data` | Date | Data da operação |
+| `consumidor_final` | Boolean | Identifica consumidor final |
+| `finalidade` | String | Normal, complementar, ajuste, devolução, crédito ou débito |
+| `municipio` | Integer | Código IBGE do município de destino |
+| `metodo_difal` | String | `unica`, `dupla` ou `por_dentro` |
+| `compra_governamental` | Object | Dados de compra governamental |
+| `icms_previsto` | Boolean | Ativa o cálculo do ICMS previsto |
+
+## 6.5 Dados dos produtos
+
+| Campo | Tipo | Descrição |
+|---|---|---|
+| `ncm` | String | NCM do produto |
+| `descricao` | String | Descrição do produto |
+| `quantidade` | Number | Quantidade informativa |
+| `valor` | Number | Valor total do item |
+| `origem` | Integer | Origem da mercadoria |
+| `frete` | Number | Frete |
+| `seguro` | Number | Seguro |
+| `outras` | Number | Outras despesas |
+| `desconto` | Number | Desconto |
+| `cest` | String | Código CEST |
+| `ex_tipi` | String | Exceção da TIPI |
+| `aliquota_ipi` | Number | Alíquota manual do IPI |
+| `aliquota_icms` | Number | Alíquota manual do ICMS |
+| `mva` | Number | Margem de valor agregado |
+| `beneficio` | String/Object | Benefício fiscal |
+| `pis_cofins` | String | Tratamento específico de PIS/COFINS |
+| `st_anterior` | Boolean | Indica ICMS-ST recolhido anteriormente |
+| `icms_monofasico` | Object | Dados do ICMS monofásico de combustíveis |
+
+**Observação:** `valor` já representa o total do item. A API não multiplica esse valor pela quantidade.
+
+## 6.6 Campos de IBS/CBS — Regime Regular
+
+Bloco enviado dentro de cada produto:
+
+```json
+{
+  "ibs_cbs": {
+    "cst": "000",
+    "cclass_trib": "000001",
+    "aliquotas_nominais": {
+      "cbs": "0.90",
+      "ibs_estadual": "0.10",
+      "ibs_municipal": "0.00"
+    }
+  }
+}
 ```
 
-```powershell
-.\testar.ps1              # testa tudo e sobe a stack
-.\testar.ps1 -ComJava     # inclui os testes Maven
+| Campo | Descrição |
+|---|---|
+| `cst` | Código de situação tributária |
+| `cclass_trib` | Classificação tributária |
+| `aliquotas_nominais.cbs` | Alíquota nominal da CBS |
+| `aliquotas_nominais.ibs_estadual` | Alíquota nominal do IBS estadual |
+| `aliquotas_nominais.ibs_municipal` | Alíquota nominal do IBS municipal |
+
+As alíquotas nominais são obrigatórias para o regime regular a partir de 2027.
+
+## 6.7 Campos de IBS/CBS — Simples Nacional
+
+```json
+{
+  "ibs_cbs": {
+    "cclass_trib": "000001",
+    "c_ativ_sn": "000000",
+    "p_ibs_sn": "0.10",
+    "p_cbs_sn": "0.90"
+  }
+}
 ```
 
-Auditar uma pasta de XMLs:
+| Campo | Descrição |
+|---|---|
+| `cclass_trib` | Classificação tributária |
+| `c_ativ_sn` | Código de atividade do Simples |
+| `p_ibs_sn` | Percentual do IBS no Simples |
+| `p_cbs_sn` | Percentual da CBS no Simples |
 
-```bash
-cd tributos-br && python -m tributos_br ../caminho/da/pasta --json relatorio.json
+Não utilizar `aliquotas_nominais` nesse regime.
+
+O emitente também pode informar `crt` e `tp_regime_ibs_cbs` quando aplicável.
+
+## 6.8 Imposto Seletivo
+
+Dentro de `ibs_cbs`:
+
+```json
+{
+  "imposto_seletivo": {
+    "cst": "000",
+    "cclass_trib": "000001",
+    "base_calculo": "1000",
+    "quantidade": "10",
+    "unidade": "UN",
+    "imposto_informado": null
+  }
+}
 ```
 
-## Estrutura
+As alíquotas do IS são informadas em `aliquotas_nominais.imposto_seletivo`, com `ad_valorem` e `ad_rem`.
 
-```
-service/                          API (FastAPI)
-tributos-br/                      ICMS, DIFAL, ST, IPI, PIS/COFINS, auditoria
-calculadora-rtc-regime-regular/   IBS/CBS, regime geral (Receita)
-calculadora-rtc-simples-nacional/ IBS/CBS, Simples (Receita)
-calculadora-rtc-gerador-danfse/   gerador de DANFSe
-docs/                             arquitetura e desenho do JSON
-```
+## 6.9 Outros campos e operações especiais
 
-Detalhes: [docs/arquitetura.md](docs/arquitetura.md) e [docs/api-json.md](docs/api-json.md).
+A API também aceita:
+
+- `beneficio`: tratamento, percentual, cBenef, fundamento e redução no destino.
+- `compra_governamental`: tipo de ente governamental e tipo de operação.
+- `icms_monofasico`: quantidade, alíquota ad rem e CST.
+- `st_anterior`: mercadoria com ICMS-ST já recolhido.
+- `finalidade`: normal, complementar, ajuste, devolução, crédito ou débito.
+- `icms_previsto`: ICMS previsto para operações específicas.
+- Exportação: destinatário com UF `EX`.
+
+## 6.10 Outros endpoints e entradas
+
+| Endpoint | Entrada | Retorno |
+|---|---|---|
+| `POST /v1/calcular` | JSON com dados da operação e produtos | JSON com cálculos e totais |
+| `POST /v1/auditar` | XML de NF-e modelo 55 | Relatório de divergências |
+| `POST /v1/danfse` | XML de NFS-e nacional | Arquivo PDF |
+| `GET /saude` | Nenhuma | Status da API |
+
+### Documentação completa dos payloads
+
+A especificação detalhada dos campos, parâmetros, regras, validações, códigos de erro e exemplos de entrada e saída está disponível em:
+
+[docs/api-json.md — Documentação completa dos payloads](https://github.com/DoniCorsino/AnotaAPITrib/blob/main/docs/api-json.md)
+
+[Repositório AnotaAPITrib](https://github.com/DoniCorsino/AnotaAPITrib)
