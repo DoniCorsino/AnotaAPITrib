@@ -605,7 +605,7 @@
   const arquivoXml = document.getElementById("arquivo-xml");
   const avisoXml = document.getElementById("aviso-xml");
   const comparacao = document.getElementById("comparacao");
-  const USADOS = ["ICMS", "ICMSST", "ST", "FCPST", "IPI", "PIS", "COFINS"];
+  const USADOS = ["ICMS", "ICMSST", "ST", "FCPST", "DIFAL", "FCPDIFAL", "IPI", "PIS", "COFINS"];
 
   // Acha o primeiro elemento com esse nome local (ignora o namespace da NF-e).
   const acha = (el, nome) => (el ? [...el.getElementsByTagName("*")].find((n) => n.localName === nome) : undefined);
@@ -650,9 +650,13 @@
       item.p_ibs_sn = txt(gIbs, "pIBSUF");
       item.p_cbs_sn = txt(gCbs, "pCBS");
     }
+    // Grupo presente sem o valor (CST de isenção/não tributado: ICMS40, IPINT, PISNT...): o XML emitiu 0, não "sem dado".
+    const ouZero = (grupo, valor) => (valor !== "" ? valor : grupo ? "0.00" : "");
     item._xml = {
-      pICMS: txt(icms, "pICMS"), icms: txt(icms, "vICMS"), st: txt(icms, "vICMSST"), fcpst: txt(icms, "vFCPST"), ipi: txt(ipi, "vIPI"),
-      pis: txt(det, "vPIS"), cofins: txt(det, "vCOFINS"),
+      pICMS: txt(icms, "pICMS"), icms: ouZero(icms, txt(icms, "vICMS")), st: txt(icms, "vICMSST"), fcpst: txt(icms, "vFCPST"),
+      difal: txt(det, "vICMSUFDest"), fcp_difal: txt(det, "vFCPUFDest"),
+      ipi: ouZero(ipi, txt(ipi, "vIPI")),
+      pis: ouZero(acha(det, "PIS"), txt(det, "vPIS")), cofins: ouZero(acha(det, "COFINS"), txt(det, "vCOFINS")),
       ibs: txt(gIbs, "vIBS"), cbs: txt(gCbs, "vCBS"),
     };
     return item;
@@ -805,6 +809,8 @@
       ["ICMS", x.icms, achaTrib(it, ["ICMS"])?.valor, achaTrib(it, ["ICMS"])],
       ["ICMS-ST", x.st, achaTrib(it, ["ICMSST", "ST"])?.valor, achaTrib(it, ["ICMSST", "ST"])],
       ["FCP-ST", x.fcpst, achaTrib(it, ["FCPST"])?.valor, achaTrib(it, ["FCPST"])],
+      ["DIFAL", x.difal, achaTrib(it, ["DIFAL"])?.valor, achaTrib(it, ["DIFAL"])],
+      ["FCP_DIFAL", x.fcp_difal, achaTrib(it, ["FCPDIFAL"])?.valor, achaTrib(it, ["FCPDIFAL"])],
       ["IPI", x.ipi, achaTrib(it, ["IPI"])?.valor, achaTrib(it, ["IPI"])],
       ["PIS", x.pis, achaTrib(it, ["PIS"])?.valor, achaTrib(it, ["PIS"])],
       ["COFINS", x.cofins, achaTrib(it, ["COFINS"])?.valor, achaTrib(it, ["COFINS"])],
