@@ -310,7 +310,7 @@ Resposta real do `service` para a entrada acima (HTTP 200, dois itens):
 ## Regras do desenho
 
 - **Sucesso parcial.** Se o IBS/CBS de um item falhar, os tributos atuais voltam normalmente. O item traz `ibs_cbs.estado` igual a `INCONSISTENCIA_ENTRADA` e a lista `erros` com o código devolvido pela Receita (por exemplo `REG-011`). Para isso a API usa a variante `/observabilidade` da calculadora, que não aborta a nota inteira no primeiro erro.
-- **`estado`** copia os valores da Receita: `CALCULADO`, `CALCULO_SIMULADO`, `INCONSISTENCIA_ENTRADA`, `NAO_IMPLEMENTADO` ou `FALHA_TECNICA`. Em 2026 a Receita devolve `CALCULO_SIMULADO`, e o cliente precisa saber disso.
+- **`estado`** copia os valores da Receita: `CALCULADO`, `CALCULO_SIMULADO`, `INCONSISTENCIA_ENTRADA`, `NAO_IMPLEMENTADO` ou `FALHA_TECNICA`. Não há regra fixa por ano: o `estado` vem da Receita. Nos testes, 2026 voltou `CALCULADO` e 2027 voltou `CALCULO_SIMULADO`. O cliente deve tratar os dois como cálculo feito.
 - **`oficial`** guarda a resposta da Receita sem alteração. Os campos resumidos (`cbs`, `ibs_uf`, `ibs_mun`) são atalhos. Assim nenhum dado se perde e o código de tradução fica pequeno.
 - **`base_calculo`** aparece na resposta para o cliente poder conferir a conta.
 - **Versionamento** pelo caminho (`/v1`).

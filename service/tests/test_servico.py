@@ -258,16 +258,29 @@ def test_avisa_quando_o_cclass_trib_nao_esta_entre_os_sugeridos_do_ncm():
             }
         ]
     }
-    legado = {"itens": [{"cclass_trib_sugeridos": ["200003", "200034"]}]}
-    item = _juntar(nota, legado, [ok], rota)["itens"][0]
+    # a consulta de NCM devolve objetos {codigo, nome} (ncm.py)
+    ncms = {"10063021": {"cclass_trib_sugeridos": [{"codigo": "200003", "nome": "x"}, {"codigo": "200034", "nome": "y"}]}}
+    legado = {"itens": [{}]}
+    item = _juntar(nota, legado, [ok], rota, ncms)["itens"][0]
     assert (
         item["avisos"][0]["tributo"] == "IBS_CBS"
         and "200003" in item["avisos"][0]["aviso"]
     )
     # classificação coerente com o NCM: sem aviso
     nota["itens"][0]["ibs_cbs"]["cclass_trib"] = "200003"
-    legado = {"itens": [{"cclass_trib_sugeridos": ["200003", "200034"]}]}
-    assert "avisos" not in _juntar(nota, legado, [ok], rota)["itens"][0]
+    assert "avisos" not in _juntar(nota, {"itens": [{}]}, [ok], rota, ncms)["itens"][0]
+
+
+def test_simples_nao_calculado_sem_motivo_avisa():
+    from service.calculo import _juntar
+
+    rota = rota_para(Regime.SIMPLES)
+    nota = {"itens": [{"ncm": "84713012", "valor": "100"}]}
+    sem_motivo = {"estado": "NAO_CALCULADO", "erros": []}
+    item = _juntar(nota, {"itens": [{}]}, [sem_motivo], rota)["itens"][0]
+    assert item["avisos"][0]["tributo"] == "IBS_CBS"
+    com_motivo = {"estado": "NAO_CALCULADO", "erros": [{"code": "VSN-015"}]}
+    assert "avisos" not in _juntar(nota, {"itens": [{}]}, [com_motivo], rota)["itens"][0]
 
 
 def test_2027_sem_aliquotas_nominais_explica_o_motivo():

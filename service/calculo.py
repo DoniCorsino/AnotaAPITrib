@@ -198,9 +198,14 @@ def _avisar_ncm(nota: dict, n: int, item: dict, info: dict | None) -> None:
         )
 
 
-def _avisar_cclass(nota: dict, n: int, item: dict) -> None:
+def _codigos_sugeridos(info: dict | None) -> list[str]:
+    """cClassTrib sugeridos pela consulta de NCM: a consulta devolve objetos {codigo, nome}."""
+    brutos = (info or {}).get("cclass_trib_sugeridos") or []
+    return [str(s["codigo"] if isinstance(s, dict) else s) for s in brutos]
+
+
+def _avisar_cclass(nota: dict, n: int, item: dict, sugeridos: list[str]) -> None:
     """NCM listado em anexo da LC 214 (cesta básica, regimes especiais) com cClassTrib que não o contempla."""
-    sugeridos = item.get("cclass_trib_sugeridos") or []
     bruto = nota["itens"][n - 1]
     informado = (bruto.get("ibs_cbs") or {}).get("cclass_trib")
     if sugeridos and informado and informado not in sugeridos:
@@ -307,8 +312,16 @@ def _juntar(nota: dict, legado: dict, ibs: list[dict], calculadora: str | None, 
     for n, (item, calculo) in enumerate(zip(legado["itens"], ibs, strict=True), 1):
         item["numero"] = n
         item["ibs_cbs"] = calculo
-        _avisar_cclass(nota, n, item)
-        _avisar_ncm(nota, n, item, (ncms or {}).get(str(nota["itens"][n - 1].get("ncm", "")).replace(".", "").strip()))
+        info_ncm = (ncms or {}).get(str(nota["itens"][n - 1].get("ncm", "")).replace(".", "").strip())
+        _avisar_cclass(nota, n, item, _codigos_sugeridos(info_ncm))
+        _avisar_ncm(nota, n, item, info_ncm)
+        if calculo.get("estado") == "NAO_CALCULADO" and not calculo.get("erros"):
+            item.setdefault("avisos", []).append(
+                {
+                    "tributo": "IBS_CBS",
+                    "aviso": "a Receita não calculou o IBS/CBS deste item e não informou motivo: confira a calculadora do regime",
+                }
+            )
         if n in nota.get("_cclass_assumido", []):
             item.setdefault("avisos", []).append(
                 {
