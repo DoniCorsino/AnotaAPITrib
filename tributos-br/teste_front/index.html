@@ -100,6 +100,7 @@
   .importar input { padding: 8px; }
   .ok { color: #15803d; font-weight: 600; }
   .dif { color: var(--vermelho); font-weight: 600; }
+  .so-api { color: var(--suave); font-style: italic; }
   .par { display: grid; grid-template-columns: 1fr 1.3fr; gap: 12px; align-items: start; }
   .par > div { min-width: 0; border: 1px solid var(--linha); border-radius: 10px; padding: 10px 12px; }
   .par h3 { margin: 0 0 6px; }
@@ -319,6 +320,7 @@
     ["aliquota_ipi", "Alíquota IPI (%)", "text", ""],
     ["aliquota_icms", "Alíquota ICMS (%)", "text", ""],
     ["mva", "MVA (%) — liga a ST", "text", ""],
+    ["mva_ajustada", "MVA já ajustada (pMVAST do XML)", "select", "", ["", "true"]],
     ["beneficio", "Benefício (código)", "text", ""],
     ["pis_cofins", "PIS/COFINS", "select", "", ["", "monofasico", "aliquota_zero", "isenta", "suspensao"]],
     ["cclass_trib", "cClassTrib (IBS/CBS)", "text", "000001"],
@@ -493,7 +495,7 @@
     for (const [nome, , tipo, padrao] of CAMPOS_ITEM) {
       const v = pega(nome);
       if (v === "" || v === padrao && nome !== "origem") continue;
-      item[nome] = nome === "origem" ? Number(v) : v;
+      item[nome] = nome === "origem" ? Number(v) : nome === "mva_ajustada" ? v === "true" : v;
     }
     if (pega("origem") !== "") item.origem = Number(pega("origem"));
     // IBS/CBS: CST (regime regular) ou atividade e alíquotas (Simples) vão dentro de ibs_cbs.
@@ -603,7 +605,7 @@
   const arquivoXml = document.getElementById("arquivo-xml");
   const avisoXml = document.getElementById("aviso-xml");
   const comparacao = document.getElementById("comparacao");
-  const USADOS = ["ICMS", "ICMSST", "ST", "IPI", "PIS", "COFINS"];
+  const USADOS = ["ICMS", "ICMSST", "ST", "FCPST", "IPI", "PIS", "COFINS"];
 
   // Acha o primeiro elemento com esse nome local (ignora o namespace da NF-e).
   const acha = (el, nome) => (el ? [...el.getElementsByTagName("*")].find((n) => n.localName === nome) : undefined);
@@ -637,6 +639,8 @@
       aliquota_icms: mesmaUf ? txt(icms, "pICMS") : "",
       aliquota_ipi: txt(ipi, "pIPI"),
       mva: txt(icms, "pMVAST"),
+      // pMVAST do XML é a MVA aplicada na vBCST (já ajustada): a API não pode ajustar de novo
+      mva_ajustada: txt(icms, "pMVAST") ? "true" : "",
       cclass_trib: txt(ibs, "cClassTrib"),
       ibs_cst: txt(ibs, "CST"),
     };
@@ -647,7 +651,7 @@
       item.p_cbs_sn = txt(gCbs, "pCBS");
     }
     item._xml = {
-      pICMS: txt(icms, "pICMS"), icms: txt(icms, "vICMS"), st: txt(icms, "vICMSST"), ipi: txt(ipi, "vIPI"),
+      pICMS: txt(icms, "pICMS"), icms: txt(icms, "vICMS"), st: txt(icms, "vICMSST"), fcpst: txt(icms, "vFCPST"), ipi: txt(ipi, "vIPI"),
       pis: txt(det, "vPIS"), cofins: txt(det, "vCOFINS"),
       ibs: txt(gIbs, "vIBS"), cbs: txt(gCbs, "vCBS"),
     };
@@ -752,7 +756,7 @@
           <td>${base}</td>
           <td>${aliq}</td>
           <td>${l.a === null ? "—" : reais(l.a)}</td>
-          <td class="${igual ? "ok" : "dif"}">${igual ? "✔" : reais(d)}</td>
+          <td class="${l.x === null ? "so-api" : igual ? "ok" : "dif"}" title="${l.x === null ? "o XML não traz este tributo" : ""}">${l.x === null ? "só na API" : igual ? "✔" : reais(d)}</td>
         </tr>`;
     }).join("");
     return `<div class="par">
@@ -800,6 +804,7 @@
     return [
       ["ICMS", x.icms, achaTrib(it, ["ICMS"])?.valor, achaTrib(it, ["ICMS"])],
       ["ICMS-ST", x.st, achaTrib(it, ["ICMSST", "ST"])?.valor, achaTrib(it, ["ICMSST", "ST"])],
+      ["FCP-ST", x.fcpst, achaTrib(it, ["FCPST"])?.valor, achaTrib(it, ["FCPST"])],
       ["IPI", x.ipi, achaTrib(it, ["IPI"])?.valor, achaTrib(it, ["IPI"])],
       ["PIS", x.pis, achaTrib(it, ["PIS"])?.valor, achaTrib(it, ["PIS"])],
       ["COFINS", x.cofins, achaTrib(it, ["COFINS"])?.valor, achaTrib(it, ["COFINS"])],
@@ -813,7 +818,7 @@
   function tabelaComparacao(nota, res, payload) {
     const blocos = res.itens.map((it, i) => {
       const cmp = cmpItem(it, nota.itens[i]?._xml || {});
-      const operacao = `<p class="dica">Operação: valor da operação ${reais(it.valor_operacao)} → total do item ${reais(it.valor_total)}</p>`;
+      const operacao = `<p class="dica">Operação: ${it.valor_operacao != null ? `valor da operação ${reais(it.valor_operacao)} → ` : ""}total do item ${reais(it.valor_total)}</p>`;
       return `<h3>Item ${i + 1} · NCM ${esc(it.ncm)}</h3>${operacao}${par(cmp)}`;
     }).join("");
     return `<h3>Regime</h3>${blocoRegime(nota, res, payload)}<h3>Nota</h3>${par([["Valor da nota", nota.vNF, res.valor_nota]])}${blocos}`;
@@ -835,13 +840,13 @@ Responda SOMENTE com a tabela abaixo, sem texto antes nem depois:
 | Campo | XML | API | Quem está certo | Regra (artigo/NT) | Fonte oficial (URL) |
 |---|---|---|---|---|---|
 
-Em "Quem está certo" use só: XML, API, DEPENDE ou SEM FONTE.
-- DEPENDE: na mesma célula, a condição em até 10 palavras.
-- SEM FONTE: quando não achar fonte oficial.
+Em "Quem está certo" use só: XML ou API. Nunca DEPENDE, nunca SEM FONTE, nunca "nenhum".
+- Escolha o lado mais próximo da norma. Se os dois errarem, escolha o menos errado e diga o valor correto na coluna "Regra".
+- Se não achar fonte oficial, escolha pela regra mais bem fundamentada e diga isso na coluna "Fonte oficial" em até 10 palavras.
 - Cada célula com no máximo uma linha.
 
 Depois da tabela, uma linha só:
-**Veredito geral:** XML | API | DEPENDE | SEM FONTE
+**Veredito geral:** XML | API
 `;
   }
 
@@ -874,7 +879,7 @@ ${achados}
         : "—";
       const dif = (a ?? 0) - (x ?? 0);
       const fund = String(det?.fundamento || "—").replace(/\|/g, "/");
-      return `| ${nome} | ${conta} | ${num(x)} | ${num(a)} | ${dif.toFixed(2)} | ${fund} |`;
+      return `| ${nome} | ${conta} | ${num(x)} | ${num(a)} | ${x === null ? "só na API" : dif.toFixed(2)} | ${fund} |`;
     };
     const tabela = (cmp) => [
       "| Tributo | Conta (base × alíq. = valor) | XML emitido | Cálculo API | Diferença | Fundamento |",
@@ -885,7 +890,7 @@ ${achados}
     const blocos = res.itens.map((it, i) => `
 ## Item ${i + 1} · NCM ${it.ncm}
 
-Operação: valor da operação ${it.valor_operacao} → total do item ${it.valor_total}
+Operação: ${it.valor_operacao != null ? `valor da operação ${it.valor_operacao} → ` : ""}total do item ${it.valor_total}
 
 Alíquota ICMS: XML ${nota.itens[i]?._xml?.pICMS || "—"}% · usada no cálculo ${it.tributos.ICMS?.aliquota ?? "—"}% · modal da UF do emitente ${modal?.itens?.[i]?.tributos?.ICMS?.aliquota ?? "—"}%
 Fonte da modal: ${modal?.itens?.[i]?.tributos?.ICMS?.fundamento ?? "—"}

@@ -130,6 +130,7 @@ class Item:
     aliquota_ipi: Decimal | None = None
     aliquota_icms: Decimal | None = None
     mva: Decimal | None = None  # liga a ST
+    mva_ajustada: bool = False  # a `mva` já é a aplicada (pMVAST do XML): não ajusta de novo
     # código da base (conv52_91_anexo_i...) ou Beneficio
     beneficio: Beneficio | str | None = None
     # monofasico (CST 04) | aliquota_zero (06) | isenta (07) | suspensao (09)

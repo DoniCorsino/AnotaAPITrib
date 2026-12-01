@@ -262,6 +262,7 @@ class _Auditoria:
             pis_cofins=_SEM_PIS_COFINS.get(_txt(_grupo(imposto, "PIS"), "CST")),
             cclass_trib=_txt(imposto, "IBSCBS/cClassTrib") or "000001",
             aliquota_icms=self.aliquota_propria(n, imposto, icms, ncm),
+            aliquota_ipi=_dec(imposto, "IPI/IPITrib/pIPI"),
         )
 
     def aliquota_propria(self, n, imposto, icms, ncm) -> Decimal | None:

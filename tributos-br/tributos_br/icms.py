@@ -231,7 +231,7 @@ def _substituicao(
     if item.mva is not None:
         if not revenda:
             raise ValueError("MVA informada, mas a ST só cabe em venda para contribuinte que vai revender")
-        mva, origem_mva = item.mva, "MVA informada"
+        mva, origem_mva = item.mva, "MVA informada (já ajustada)" if item.mva_ajustada else "MVA informada"
         if nota.interestadual and item.cest and acordo is None:
             extras["conferir"] = f"sem acordo de ST entre {nota.emitente.uf} e {dest.uf} para o CEST {item.cest}"
     elif revenda and item.cest and (acordo or not nota.interestadual):
@@ -254,8 +254,11 @@ def _substituicao(
     _avisar(extras, conferir)
     mva_aplicada = mva
     # sem ajuste para o Simples (Conv. 142/18, cl. 11ª, §1º) nem com interna ≤ inter (Prot. 41/08, §7º)
-    if nota.interestadual and aliquota_dest > aliquota_propria and nota.emitente.regime != Regime.SIMPLES:
-        mva_aplicada = ((1 + pct(mva)) * (1 - pct(aliquota_propria)) / (1 - pct(aliquota_dest)) - 1) * 100
+    # ALQ intra da fórmula inclui o FECP (RJ: 20% + 2% = 22%, Consulta SEFAZ-RJ 58/2024)
+    aliquota_intra = aliquota_dest + fcp
+    ajusta = not item.mva_ajustada and nota.emitente.regime != Regime.SIMPLES
+    if nota.interestadual and aliquota_intra > aliquota_propria and ajusta:
+        mva_aplicada = ((1 + pct(mva)) * (1 - pct(aliquota_propria)) / (1 - pct(aliquota_intra)) - 1) * 100
         mva_aplicada = mva_aplicada.quantize(Decimal("0.0001"))
     reducao = ZERO
     if beneficio and beneficio.tratamento == Tratamento.REDUCAO_BASE:

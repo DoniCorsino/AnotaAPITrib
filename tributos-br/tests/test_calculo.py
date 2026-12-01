@@ -158,12 +158,12 @@ def test_st_interestadual_mva_ajustada():
     # autopeça de MG para o RJ: Prot. 41/08, MVA do próprio ato de 71,78%
     r = nota(Participante("MG"), Participante("RJ"), Item(CATALISADOR, 1000, cest="0100100"))
     t = tributos(r)
-    # MVA ajustada = 1,7178 × (1 − 12%) / (1 − 20%) − 1 = 88,9580%; base 1889,58 × 20% = 377,92 − 120
-    assert t["ICMS_ST"].extras["mva_aplicada"] == D("88.9580")
-    assert (t["ICMS_ST"].base, t["ICMS_ST"].valor) == (D("1889.58"), D("257.92"))
+    # MVA ajustada = 1,7178 × (1 − 12%) / (1 − 22%) − 1 = 93,8031% (a interna do RJ inclui o FECP, Consulta SEFAZ-RJ 58/2024); base 1938,03 × 20% = 387,61 − 120
+    assert t["ICMS_ST"].extras["mva_aplicada"] == D("93.8031")
+    assert (t["ICMS_ST"].base, t["ICMS_ST"].valor) == (D("1938.03"), D("267.61"))
     assert "Prot. ICMS 41/2008" in t["ICMS_ST"].fundamento
-    # FECP do RJ sobre a base da ST: 1889,58 × 2%
-    assert t["FCP_ST"].valor == D("37.79")
+    # FECP do RJ sobre a base da ST: 1938,03 × 2%
+    assert t["FCP_ST"].valor == D("38.76")
 
 
 def test_st_do_simples_sem_mva_ajustada_e_com_deducao_presumida():
@@ -332,3 +332,12 @@ def test_pis_cofins_sem_incidencia(motivo, cst):
 def test_pis_cofins_motivo_invalido():
     with pytest.raises(ValueError, match="pis_cofins"):
         Item(NOTEBOOK, 1, pis_cofins="imune")
+
+
+def test_st_interestadual_mva_ja_ajustada_nao_ajusta_de_novo():
+    # pMVAST do XML é a MVA aplicada: a base é valor × (1 + MVA), sem a fórmula do ajuste
+    r = nota(Participante("MG"), Participante("RJ"), Item(CATALISADOR, 1000, cest="0100100", mva=71.78, mva_ajustada=True))
+    t = tributos(r)
+    assert t["ICMS_ST"].extras["mva_aplicada"] == D("71.78")
+    assert t["ICMS_ST"].base == D("1717.80")
+    assert "já ajustada" in t["ICMS_ST"].fundamento

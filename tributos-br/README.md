@@ -461,6 +461,7 @@ Só `emitente`, `destinatario` e `itens` (com `ncm` e `valor`) são obrigatório
 | `aliquota_ipi` | número | `null` | Substitui a alíquota da TIPI |
 | `aliquota_icms` | número | `null` | Substitui a alíquota interna |
 | `mva` | número | `null` | MVA informada. Liga a ST |
+| `mva_ajustada` | booleano | `false` | `true`: a `mva` já é a aplicada (`pMVAST` do XML) e não é ajustada de novo |
 | `beneficio` | código (texto) ou objeto | `null` | Código de regra da base (ex.: `conv52_91_anexo_i`) ou objeto `Beneficio` |
 | `pis_cofins` | `monofasico`, `aliquota_zero`, `isenta`, `suspensao` ou `null` | `null` | Situação de PIS/COFINS sem incidência |
 | `cclass_trib` | 6 dígitos | `000001` | Classificação tributária do IBS/CBS |
