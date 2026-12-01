@@ -21,7 +21,7 @@ PE,20.5,0,unica,sim,2024-01-01,,"Lei PE 18.305/2023 (art. 15, VII, da Lei 15.730
 PI,21,0,por_dentro,sim,2023-01-01,2025-03-31,"Lei PI 4.257/1989, art. 23, I, c","RICMS/PI (Dec. 21.866/2023), arts. 29, §1º, e 30, §3º",início dos 21% não conferido
 PI,22.5,0,por_dentro,sim,2025-04-01,,"Lei PI 8.558/2024 (art. 23, I, c, da Lei 4.257/1989)","RICMS/PI (Dec. 21.866/2023), arts. 29, §1º, e 30, §3º",o FECOP de 2% entra no divisor quando incide
 PR,19.5,0,unica,sim,2024-03-18,2025-01-06,"Lei PR 21.850/2023 (art. 14, VIII, da Lei 11.580/1996)","RICMS/PR, art. 541, antes do Dec. 8.527/2025",
-PR,19.5,0,por_dentro,sim,2025-01-07,,"Lei PR 21.850/2023 (art. 14, VIII, da Lei 11.580/1996)","RICMS/PR, art. 541 (red. Dec. 8.527/2025)",o Fecop de 2% entra no divisor quando incide
+PR,19.5,0,unica_por_dentro,sim,2025-01-07,,"Lei PR 21.850/2023 (art. 14, VIII, da Lei 11.580/1996)","RICMS/PR, art. 541, I (red. Dec. 8.527/2025): base única com o ICMS por dentro",base = valor / (1 − 19.5%); DIFAL = base × (19.5% − inter); a fonte oficial com exemplo numérico não foi localizada quando incide
 RJ,20,2,unica,sim,2024-03-20,,"Lei RJ 10.253/2023 (art. 14 da Lei 2.657/1996); FECP: LC 210/2023","Consulta SEFAZ-RJ 69/2024",carga de 22% com o FECP
 RN,18,0,unica,sim,2024-01-01,2025-03-19,"Lei RN 6.968/1996, art. 27, I, a","RICMS/RN (Dec. 31.825/2022), art. 10, XXV",
 RN,20,0,unica,sim,2025-03-20,,"Lei RN 11.999/2024 (art. 27, I, a, da Lei 6.968/1996)","RICMS/RN (Dec. 31.825/2022), art. 10, XXV",

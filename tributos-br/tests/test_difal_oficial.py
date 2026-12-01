@@ -31,9 +31,9 @@ def difal(uf_origem, uf_destino, valor, data=HOJE, **item):
         ("MT", "SP", "MT", "1000", HOJE, D(1000), D(100)),
         # NT 001/2024 MT, revogada em 12/08/2026: 930 / 0,83 × 10%
         ("MT antes", "SP", "MT", "1000", date(2026, 8, 11), D("1120.48"), D("112.05")),
-        # PR: única até 06/01/2025, por dentro desde o Dec. 8.527/2025
+        # PR: única até 06/01/2025; desde o Dec. 8.527/2025, base 1000 / 0,805 = 1242,24; × (19,5% − 12%) (Conv. 236/21, cl. 2ª, §1º)
         ("PR antes", "SP", "PR", "1000", date(2025, 1, 6), D(1000), D(75)),
-        ("PR", "SP", "PR", "1000", date(2025, 1, 7), D("1093.17"), D("81.99")),
+        ("PR", "SP", "PR", "1000", date(2025, 1, 7), D("1242.24"), D("93.17")),
     ],
 )
 def test_exemplos_oficiais(caso, origem, destino, valor, data, base, esperado):
@@ -58,3 +58,48 @@ def test_tocantins_consulta_65_2021():
 def test_ufs_sem_confirmacao_avisam(uf):
     origem = "RJ" if uf == "SP" else "SP"
     assert "conferir" in difal(origem, uf, "1000")["DIFAL"].extras
+
+
+# nota SP→PR (12% e 19,5%): valor do item, vBCUFDest e vICMSUFDest esperados
+NOTA_SP_PR = [
+    ("1778.10", D("2208.82"), D("165.66")),
+    ("1422.48", D("1767.06"), D("132.53")),
+    ("2667.15", D("3313.23"), D("248.49")),
+    ("2951.50", D("3666.46"), D("274.98")),
+    ("1693.20", D("2103.35"), D("157.75")),
+]
+
+
+@pytest.mark.parametrize("valor,base,esperado", NOTA_SP_PR)
+def test_pr_base_por_dentro_nota_sp_pr(valor, base, esperado):
+    t = difal("SP", "PR", valor)["DIFAL"]
+    assert abs(t.base - base) <= D("0.01")
+    assert abs(t.valor - esperado) <= D("0.01")
+
+
+def test_pr_conta_montada_do_calculo():
+    t = difal("SP", "PR", "1778.10")["DIFAL"]
+    assert t.extras["conta"] == "2208.82 × (19.5% − 12%) = 165.66"
+
+
+@pytest.mark.parametrize("inter", [D(4), D(7), D(12)])
+@pytest.mark.parametrize("interna", [D(17), D(18), D("19.5"), D("20.5")])
+@pytest.mark.parametrize("valor", [D(1), D("99.99"), D("1778.10"), D("123456.78")])
+def test_formulas_a_e_b_coincidem(valor, interna, inter):
+    a = valor / (1 - interna / 100) * (interna - inter) / 100
+    origem = valor * inter / 100
+    b = (valor - origem) / (1 - interna / 100) * interna / 100 - origem
+    assert abs(a - b) < D("0.005")
+
+
+def test_unica_por_dentro_com_fcp_no_divisor():
+    # RJ (20% + 2% de FECP) forçado ao método de PR: 1000 / 0,78 = 1282,05; DIFAL × (20% − 12%); FCP × 2%
+    nota = Nota(
+        Participante("SP"),
+        Participante("RJ", contribuinte_icms=False),
+        [Item("84713012", "1000")],
+        data=HOJE,
+        metodo_difal="unica_por_dentro",
+    )
+    t = calcular(nota).itens[0].tributos
+    assert (t["DIFAL"].base, t["DIFAL"].valor, t["FCP_DIFAL"].valor) == (D("1282.05"), D("102.56"), D("25.64"))

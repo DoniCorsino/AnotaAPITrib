@@ -104,8 +104,9 @@ def test_conta_que_nao_fecha():
     contas = achados(auditar(xml), "conta")
     assert contas[("vICMS", 1)] == (D(181), D(180))
     assert contas[("vCBS", 1)] == (D(7), D("6.70"))
-    # base do IBS/CBS pela UB16-10 com o vICMS da nota: 1000 − 181 − 13,53 − 62,32
-    assert contas[("vBC (IBS/CBS)", 1)] == (D("744.15"), D("743.15"))
+    # a NT 2026.008 removeu a UB16-10: a base fora da soma (1000 − 181 − 13,53 − 62,32) só avisa
+    assert ("vBC (IBS/CBS)", 1) not in contas
+    assert achados(auditar(xml), "aviso")[("vBC (IBS/CBS)", 1)] == (D("744.15"), D("743.15"))
 
 
 def test_aliquota_propria_do_produto_e_aviso_e_nao_contamina_o_resto():
@@ -300,3 +301,105 @@ def test_aliquota_do_produto_na_tabela_nao_avisa_e_a_modal_avisa():
     r = auditar(nfe(item(ncm="19052090")))  # a 18% da modal
     (aviso,) = [a for a in r.achados if a.campo == "alíquota interna"]
     assert (aviso.nota, aviso.esperado) == (D(18), D(12)) and "RICMS/SP, art. 54, XVI" in aviso.detalhe
+
+
+def test_icms60_st_retida_nao_cobra_icms_proprio():
+    # CST 60: ICMS próprio e ST já recolhidos antes; a nota não destaca pICMS, vBC nem vICMS
+    icms = {"ICMS60": {"orig": 0, "CST": "60", "vBCSTRet": "1000.00", "pST": "18.00", "vICMSSTRet": "180.00"}}
+    r = auditar(nfe(item(icms=icms)))
+    assert not {c for c, _ in achados(r, "regra")} & {"pICMS", "vBC", "vICMS", "CST"}
+
+
+def _difal_pr(v_prod, base, valor, n=1):
+    return item(
+        n=n,
+        v_prod=v_prod,
+        difal={
+            "vBCUFDest": base,
+            "pFCPUFDest": "0.00",
+            "pICMSUFDest": "19.50",
+            "pICMSInter": "12.00",
+            "pICMSInterPart": "100.00",
+            "vFCPUFDest": "0.00",
+            "vICMSUFDest": valor,
+        },
+    )
+
+
+def test_difal_pr_xml_so_vbcufdest_errado():
+    # nota SP→PR: o XML traz o DIFAL por fora (valor × 7,5%) em vBCUFDest, mas vICMSUFDest correto
+    linhas = [
+        ("1778.10", "133.35", "165.66"),
+        ("1778.10", "133.35", "165.66"),
+        ("1422.48", "106.68", "132.52"),
+        ("2667.15", "200.03", "248.49"),
+        ("2951.50", "221.36", "274.98"),
+        *[("1693.20", "126.99", "157.75")] * 4,
+    ]
+    itens = [_difal_pr(*linha, n=i) for i, linha in enumerate(linhas, 1)]
+    r = auditar(nfe(*itens, uf_dest="PR", ind_ie_dest=9, ind_final=1))
+    base = {i for (campo, i) in achados(r, "regra") if campo == "vBCUFDest"}
+    grupo = {i for (campo, i) in achados(r, "conta") if campo == "vICMSUFDest"}
+    assert base == grupo == set(range(1, 10))
+    # o valor do DIFAL está certo (item 3: 132,52 contra 132,53, dentro da tolerância)
+    assert not [a for a in r.achados if a.tipo == "regra" and a.campo == "vICMSUFDest" and "÷" in a.detalhe]
+
+
+def test_difal_pr_xml_correto_nao_acusa_base_nem_grupo():
+    r = auditar(nfe(_difal_pr("1778.10", "2208.82", "165.66"), uf_dest="PR", ind_ie_dest=9, ind_final=1))
+    assert not [a for a in r.achados if a.campo in ("vBCUFDest", "vICMSUFDest") and a.tipo == "conta"]
+    assert not [a for a in r.achados if a.campo == "vBCUFDest"]
+
+
+def test_difal_total_da_nota_diverge_da_soma():
+    xml = nfe(_difal_pr("1778.10", "2208.82", "165.66"), uf_dest="PR", ind_ie_dest=9, ind_final=1)
+    xml = xml.replace("<vNF>", "<vICMSUFDest>170.00</vICMSUFDest><vNF>")
+    r = auditar(xml)
+    assert ("vICMSUFDest", None) in achados(r, "conta")
+
+
+def test_difal_base_sozinha_e_aviso_nao_erro():
+    # NT/MOC não validam vBCUFDest isoladamente: a regra própria da base só alerta
+    r = auditar(nfe(_difal_pr("1778.10", "133.35", "10.00"), uf_dest="PR", ind_ie_dest=9, ind_final=1))
+    assert [a for a in r.achados if a.tipo == "aviso" and a.campo == "vBCUFDest"]
+
+
+def test_difal_partilha_do_ano_e_remetente():
+    # NA11-10: em 2026 a partilha é 100%; NA17-10: vICMSUFRemet esperado 0
+    xml = nfe(_difal_pr("1778.10", "2208.82", "165.66"), uf_dest="PR", ind_ie_dest=9, ind_final=1)
+    r = auditar(xml.replace("<pICMSInterPart>100.00", "<pICMSInterPart>80.00"))
+    assert ("pICMSInterPart", 1) in achados(r, "conta")
+    r = auditar(xml.replace("</vICMSUFDest>", "</vICMSUFDest><vICMSUFRemet>5.00</vICMSUFRemet>"))
+    assert ("vICMSUFRemet", 1) in achados(r, "conta")
+
+
+def test_icms60_base_do_ibs_cbs_fora_da_soma_so_avisa():
+    # item 4 da nota de teste: CST 60, a nota não destaca ICMS próprio; o XML deduziu 651,60 da base do IBS/CBS
+    xml = nfe(
+        item(
+            ncm="22021000",
+            v_prod="3600.00",
+            vFrete="20.00",
+            icms={"ICMS60": {"orig": 0, "CST": "60", "vBCSTRet": "4706.00", "pST": "18.00", "vICMSSTRet": "195.48"}},
+            pis={"PISAliq": {"CST": "01", "vBC": "2968.40", "pPIS": "2.32", "vPIS": "68.87"}},
+            cofins={"COFINSAliq": {"CST": "01", "vBC": "2968.40", "pCOFINS": "10.68", "vCOFINS": "317.03"}},
+            ibscbs={
+                "CST": "000",
+                "cClassTrib": "000001",
+                "gIBSCBS": {
+                    "vBC": "2582.50",
+                    "gIBSUF": {"pIBSUF": "0.1000", "vIBSUF": "2.58"},
+                    "gIBSMun": {"pIBSMun": "0.0000", "vIBSMun": "0.00"},
+                    "vIBS": "2.58",
+                    "gCBS": {"pCBS": "0.9000", "vCBS": "23.24"},
+                },
+            },
+        ),
+        v_nf="3620.00",
+    )
+    r = auditar(xml)
+    assert ("vBC (IBS/CBS)", 1) in achados(r, "aviso")
+    assert ("vBC (IBS/CBS)", 1) not in achados(r, "conta")
+    # ICMS retido: o recálculo não cobra pICMS, vBC, vICMS nem CST, e o ICMS do item vale 0 com CST 60
+    assert not {c for c, _ in achados(r, "regra")} & {"pICMS", "vBC", "vICMS", "CST"}
+    assert (r.recalculo.itens[0].tributos["ICMS"].valor, r.recalculo.itens[0].tributos["ICMS"].cst) == (0, "60")

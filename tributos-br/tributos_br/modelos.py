@@ -84,11 +84,15 @@ class Participante:
     # CSOSN 101/201: alíquota de ICMS do DAS no mês
     aliquota_credito_sn: Decimal | None = None
     cnpj: str | None = None
+    # destinatário na Zona Franca de Manaus, com inscrição na SUFRAMA: ICMS isento e PIS/COFINS a zero
+    zfm: bool = False
 
     def __post_init__(self):
         object.__setattr__(self, "uf", self.uf.upper())
         if self.uf not in UFS:
             raise ValueError(f"UF inválida: {self.uf!r}")
+        if self.zfm and self.uf != "AM":
+            raise ValueError("zfm só vale para destinatário no Amazonas (AM)")
         object.__setattr__(self, "regime", Regime(self.regime))
         if self.aliquota_credito_sn is not None:
             object.__setattr__(self, "aliquota_credito_sn", D(self.aliquota_credito_sn))
@@ -131,6 +135,8 @@ class Item:
     aliquota_icms: Decimal | None = None
     mva: Decimal | None = None  # liga a ST
     mva_ajustada: bool = False  # a `mva` já é a aplicada (pMVAST do XML): não ajusta de novo
+    # ICMS próprio e ST já recolhidos antes (CST 60): a nota não destaca ICMS, então não há o que deduzir das bases
+    icms_retido: bool = False
     # código da base (conv52_91_anexo_i...) ou Beneficio
     beneficio: Beneficio | str | None = None
     # monofasico (CST 04) | aliquota_zero (06) | isenta (07) | suspensao (09)
@@ -168,13 +174,13 @@ class Nota:
     data: date = field(default_factory=date.today)
     # indFinal; sem informar, segue o contribuinte_icms do destinatário
     consumidor_final: bool | None = None
-    # sobrescreve o método da UF: unica | dupla | por_dentro
+    # sobrescreve o método da UF: unica | dupla | por_dentro | unica_por_dentro
     metodo_difal: str | None = None
 
     def __post_init__(self):
         if not self.itens:
             raise ValueError("a nota precisa de ao menos um item")
-        if self.metodo_difal not in (None, "unica", "dupla", "por_dentro"):
+        if self.metodo_difal not in (None, "unica", "dupla", "por_dentro", "unica_por_dentro"):
             raise ValueError(f"metodo_difal inválido: {self.metodo_difal!r}")
         if self.consumidor_final is None:
             object.__setattr__(self, "consumidor_final", not self.destinatario.contribuinte_icms)

@@ -20,7 +20,7 @@ def test_uma_linha_vigente_por_dia_desde_2025(uf):
     assert date.fromisoformat(linhas[0]["vigencia_inicio"]) <= date(2025, 1, 1)
     assert not linhas[-1]["vigencia_fim"]
     for linha in linhas:
-        assert linha["difal_base"] in ("unica", "dupla", "por_dentro")
+        assert linha["difal_base"] in ("unica", "dupla", "por_dentro", "unica_por_dentro")
         assert linha["difal_conferido"] in ("sim", "nao")
         assert Decimal(17) <= Decimal(linha["aliquota_interna"]) <= Decimal(23)
         assert linha["fonte"]

@@ -1,8 +1,9 @@
 """Auditoria de NF-e: a conta do próprio XML e o recálculo pela legislação.
 
-'conta': o XML não fecha com ele mesmo (vICMS ≠ vBC × pICMS, base do IBS/CBS fora da fórmula da NT).
+'conta': o XML não fecha com ele mesmo (vICMS ≠ vBC × pICMS, vIBS/vCBS ≠ vBC × alíquota).
 'regra': o recálculo dá outro valor (alíquota interestadual, DIFAL ausente, CST, cClassTrib, CEST).
-'aviso': a nota pode estar certa, mas vale olhar (alíquota interna própria do produto, ICMS na base do PIS).
+'aviso': a nota pode estar certa, mas vale olhar (alíquota interna própria do produto, ICMS na base do PIS,
+base do IBS/CBS fora da soma da LC 214, art. 12, §2º: a NT 2026.008 removeu a regra UB16-10).
 
 Benefício, cBenef, MVA e alíquota interna própria não têm como ser inferidos: vêm da nota, e a conferência
 deles é só aritmética.
@@ -162,6 +163,7 @@ class _Auditoria:
                 _dec(destino, "pFCPUFDest"),
                 _dec(destino, "vFCPUFDest"),
             )
+            self.conta_difal(n, det, destino)
         g = _no(imposto, "IBSCBS/gIBSCBS")
         if g is not None:
             self.conta_base_ibs_cbs(n, det, g)
@@ -169,6 +171,51 @@ class _Auditoria:
             for campo, caminho in (("vIBSUF", "gIBSUF"), ("vIBSMun", "gIBSMun"), ("vCBS", "gCBS")):
                 aliquota = _dec(g, f"{caminho}/gRed/pAliqEfet") or _dec(g, f"{caminho}/p{campo[1:]}")
                 self.conta(n, campo, base, aliquota, _dec(g, f"{caminho}/{campo}"))
+
+    def conta_difal(self, n, det, destino):
+        """Grupo ICMSUFDest: regras da NT 2015.003/MOC (partilha e fórmula) e, em UF de base única por dentro, a base."""
+        v_prod, base, valor = _dec(det, "prod/vProd"), _dec(destino, "vBCUFDest"), _dec(destino, "vICMSUFDest")
+        p_dest, p_inter = _dec(destino, "pICMSUFDest"), _dec(destino, "pICMSInter")
+        if None in (v_prod, base, valor, p_dest, p_inter):
+            return
+        partilha = _dec(destino, "pICMSInterPart")
+        # NA11-10: percentual provisório de partilha previsto para o ano da emissão
+        previsto = {2016: 40, 2017: 60, 2018: 80}.get(self.data.year, 100 if self.data.year >= 2019 else None)
+        if previsto is not None and partilha is not None and partilha != previsto:
+            self.anotar("conta", "pICMSInterPart", partilha, Decimal(previsto), n, f"NT 2015.003, NA11-10: partilha de {self.data.year}")
+        parte = pct(partilha if partilha is not None else Decimal(100))
+        diferenca = max(p_dest - p_inter, ZERO)
+        # NA15-10 (MOC): vBCUFDest × (pICMSUFDest − pICMSInter) × pICMSInterPart, tolerância de R$ 0,01
+        esperado_grupo = centavos(base * pct(diferenca) * parte)
+        if abs(valor - esperado_grupo) > TOLERANCIA:
+            self.anotar("conta", "vICMSUFDest", valor, esperado_grupo, n, f"NA15-10: {base} × ({p_dest}% − {p_inter}%) × {partilha or 100}%")
+        # NA17-10 (MOC): a parte da UF de origem é a fração restante da partilha (zero desde 2019)
+        remet = _dec(destino, "vICMSUFRemet")
+        esperado_remet = centavos(base * pct(diferenca) * (1 - parte))
+        if remet is not None and abs(remet - esperado_remet) > TOLERANCIA:
+            self.anotar("conta", "vICMSUFRemet", remet, esperado_remet, n, "NA17-10: partilha da UF de origem")
+        try:
+            if tabelas.dados_uf(self.uf_dest, self.data).difal_base != "unica_por_dentro":
+                return
+        except LookupError:
+            return
+        # Conv. 236/21, cl. 2ª, §1º; a NT não valida a base sozinha, por isso só alerta
+        interna = pct(p_dest + (_dec(destino, "pFCPUFDest") or ZERO))
+        base_esperada = centavos(v_prod / (1 - interna))
+        if abs(base - base_esperada) > TOLERANCIA:
+            self.anotar("aviso", "vBCUFDest", base, base_esperada, n, f"base por dentro: {v_prod} ÷ (1 − {p_dest}%)")
+        esperado = centavos(v_prod / (1 - interna) * pct(p_dest - p_inter))
+        if abs(valor - esperado) > TOLERANCIA:
+            self.anotar("regra", "vICMSUFDest", valor, esperado, n, f"{v_prod} ÷ (1 − {p_dest}%) × ({p_dest}% − {p_inter}%)")
+
+    def total_difal(self):
+        total = _dec(self.inf, "total/ICMSTot/vICMSUFDest")
+        itens = [_dec(d, "imposto/ICMSUFDest/vICMSUFDest") for d in self.dets]
+        if total is None or all(i is None for i in itens):
+            return
+        soma = sum((i or ZERO for i in itens), ZERO)
+        if abs(soma - total) > TOLERANCIA:
+            self.anotar("conta", "vICMSUFDest", total, soma, None, "total da nota ≠ soma dos itens")
 
     def conta_st(self, n, det, icms):
         base_st, mva, aliquota_st, valor_st = (_dec(icms, f"{c}") for c in ("vBCST", "pMVAST", "pICMSST", "vICMSST"))
@@ -188,7 +235,7 @@ class _Auditoria:
             self.anotar("conta", "vICMSST", valor_st, esperado, n, f"{base_st} × {aliquota_st}% − {proprio}")
 
     def conta_base_ibs_cbs(self, n, det, g):
-        # NT 2025.002, UB16-10, com os valores da própria nota
+        # a NT 2026.008 removeu a UB16-10: sem regra própria, a base fora desta soma só avisa (LC 214, art. 12, §2º)
         prod, imposto = _no(det, "prod"), _no(det, "imposto")
         mais = sum((_dec(prod, f"{c}") or ZERO for c in ("vProd", "vFrete", "vSeg", "vOutro")), ZERO)
         menos = (_dec(prod, "vDesc") or ZERO) + sum(
@@ -207,7 +254,7 @@ class _Auditoria:
         )
         base = _dec(g, "vBC")
         if base is not None and abs(base - (mais - menos)) > TOLERANCIA:
-            self.anotar("conta", "vBC (IBS/CBS)", base, mais - menos, n, "NT 2025.002, UB16-10")
+            self.anotar("aviso", "vBC (IBS/CBS)", base, mais - menos, n, "LC 214, art. 12, §2º: conferir a base")
 
     # --- regra: recálculo pela legislação ---
 
@@ -263,6 +310,8 @@ class _Auditoria:
             cclass_trib=_txt(imposto, "IBSCBS/cClassTrib") or "000001",
             aliquota_icms=self.aliquota_propria(n, imposto, icms, ncm),
             aliquota_ipi=_dec(imposto, "IPI/IPITrib/pIPI"),
+            # CST 60: ICMS e ST já recolhidos antes, a nota não destaca ICMS próprio
+            icms_retido=(_txt(icms, "CST") == "60" and self.regime != Regime.SIMPLES),
         )
 
     def aliquota_propria(self, n, imposto, icms, ncm) -> Decimal | None:
@@ -290,7 +339,10 @@ class _Auditoria:
         imposto = _no(det, "imposto")
         icms = _grupo(imposto, "ICMS")
         tem_st = _dec(icms, "vICMSST") is not None
-        if "ICMS" in t and self.regime != Regime.SIMPLES:
+        cst = _txt(icms, "CST") or _txt(icms, "CSOSN")
+        # CST 60: ICMS próprio e ST já recolhidos antes (ICMS60, vICMSSTRet); a nota não destaca ICMS da operação
+        retido = cst == "60"
+        if "ICMS" in t and self.regime != Regime.SIMPLES and not retido:
             e = t["ICMS"]
             self.comparar(n, "pICMS", _dec(icms, "pICMS"), e.aliquota, e.fundamento, ZERO)
             self.comparar(n, "vBC", _dec(icms, "vBC"), e.base, e.fundamento)
@@ -302,11 +354,10 @@ class _Auditoria:
                 t["FCP"].valor if "FCP" in t else None,
                 t["FCP"].fundamento if "FCP" in t else "FCP não devido",
             )
-        cst = _txt(icms, "CST") or _txt(icms, "CSOSN")
         esperado = t["ICMS"].cst
         if tem_st:
             esperado = _CST_COM_ST.get(esperado, esperado)
-        if cst and esperado and cst != esperado:
+        if cst and esperado and cst != esperado and not retido:
             detalhe = t["ICMS"].fundamento
             if cst in ("101", "201") and not _dec(icms, "pCredSN"):
                 detalhe = "CSOSN com crédito, mas pCredSN zerado: sem alíquota informada não há crédito (LC 123, art. 23, §4º)"
@@ -368,7 +419,8 @@ class _Auditoria:
     def rodar(self) -> Relatorio:
         for det in self.dets:
             self.contas(int(det.get("nItem")), det)
-        ide = self.inf.find("ide")
+        self.total_difal()
+        ide =self.inf.find("ide")
         if _txt(ide, "tpNF") == "0" or _txt(ide, "finNFe") in ("2", "3", "4"):
             self.anotar(
                 "aviso",

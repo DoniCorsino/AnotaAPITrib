@@ -178,6 +178,7 @@
       </select>
     </div>
     <label class="check"><input type="checkbox" name="dest_contribuinte" checked> Contribuinte do ICMS</label>
+    <label class="check"><input type="checkbox" name="dest_zfm"> Zona Franca de Manaus (AM, com SUFRAMA)</label>
     <p class="dica">Desmarcado = não contribuinte, gera DIFAL.</p>
 
     <details class="mais">
@@ -321,6 +322,7 @@
     ["aliquota_icms", "Alíquota ICMS (%)", "text", ""],
     ["mva", "MVA (%) — liga a ST", "text", ""],
     ["mva_ajustada", "MVA já ajustada (pMVAST do XML)", "select", "", ["", "true"]],
+    ["icms_retido", "ICMS já retido (CST 60)", "select", "", ["", "true"]],
     ["beneficio", "Benefício (código)", "text", ""],
     ["pis_cofins", "PIS/COFINS", "select", "", ["", "monofasico", "aliquota_zero", "isenta", "suspensao"]],
     ["cclass_trib", "cClassTrib (IBS/CBS)", "text", "000001"],
@@ -495,7 +497,7 @@
     for (const [nome, , tipo, padrao] of CAMPOS_ITEM) {
       const v = pega(nome);
       if (v === "" || v === padrao && nome !== "origem") continue;
-      item[nome] = nome === "origem" ? Number(v) : nome === "mva_ajustada" ? v === "true" : v;
+      item[nome] = nome === "origem" ? Number(v) : nome === "mva_ajustada" || nome === "icms_retido" ? v === "true" : v;
     }
     if (pega("origem") !== "") item.origem = Number(pega("origem"));
     // IBS/CBS: CST (regime regular) ou atividade e alíquotas (Simples) vão dentro de ibs_cbs.
@@ -534,6 +536,7 @@
       },
       itens: [...listaItens.querySelectorAll(".item")].map(montarItem),
     };
+    if (f.get("dest_zfm") === "on") payload.destinatario.zfm = true;
     if (g("cnpj")) payload.emitente.cnpj = g("cnpj");
     if (g("aliquota_credito_sn")) payload.emitente.aliquota_credito_sn = g("aliquota_credito_sn");
     if (g("consumidor_final") === "sim") payload.consumidor_final = true;
@@ -625,8 +628,9 @@
     const item = {
       descricao: txt(prod, "xProd"),
       ncm: txt(prod, "NCM"),
-      quantidade: txt(prod, "qCom"),
-      valor: txt(prod, "vUnCom"),
+      // sem qCom/vUnCom (XML sintético), vale o vProd como 1 unidade
+      quantidade: txt(prod, "qCom") && txt(prod, "vUnCom") ? txt(prod, "qCom") : "1",
+      valor: txt(prod, "qCom") && txt(prod, "vUnCom") ? txt(prod, "vUnCom") : txt(prod, "vProd"),
       frete: naoZero(txt(prod, "vFrete")),
       seguro: naoZero(txt(prod, "vSeg")),
       desconto: naoZero(txt(prod, "vDesc")),
@@ -641,6 +645,8 @@
       mva: txt(icms, "pMVAST"),
       // pMVAST do XML é a MVA aplicada na vBCST (já ajustada): a API não pode ajustar de novo
       mva_ajustada: txt(icms, "pMVAST") ? "true" : "",
+      // CST 60: ICMS e ST já recolhidos antes; a nota não destaca ICMS, e a API não deve deduzi-lo das bases
+      icms_retido: txt(icms, "CST") === "60" ? "true" : "",
       cclass_trib: txt(ibs, "cClassTrib"),
       ibs_cst: txt(ibs, "CST"),
     };
@@ -650,9 +656,25 @@
       item.p_ibs_sn = txt(gIbs, "pIBSUF");
       item.p_cbs_sn = txt(gCbs, "pCBS");
     }
+    // CSTs do XML que a API não considera: viram nota na comparação (a API segue calculando sozinha).
+    const cstIcms = txt(icms, "CST");
+    const cstPis = txt(acha(det, "PIS"), "CST");
+    const cstIbs = txt(ibs, "CST");
+    const notas = [];
+    const icmsCst = {
+      "30": "isenta ou não tributada, com ST", "40": "isenta", "41": "não tributada", "50": "suspensão",
+      "51": "diferimento", "60": "ST já retida anteriormente",
+    }[cstIcms];
+    if (icmsCst) notas.push({ chave: "icms", texto: `ICMS CST ${cstIcms} no XML (${icmsCst}): a API não considera esse tratamento` });
+    const pisCst = {
+      "04": "monofásico", "05": "ST", "06": "alíquota zero", "07": "isento", "08": "sem incidência", "09": "suspensão",
+    }[cstPis];
+    if (pisCst) notas.push({ chave: "pis", texto: `PIS/COFINS CST ${cstPis} no XML (${pisCst}): a API não considera esse tratamento` });
+    if (cstIbs && cstIbs !== "000") notas.push({ chave: "ibs", texto: `IBS/CBS CST ${cstIbs} no XML (cClassTrib ${txt(ibs, "cClassTrib")}): a API calcula como tributação integral` });
     // Grupo presente sem o valor (CST de isenção/não tributado: ICMS40, IPINT, PISNT...): o XML emitiu 0, não "sem dado".
     const ouZero = (grupo, valor) => (valor !== "" ? valor : grupo ? "0.00" : "");
     item._xml = {
+      notas,
       pICMS: txt(icms, "pICMS"), icms: ouZero(icms, txt(icms, "vICMS")), st: txt(icms, "vICMSST"), fcpst: txt(icms, "vFCPST"),
       difal: txt(det, "vICMSUFDest"), fcp_difal: txt(det, "vFCPUFDest"),
       ipi: ouZero(ipi, txt(ipi, "vIPI")),
@@ -674,6 +696,7 @@
     const pPis = Number(txt(acha(inf, "det"), "pPIS"));
     const mesmaUf = txt(enderEmit, "UF") === txt(enderDest, "UF");
     const indFinal = txt(ide, "indFinal");
+    const dets = [...inf.getElementsByTagName("*")].filter((n) => n.localName === "det");
     const finalidade = { 1: "normal", 2: "complementar", 3: "ajuste", 4: "devolucao" }[txt(ide, "finNFe")] || "normal";
     return {
       data: txt(ide, "dhEmi").slice(0, 10),
@@ -681,22 +704,26 @@
       // O XML não declara lucro real ou presumido. A alíquota de PIS da nota indica: 1,65% = não cumulativo (real), 0,65% = cumulativo (presumido).
       emitRegime: simples ? "simples" : pPis === 1.65 ? "real" : pPis === 0.65 ? "presumido" : undefined,
       emitContribuinte: txt(emit, "IE") !== "",
+      // IPI só se a nota destaca (IPITrib). IPINT ou ausente: não é indústria, senão a API soma o IPI da TIPI ao valor.
+      emitIndustria: dets.some((d) => Boolean(acha(d, "IPITrib"))),
       cnpj: txt(emit, "CNPJ"),
       crt,
       destUf: txt(enderDest, "UF"),
       destContribuinte: txt(dest, "indIEDest") === "1",
+      // ZFM: destinatário no AM com SUFRAMA (ISUF). Sem ISUF, vale como indício todo item com ICMS CST 40 e PIS CST 06.
+      destZfm: txt(enderDest, "UF") === "AM" && (txt(dest, "ISUF") !== "" || dets.every((d) => txt(acha(d, "ICMS"), "CST") === "40" && txt(acha(d, "PIS"), "CST") === "06")),
       municipio: txt(enderDest, "cMun"),
       consumidorFinal: indFinal === "1" ? "sim" : indFinal === "0" ? "nao" : "",
       finalidade,
       vNF: txt(acha(inf, "ICMSTot"), "vNF"),
-      itens: [...inf.getElementsByTagName("*")].filter((n) => n.localName === "det").map((d) => itemDoXml(d, simples, mesmaUf)),
+      itens: dets.map((d) => itemDoXml(d, simples, mesmaUf)),
     };
   }
 
   // Preenche o formulário com os dados da NF-e.
   function preencheNota(n) {
     // Zera o que pode ter sobrado de outro exemplo (regime, tp_regime_ibs_cbs, crédito SN) antes de preencher.
-    form.elements["emit_regime"].value = n.emitRegime ?? "presumido";
+    form.elements["emit_regime"].value = n.emitRegime ?? "real"; // igual ao padrão da auditoria
     form.elements["tp_regime_ibs_cbs"].value = "";
     form.elements["aliquota_credito_sn"].value = "";
     const campos = {
@@ -708,7 +735,9 @@
       if (el && valor !== undefined) el.value = valor;
     }
     form.elements["emit_contribuinte"].checked = n.emitContribuinte;
+    form.elements["emit_industria"].checked = n.emitIndustria;
     form.elements["dest_contribuinte"].checked = n.destContribuinte;
+    form.elements["dest_zfm"].checked = n.destZfm;
     document.getElementById("preset").value = "";
     listaItens.innerHTML = "";
     n.itens.forEach((it) => adicionarItem(it));
@@ -804,6 +833,17 @@
   }
 
   // Lista de comparação de um item: [nome, valor XML, valor API, conta da API].
+  // A nota de CST só vale quando a API diverge do XML naquele tributo (se ela já trata o caso, a nota some).
+  function notasDoItem(it, x) {
+    const num = (v) => Number(v ?? 0);
+    const diverge = {
+      icms: Math.abs(num(achaTrib(it, ["ICMS"])?.valor) - num(x.icms)) >= 0.005,
+      pis: ["PIS", "COFINS"].some((k) => Math.abs(num(achaTrib(it, [k])?.valor) - num(x[k.toLowerCase()])) >= 0.005),
+      ibs: Math.abs(num(it.ibs_cbs?.cbs?.valor ?? achaTrib(it, ["CBS"])?.valor)) >= 0.005,
+    };
+    return (x.notas || []).filter((nt) => diverge[nt.chave]).map((nt) => nt.texto);
+  }
+
   function cmpItem(it, x) {
     // A API devolve IBS/CBS em `tributos` (CBS, IBS_UF, IBS_MUN) ou em `ibs_cbs`: lê dos dois.
     const cbsT = achaTrib(it, ["CBS"]);
@@ -833,7 +873,8 @@
     const blocos = res.itens.map((it, i) => {
       const cmp = cmpItem(it, nota.itens[i]?._xml || {});
       const operacao = `<p class="dica">Operação: ${it.valor_operacao != null ? `valor da operação ${reais(it.valor_operacao)} → ` : ""}total do item ${reais(it.valor_total)}</p>`;
-      return `<h3>Item ${i + 1} · NCM ${esc(it.ncm)}</h3>${operacao}${par(cmp)}`;
+      const notas = notasDoItem(it, nota.itens[i]?._xml || {}).map((t) => `<p class="dica">⚠ ${esc(t)}</p>`).join("");
+      return `<h3>Item ${i + 1} · NCM ${esc(it.ncm)}</h3>${operacao}${notas}${par(cmp)}`;
     }).join("");
     return `<h3>Regime</h3>${blocoRegime(nota, res, payload)}<h3>Nota</h3>${par([["Valor da nota", nota.vNF, res.valor_nota]])}${blocos}`;
   }
@@ -886,10 +927,10 @@ ${achados}
       const x = xml === undefined || xml === "" ? null : Number(xml);
       const a = api === undefined || api === null ? null : Number(api);
       if (x === null && a === null) return null;
-      const conta = det && det.base !== undefined && det.aliquota !== undefined
+      const conta = det && det.base != null && det.base !== "" && det.aliquota !== undefined
         ? (inconsistente(det)
           ? `${num(det.base)} × ${Number(det.aliquota)}% = 0.00 ⚠ API não destacou`
-          : `${num(det.base)} × ${Number(det.aliquota)}% = ${num(det.valor)}`)
+          : det.extras?.conta ?? `${num(det.base)} × ${Number(det.aliquota)}% = ${num(det.valor)}`)
         : "—";
       const dif = (a ?? 0) - (x ?? 0);
       const fund = String(det?.fundamento || "—").replace(/\|/g, "/");
@@ -905,6 +946,8 @@ ${achados}
 ## Item ${i + 1} · NCM ${it.ncm}
 
 Operação: ${it.valor_operacao != null ? `valor da operação ${it.valor_operacao} → ` : ""}total do item ${it.valor_total}
+${notasDoItem(it, nota.itens[i]?._xml || {}).map((t) => `
+⚠ ${t}`).join("")}
 
 Alíquota ICMS: XML ${nota.itens[i]?._xml?.pICMS || "—"}% · usada no cálculo ${it.tributos.ICMS?.aliquota ?? "—"}% · modal da UF do emitente ${modal?.itens?.[i]?.tributos?.ICMS?.aliquota ?? "—"}%
 Fonte da modal: ${modal?.itens?.[i]?.tributos?.ICMS?.fundamento ?? "—"}

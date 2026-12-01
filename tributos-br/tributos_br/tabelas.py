@@ -28,7 +28,7 @@ class DadosUF:
     uf: str
     aliquota_interna: Decimal
     fcp: Decimal
-    difal_base: str  # unica | dupla | por_dentro
+    difal_base: str  # unica | dupla | por_dentro | unica_por_dentro
     difal_conferido: bool  # método confirmado em fonte oficial da UF
     difal_fonte: str
     fonte: str

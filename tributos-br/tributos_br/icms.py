@@ -12,6 +12,8 @@ from .modelos import ZERO, Beneficio, Item, Nota, Regime, Tratamento, Tributo, c
 _SUL_SUDESTE_SEM_ES = frozenset(["MG", "PR", "RJ", "RS", "SC", "SP"])
 # Res. SF 13/2012: importado ou conteúdo de importação > 40%
 _ORIGENS_4_PORCENTO = frozenset({1, 2, 3, 8})
+# venda interestadual para a ZFM (Conv. ICM 65/88); confirme o texto do convênio com o contador
+_FUNDAMENTO_ZFM = "venda para a Zona Franca de Manaus: isenção do Conv. ICM 65/88 (destinatário com SUFRAMA)"
 
 
 def aliquota_interestadual(uf_origem: str, uf_destino: str, origem: int) -> tuple[Decimal, str]:
@@ -50,6 +52,11 @@ def _avisar(extras: dict, texto: str):
 
 def _beneficio(item: Item, nota: Nota, aliquota: Decimal) -> _Aplicado | None:
     b = item.beneficio
+    if b is None and item.ncm.startswith("4901"):
+        # livros (NCM 4901): imunidade, CF/88, art. 150, VI, "d"; sem benefício informado vale a imunidade
+        return _Aplicado(Tratamento.NAO_TRIBUTADA, ZERO, None, "imunidade de livros (CF/88, art. 150, VI, d)", ZERO)
+    if b is None and nota.destinatario.zfm and nota.interestadual:
+        return _Aplicado(Tratamento.ISENCAO, ZERO, None, _FUNDAMENTO_ZFM, ZERO)
     if b is None:
         return None
     if isinstance(b, Beneficio):
@@ -95,6 +102,12 @@ def calcular(nota: Nota, item: Item, valor_ipi: Decimal) -> dict[str, Tributo]:
         # Conv. 142/18, cl. 13ª, §1º: deduz o ICMS próprio como se fosse regime normal
         st = _substituicao(nota, item, valor_ipi, aliquota, ZERO if sem_icms else icms_cheio, ZERO, beneficio)
         tributos["ICMS"] = _simples(item, nota, beneficio, st is not None)
+    elif item.icms_retido:
+        # CST 60: ICMS próprio e ST já recolhidos antes; a nota não destaca ICMS da operação
+        tributos["ICMS"] = Tributo(
+            ZERO, ZERO, ZERO, "60", "ICMS próprio e ST já recolhidos anteriormente (CST 60): sem ICMS destacado na operação"
+        )
+        st = None
     else:
         tributos["ICMS"] = _proprio(base, base_cheia, aliquota, icms_cheio, beneficio, fundamento)
         _avisar(tributos["ICMS"].extras, conferir)
@@ -159,6 +172,27 @@ def _simples(item: Item, nota: Nota, beneficio: _Aplicado | None, com_st: bool) 
     return Tributo(ZERO, ZERO, ZERO, "202" if com_st else "102", "Simples Nacional sem permissão de crédito")
 
 
+def _pct_txt(valor: Decimal) -> str:
+    return format(valor.normalize(), "f")
+
+
+def _cruzar_difal(
+    v: Decimal,
+    base_cheia: Decimal,
+    reducao: Decimal,
+    aliquota_dest: Decimal,
+    aliquota_inter: Decimal,
+    icms_origem: Decimal,
+    valor_cheio: Decimal,
+):
+    """Opção B: (v − ICMS origem) ÷ (1 − interna) × interna − ICMS origem; deve coincidir com a opção A."""
+    if reducao or not icms_origem or abs(icms_origem - base_cheia * pct(aliquota_inter)) > Decimal("0.01"):
+        return  # sem ICMS de origem destacado, ou origem que não é base × interestadual: não há o que cruzar
+    outro = (v - icms_origem) / (1 - pct(aliquota_dest)) * pct(aliquota_dest) - icms_origem
+    if abs(outro - valor_cheio) > Decimal("0.01"):
+        raise ValueError(f"DIFAL não fecha: base única {valor_cheio:.4f} contra pelo ICMS de origem {outro:.4f}")
+
+
 def _difal(
     nota: Nota,
     item: Item,
@@ -178,7 +212,16 @@ def _difal(
     reducao = beneficio.reducao_destino if beneficio else ZERO
     v = base_cheia * (1 - pct(reducao))
     # V=1000, 7% → 20%: única 130,00; dupla 162,50; por dentro 151,13
-    if metodo == "unica":
+    if metodo == "unica_por_dentro":
+        # Conv. 236/21, cl. 2ª, §1º: base única por dentro; precisão cheia, arredonda uma vez por campo
+        # o FCP do destino entra no divisor (cl. 2ª, §4º): base = v ÷ (1 − (interna + FCP))
+        interna_total = aliquota_dest + fcp
+        base_cheia_dest = v / (1 - pct(interna_total))
+        valor_cheio = base_cheia_dest * pct(aliquota_dest - aliquota_inter)
+        total_cheio = valor_cheio + base_cheia_dest * pct(fcp)
+        _cruzar_difal(v, base_cheia, reducao, interna_total, aliquota_inter, icms_origem, total_cheio)
+        base_dest, valor = centavos(base_cheia_dest), centavos(valor_cheio)
+    elif metodo == "unica":
         # Conv. 236/21, cl. 2ª, §1º
         base_dest = centavos(v)
         valor = centavos(base_dest * pct(aliquota_dest)) - icms_origem
@@ -190,13 +233,23 @@ def _difal(
         else:
             valor = centavos(base_dest * pct(aliquota_dest - aliquota_inter))
     valor = max(valor, ZERO)
+    if metodo in ("unica_por_dentro", "por_dentro"):
+        conta = f"{base_dest} × ({_pct_txt(aliquota_dest)}% − {_pct_txt(aliquota_inter)}%) = {valor}"
+    else:
+        conta = f"{base_dest} × {_pct_txt(aliquota_dest)}% − ICMS origem {icms_origem} = {valor}"
     extras: dict = {"aliquota_interestadual": aliquota_inter, "valor_icms_origem": icms_origem, "metodo": metodo}
+    extras["conta"] = conta
     if reducao:
         extras["reducao_base_destino"] = reducao
     if not nota.metodo_difal and not dados.difal_conferido:
         extras["conferir"] = f"método do DIFAL de {dest} sem confirmação em fonte oficial da UF"
     _avisar(extras, conferir)
-    modo = {"unica": "base única", "dupla": "base dupla", "por_dentro": "base por dentro"}[metodo]
+    modo = {
+        "unica": "base única",
+        "dupla": "base dupla",
+        "por_dentro": "base por dentro",
+        "unica_por_dentro": "base única por dentro",
+    }[metodo]
     origem_metodo = "informado na nota" if nota.metodo_difal else dados.difal_fonte
     resultado = {
         "DIFAL": Tributo(

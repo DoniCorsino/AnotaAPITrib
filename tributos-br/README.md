@@ -27,11 +27,12 @@ Biblioteca Python, sem dependências, que calcula os tributos de uma NF-e de mer
 6. [Payload: o que a biblioteca espera](#payload-o-que-a-biblioteca-espera)
 7. [Auditoria de NF-e](#auditoria-de-nf-e)
 8. [GitHub Action](#github-action)
-9. [Iniciar o projeto](#iniciar-o-projeto)
-10. [Comandos de desenvolvimento](#comandos-de-desenvolvimento)
-11. [Versões](#versões)
-12. [Limites](#limites)
-13. [Licença](#licença)
+9. [API HTTP](#api-http)
+10. [Iniciar o projeto](#iniciar-o-projeto)
+11. [Comandos de desenvolvimento](#comandos-de-desenvolvimento)
+12. [Versões](#versões)
+13. [Limites](#limites)
+14. [Licença](#licença)
 
 ---
 
@@ -106,7 +107,7 @@ As funções de CNPJ ficam no módulo `cnpj`: `from tributos_br import cnpj`.
 | Objeto | Para que serve |
 |---|---|
 | `Nota(emitente, destinatario, itens, data, consumidor_final, metodo_difal)` | A operação inteira |
-| `Participante(uf, regime, contribuinte_icms, industria, aliquota_credito_sn, cnpj)` | Emitente ou destinatário |
+| `Participante(uf, regime, contribuinte_icms, industria, aliquota_credito_sn, cnpj, zfm)` | Emitente ou destinatário |
 | `Item(ncm, valor, ...)` | Um item da nota, com frete, desconto, CEST, benefício etc. |
 | `Beneficio(tratamento, percentual, cbenef, fundamento, reducao_destino)` | Benefício que a base não traz |
 | `Regime` | `simples`, `presumido` ou `real` |
@@ -445,6 +446,7 @@ Só `emitente`, `destinatario` e `itens` (com `ncm` e `valor`) são obrigatório
 | `industria` | bool | `false` | Industrial ou equiparado: destaca IPI |
 | `aliquota_credito_sn` | número | `null` | Alíquota de crédito do Simples (LC 123, art. 23) |
 | `cnpj` | texto | `null` | Informativo. Não entra no cálculo |
+| `zfm` | bool | `false` | Destinatário na Zona Franca de Manaus, com SUFRAMA (só `AM`). ICMS isento (CST 40, venda interestadual) e PIS/COFINS a zero (CST 06), com a frase da Lei 10.996/2004 em `extras.inf_adic`. IPI segue tributado. `beneficio` e `pis_cofins` do item têm precedência |
 
 ### Item
 
@@ -580,6 +582,69 @@ jobs:
 | `token` | `github.token` | Token para comentar |
 
 O próprio repositório roda a Action sobre os exemplos em [`exemplos/`](exemplos), um deles com erros de propósito.
+
+---
+
+## API HTTP
+
+O diretório [`api/`](api) expõe a biblioteca por HTTP (FastAPI). A API não guarda estado: cada chamada recebe a nota, calcula e responde. Entrada inválida volta com status `422`.
+
+### Rotas
+
+| Método e rota | Entrada | Resposta |
+|---|---|---|
+| `GET /saude` | nada | `{"status": "ok", "versao": "..."}`. Serve de healthcheck |
+| `GET /ncm/{ncm}` | NCM com 8 dígitos (pontos são aceitos). Query opcional `data` (`AAAA-MM-DD`, padrão hoje) | Os `cClassTrib` da LC 214 que listam o NCM em anexo, em `cclass_trib_sugeridos`. `existe` e `descricao` vão sempre `null`: a tabela do Siscomex não está na biblioteca |
+| `POST /calcular` | JSON da nota, o mesmo da [CLI](#payload-o-que-a-biblioteca-espera) | O resultado de `calcular()`. Cada item ganha `cclass_trib_sugeridos` |
+| `POST /auditar` | XML da NF-e no corpo da requisição. Query opcional `regime` (`real` ou `presumido`), que só vale para CRT 3 | O relatório de `auditar()`, igual ao da [auditoria](#auditoria-de-nf-e) |
+
+A documentação interativa (Swagger) fica em `/docs` e o esquema OpenAPI em `/openapi.json`.
+
+### Exemplos
+
+```bash
+curl http://localhost:8000/saude
+
+curl "http://localhost:8000/ncm/2202.10.00?data=2026-01-01"
+
+curl -X POST http://localhost:8000/calcular \
+  -H "Content-Type: application/json" \
+  -d @nota.json
+
+curl -X POST "http://localhost:8000/auditar?regime=real" \
+  -H "Content-Type: application/xml" \
+  --data-binary @nfe.xml
+```
+
+### Erros
+
+Todo erro de entrada responde `422` com `{"erro": "mensagem"}`. Isso cobre JSON fora do esquema, XML malformado, UF ou NCM desconhecidos e valores inválidos.
+
+Quando o erro tem código e campo, a resposta traz também `code` e `pointer`:
+
+```json
+{"erro": "NCM deve ter 8 dígitos: '123'", "code": "ENT-004", "pointer": "#/ncm"}
+```
+
+### Rodar
+
+```bash
+pip install -r api/requirements.txt
+uvicorn api.main:app --host 0.0.0.0 --port 8000
+```
+
+Rode na raiz do repositório, para o pacote `tributos_br` ser encontrado.
+
+### Docker
+
+```bash
+docker build -t tributos-br-api .
+docker run --rm -p 8000:8000 -e WORKERS=4 tributos-br-api
+```
+
+- O cálculo usa CPU. A escala vem do número de processos (`WORKERS`, padrão `4`) e do número de réplicas.
+- A imagem usa Python 3.12, roda com usuário sem privilégios e tem `HEALTHCHECK` em `/saude`.
+- `/auditar` roda em thread separada, para um XML grande não travar as outras rotas.
 
 ---
 

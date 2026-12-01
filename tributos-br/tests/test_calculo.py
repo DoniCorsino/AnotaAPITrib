@@ -341,3 +341,69 @@ def test_st_interestadual_mva_ja_ajustada_nao_ajusta_de_novo():
     assert t["ICMS_ST"].extras["mva_aplicada"] == D("71.78")
     assert t["ICMS_ST"].base == D("1717.80")
     assert "já ajustada" in t["ICMS_ST"].fundamento
+
+
+def test_livro_ncm_4901_sem_icms_pis_cofins():
+    # NCM 4901: imunidade de ICMS (CF, art. 150, VI, d) e alíquota zero de PIS/COFINS (Lei 10.865/2004, art. 28, VI)
+    r = nota(Participante("SP"), Participante("SP"), Item("49019900", 1000))
+    t = tributos(r)
+    assert (t["ICMS"].valor, t["ICMS"].cst) == (0, "41")
+    assert "livros" in t["ICMS"].fundamento
+    assert (t["PIS"].valor, t["COFINS"].valor, t["PIS"].cst) == (0, 0, "06")
+
+
+def test_icms_retido_cst60_nao_deduz_icms_das_bases():
+    # 3600 + frete 20 = 3620; CST 60: ICMS 0; PIS 3620 × 2,32% = 83,98 e COFINS × 10,68% = 386,62
+    # base do IBS/CBS: 3620 − 83,98 − 386,62 = 3149,40
+    r = nota(Participante("SP"), Participante("SP"), Item("22021000", 3600, frete=20, icms_retido=True))
+    t = tributos(r)
+    assert (t["ICMS"].valor, t["ICMS"].cst) == (0, "60")
+    assert (t["PIS"].base, t["PIS"].valor, t["COFINS"].valor) == (D("3620"), D("83.98"), D("386.62"))
+    assert (t["CBS"].base, t["IBS_UF"].base) == (D("3149.40"), D("3149.40"))
+    assert (t["CBS"].valor, t["IBS_UF"].valor) == (D("28.34"), D("3.15"))
+
+
+def test_sem_icms_retido_o_icms_segue_calculado():
+    r = nota(Participante("SP"), Participante("SP"), Item("22021000", 3600, frete=20))
+    t = tributos(r)
+    assert (t["ICMS"].valor, t["ICMS"].cst) == (D("651.60"), "00")
+    assert t["CBS"].base == D("2582.50")
+
+
+def test_icms_retido_ignorado_no_simples():
+    base = nota(Participante("SP", regime=Regime.SIMPLES), Participante("SP"), Item("22021000", 3600))
+    marcado = nota(Participante("SP", regime=Regime.SIMPLES), Participante("SP"), Item("22021000", 3600, icms_retido=True))
+    assert {k: (v.valor, v.cst) for k, v in tributos(base).items()} == {
+        k: (v.valor, v.cst) for k, v in tributos(marcado).items()
+    }
+
+
+def test_venda_para_zfm_zera_icms_pis_cofins():
+    # 1000,00 de SP (real) para AM com SUFRAMA: ICMS isento (CST 40), PIS e COFINS a zero (CST 06), IPI segue tributado
+    r = nota(
+        Participante("SP", "real", industria=True),
+        Participante("AM", zfm=True),
+        Item(NOTEBOOK, D("1000.00")),
+    )
+    t = tributos(r)
+    assert (t["ICMS"].cst, t["ICMS"].valor) == ("40", D(0))
+    assert t["ICMS"].extras["valor_desonerado"] == D("70.00")  # 7% de 1000
+    assert (t["PIS"].cst, t["PIS"].valor, t["COFINS"].cst, t["COFINS"].valor) == ("06", D(0), "06", D(0))
+    assert "Lei nº 10.996/2004" in t["PIS"].extras["inf_adic"]
+    assert t["IPI"].valor == D("150.00")
+
+
+def test_zfm_respeita_beneficio_e_pis_cofins_informados():
+    r = nota(
+        Participante("SP", "real"),
+        Participante("AM", zfm=True),
+        Item(NOTEBOOK, D("1000.00"), pis_cofins="suspensao", beneficio=Beneficio("reducao_base", 50)),
+    )
+    t = tributos(r)
+    assert t["ICMS"].cst == "20"
+    assert t["PIS"].cst == "09"
+
+
+def test_zfm_so_no_amazonas():
+    with pytest.raises(ValueError, match="zfm"):
+        Participante("SP", zfm=True)

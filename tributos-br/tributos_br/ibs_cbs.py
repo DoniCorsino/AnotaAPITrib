@@ -12,7 +12,7 @@ _ALIQUOTAS = {
     2026: (Decimal("0.9"), Decimal("0.1"), ZERO),
 }
 
-# saem da base: LC 214, art. 12, §2º, V; NT 2025.002, UB16-10
+# saem da base: LC 214, art. 12, §2º, V
 DEDUZIDOS = ("ICMS", "FCP", "DIFAL", "FCP_DIFAL", "PIS", "COFINS")
 
 

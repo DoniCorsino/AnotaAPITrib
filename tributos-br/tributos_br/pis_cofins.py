@@ -24,6 +24,13 @@ _AVISO_COMBUSTIVEL = (
     "se for álcool (2207), confirme se é etanol combustível"
 )
 
+# Lei 10.996/2004, art. 2º: alíquota zero na venda para consumo ou industrialização na ZFM; o §5º exige a frase na nota
+_MOTIVO_ZFM = "alíquota zero na venda para a Zona Franca de Manaus (Lei 10.996/2004, art. 2º)"
+_FRASE_ZFM = (
+    "Venda de mercadoria efetuada com alíquota zero da Contribuição para o PIS/Pasep e da Cofins, "
+    "nos termos do art. 2º da Lei nº 10.996/2004"
+)
+
 _ALIQUOTAS = {
     Regime.REAL: (Decimal("1.65"), Decimal("7.6"), "não cumulativo (Leis 10.637/2002 e 10.833/2003)"),
     Regime.PRESUMIDO: (Decimal("0.65"), Decimal(3), "cumulativo (Lei 9.718/1998)"),
@@ -37,6 +44,13 @@ def calcular(nota: Nota, item: Item, valor_icms: Decimal) -> dict[str, Tributo]:
     if regime == Regime.SIMPLES:
         nada = "recolhido no DAS (LC 123/2006, art. 13)"
         return {"PIS": Tributo(ZERO, ZERO, ZERO, "49", nada), "COFINS": Tributo(ZERO, ZERO, ZERO, "49", nada)}
+    if not item.pis_cofins and item.ncm.startswith("4901"):
+        # livros (NCM 4901): alíquota zero na venda, Lei 10.865/2004, art. 28, VI
+        motivo = "alíquota zero na venda de livros (Lei 10.865/2004, art. 28, VI)"
+        return {nome: Tributo(ZERO, ZERO, ZERO, "06", motivo) for nome in ("PIS", "COFINS")}
+    if not item.pis_cofins and nota.destinatario.zfm:
+        extras = {"inf_adic": _FRASE_ZFM}
+        return {nome: Tributo(ZERO, ZERO, ZERO, "06", _MOTIVO_ZFM, dict(extras)) for nome in ("PIS", "COFINS")}
     if item.pis_cofins:
         cst, motivo = _SEM_INCIDENCIA[item.pis_cofins]
         return {"PIS": Tributo(ZERO, ZERO, ZERO, cst, motivo), "COFINS": Tributo(ZERO, ZERO, ZERO, cst, motivo)}
