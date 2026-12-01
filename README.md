@@ -4,6 +4,25 @@
 
 API de cálculo tributário para NF-e. Uma chamada devolve os tributos atuais (ICMS, DIFAL, ST, IPI, PIS/COFINS, IS) e o IBS/CBS da reforma tributária, calculado nas calculadoras oficiais da Receita.
 
+## O que esta API atende
+
+Esta API ajuda a calcular tributos de produtos, conferir notas fiscais e gerar o PDF auxiliar de uma NFS-e.
+
+- **Cálculo de tributos de produtos em NF-e modelo 55:** calcula ICMS, DIFAL, substituição tributária (ST), FCP, IPI, PIS e COFINS, conforme os dados informados e as regras disponíveis. O IPI depende de o emitente ser informado como indústria ou equiparado.
+- **IBS e CBS da reforma tributária:** para empresas no regime regular (lucro real ou presumido), a API encaminha os dados para a calculadora da Receita. Para o Simples Nacional, usa a calculadora correspondente, atualmente a partir de 2027. O MEI não tem cálculo de IBS/CBS nesta API.
+- **Notas de 2026 e 2027:** para o regime regular, a API aceita os campos de IBS/CBS de 2026 e o formato de 2027. Em 2027, é necessário informar as alíquotas nominais de CBS, IBS estadual e IBS municipal em cada item; a API não busca essas alíquotas automaticamente.
+- **Imposto Seletivo:** aceita os dados necessários para calcular o IS quando aplicável à operação e ao produto.
+- **Casos específicos de operação:** contempla exportações, compra governamental, notas de crédito e débito, ICMS monofásico de combustíveis, mercadoria com ICMS-ST já cobrado e transição do ICMS prevista para 2029 a 2033.
+- **Conferência de NF-e:** recebe o XML de uma NF-e modelo 55, recalcula tributos e aponta diferenças encontradas. Para IBS/CBS, confere a aritmética dos campos e totais da nota; não compara os valores com um novo cálculo da calculadora da Receita.
+- **Geração de DANFSe:** recebe o XML da NFS-e nacional e gera o PDF correspondente. Esse recurso gera o documento auxiliar; não calcula os tributos do serviço.
+
+### Limites importantes
+
+- O cálculo de produtos cobre NF-e modelo 55. A API não emite a nota nem a transmite à SEFAZ.
+- A quantidade do item é aceita e devolvida na resposta, mas é informativa: o campo `valor` já deve conter o valor total daquele item.
+- Para IBS/CBS em 2027 no regime regular, informe as alíquotas nominais aplicáveis. A API faz o mapeamento para a calculadora, mas não escolhe os percentuais por você.
+- A conferência de NF-e não audita NFC-e modelo 65.
+
 ## Versões
 
 | Versão | O que faz |
@@ -167,6 +186,7 @@ Campos principais:
 Resposta: `itens[].tributos`, `itens[].ibs_cbs`, `totais`, `bases`, `w03` (totais do IBS/CBS/IS com as tags do XML, regime regular), `valor_nota` e `estado_ibs_cbs` (`COMPLETO`, `PARCIAL`, `NAO_CALCULADO` ou `NAO_APLICAVEL`).
 
 Todos os campos (IS, compra governamental, `finalidade`, `icms_previsto`, `icms_monofasico` de combustíveis, exportação) estão em [docs/api-json.md](docs/api-json.md).
+
 
 ### `POST /v1/auditar`
 

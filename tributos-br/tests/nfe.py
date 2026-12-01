@@ -8,7 +8,7 @@ def _tags(campos: dict) -> str:
 
 
 def item(
-    n=1, ncm="84713012", v_prod="1000.00", icms=None, ipi=None, pis=None, cofins=None, difal=None, ibscbs=None, v_item=None, **prod
+    n=1, ncm="84713012", v_prod="1000.00", icms=None, ipi=None, pis=None, cofins=None, difal=None, ibscbs=None, **prod
 ):
     imposto = {
         "ICMS": icms
@@ -33,8 +33,7 @@ def item(
             },
         }
     produto = {"cProd": n, "xProd": "Produto", "NCM": ncm, **prod, "CFOP": "5102", "vProd": v_prod}
-    v_item = f"<vItem>{v_item}</vItem>" if v_item else ""
-    return f'<det nItem="{n}"><prod>{_tags(produto)}</prod><imposto>{_tags(imposto)}</imposto>{v_item}</det>'
+    return f'<det nItem="{n}"><prod>{_tags(produto)}</prod><imposto>{_tags(imposto)}</imposto></det>'
 
 
 def nfe(
@@ -46,7 +45,6 @@ def nfe(
     ind_final=0,
     v_nf="1000.00",
     data="2026-10-23T10:00:00-03:00",
-    total_extra="",
 ):
     itens = itens or (item(),)
     return f"""<?xml version="1.0" encoding="UTF-8"?>
@@ -55,5 +53,5 @@ def nfe(
 <emit><CNPJ>11222333000181</CNPJ><enderEmit><UF>{uf_emit}</UF></enderEmit><CRT>{crt}</CRT></emit>
 <dest><CNPJ>11444777000161</CNPJ><enderDest><UF>{uf_dest}</UF></enderDest><indIEDest>{ind_ie_dest}</indIEDest></dest>
 {"".join(itens)}
-<total><ICMSTot><vNF>{v_nf}</vNF></ICMSTot>{total_extra}</total>
+<total><ICMSTot><vNF>{v_nf}</vNF></ICMSTot></total>
 </infNFe></NFe></nfeProc>"""

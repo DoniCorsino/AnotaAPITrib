@@ -31,14 +31,20 @@ def valores(resultado, i=0):
 
 def test_venda_interna_lucro_real():
     r = nota(Participante("SP"), Participante("SP"), Item(NOTEBOOK, 1000))
-    # ICMS 1000 × 18% = 180; PIS/COFINS sobre 1000 − 180 = 820
+    # ICMS 1000 × 18% = 180; PIS/COFINS sobre 1000 − 180 = 820; IBS/CBS sobre 820 − 13,53 − 62,32 = 744,15
     assert valores(r) == {
         "ICMS": D("180.00"),
         "PIS": D("13.53"),
         "COFINS": D("62.32"),
+        "CBS": D("6.70"),
+        "IBS_UF": D("0.74"),
+        "IBS_MUN": D("0.00"),
     }
     assert tributos(r)["ICMS"].cst == "00"
     assert tributos(r)["PIS"].base == D(820)
+    assert tributos(r)["CBS"].base == D("744.15")
+    assert tributos(r)["CBS"].cst == "000" and tributos(r)["CBS"].extras["cclass_trib"] == "000001"
+    # IBS/CBS não somam no total da nota em 2026 (NT 2025.002, regra VB01-10)
     assert r.valor_nota == D(1000)
 
 
@@ -60,6 +66,8 @@ def test_industria_para_consumidor_final_ipi_na_base():
     # base do ICMS 1000 + 150 de IPI = 1150 × 18% = 207; PIS/COFINS sobre 1000 − 207 = 793
     assert (t["ICMS"].base, t["ICMS"].valor) == (D(1150), D(207))
     assert (t["PIS"].valor, t["COFINS"].valor) == (D("13.08"), D("60.27"))
+    # IBS/CBS: 1000 − 207 − 13,08 − 60,27 = 719,65 (o IPI não entra)
+    assert t["CBS"].base == D("719.65") and t["CBS"].valor == D("6.48") and t["IBS_UF"].valor == D("0.72")
 
 
 def test_difal_base_unica_com_fcp_rj():
@@ -69,6 +77,9 @@ def test_difal_base_unica_com_fcp_rj():
     assert (t["ICMS"], t["DIFAL"], t["FCP_DIFAL"]) == (D(120), D(80), D(20))
     # Presumido: PIS 880 × 0,65% = 5,72; COFINS 880 × 3% = 26,40
     assert (t["PIS"], t["COFINS"]) == (D("5.72"), D("26.40"))
+    # IBS/CBS: 1000 − 120 − 80 − 20 − 5,72 − 26,40 = 747,88 (DIFAL e FCP saem da base)
+    assert tributos(r)["CBS"].base == D("747.88")
+    assert (t["CBS"], t["IBS_UF"]) == (D("6.73"), D("0.75"))
     assert tributos(r)["DIFAL"].extras["metodo"] == "unica"
     # o DIFAL não compõe o valor da nota
     assert r.valor_nota == D(1000)
@@ -175,6 +186,7 @@ def test_simples_csosn_e_credito():
     sem = nota(Participante("SP", Regime.SIMPLES), Participante("SP"), Item(NOTEBOOK, 1000))
     assert tributos(sem)["ICMS"].cst == "102"
     assert tributos(sem)["PIS"].cst == "49" and tributos(sem)["PIS"].valor == 0
+    assert "CBS" not in tributos(sem)  # LC 214/2025, art. 348, III, c
     emit = Participante("SP", Regime.SIMPLES, aliquota_credito_sn=D("1.25"))
     com = nota(emit, Participante("SP"), Item(NOTEBOOK, 1000))
     assert tributos(com)["ICMS"].cst == "101" and tributos(com)["ICMS"].extras["valor_credito"] == D("12.50")
@@ -234,6 +246,16 @@ def test_ipi_zerado_a_partir_de_2027():
     n = Nota(Participante("SP", industria=True), Participante("SP"), [Item(NOTEBOOK, 1000)], data=date(2027, 1, 4))
     t = ipi.calcular(n, n.itens[0])
     assert (t.cst, t.valor) == ("51", 0) and "ADCT art. 126" in t.fundamento
+
+
+def test_ano_sem_aliquota_de_ibs_cbs_publicada():
+    with pytest.raises(LookupError, match="IBS/CBS de 2027"):
+        nota(Participante("SP"), Participante("SP"), Item(NOTEBOOK, 1000), data=date(2027, 1, 4))
+
+
+def test_ibs_cbs_fora_antes_de_2026():
+    r = nota(Participante("SP"), Participante("SP"), Item(NOTEBOOK, 1000), data=date(2025, 12, 31))
+    assert "CBS" not in tributos(r)
 
 
 def test_totais_de_nota_com_dois_itens():
@@ -303,6 +325,8 @@ def test_pis_cofins_sem_incidencia(motivo, cst):
     r = nota(Participante("SP"), Participante("SP"), Item(NOTEBOOK, 1000, pis_cofins=motivo))
     t = tributos(r)
     assert (t["PIS"].cst, t["PIS"].valor, t["COFINS"].cst, t["COFINS"].valor) == (cst, 0, cst, 0)
+    # sem PIS/COFINS a deduzir, a base do IBS/CBS é 1000 − 180 de ICMS
+    assert t["CBS"].base == D(820)
 
 
 def test_pis_cofins_motivo_invalido():

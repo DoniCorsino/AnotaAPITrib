@@ -11,7 +11,7 @@ ES,17,0,unica,sim,2025-01-01,,"Lei ES 7.000/2001, art. 20, I","FAQ SEFAZ-ES Rece
 GO,19,0,por_dentro,sim,2024-04-01,,"Lei GO 22.460/2023 (art. 27, I, do CTE, Lei 11.651/1991)","Parecer ECONOMIA/GEOT 77/2024 (exemplo: 1.481,48)",
 MA,22,0,unica,nao,2024-01-01,2025-02-22,"Lei MA 12.120/2023 (art. 23, III, da Lei 7.799/2002)","Solução de Consulta SEFAZ-MA 1/2024","sem fórmula nem exemplo; início dos 22% não conferido"
 MA,23,0,unica,nao,2025-02-23,,"Lei MA 12.426/2024 (art. 23, III, da Lei 7.799/2002)","Solução de Consulta SEFAZ-MA 1/2024",sem fórmula nem exemplo
-MG,18,0,dupla,nao,2025-01-01,,"Lei MG 6.763/1975, art. 12, I","RICMS/MG 2023, art. 12, VII (base com o imposto por dentro pela alíquota interna); LC 190/2022; Conv. ICMS 236/2021, cl. 2ª","18% vigente antes de 2025; o FEM, quando incide, entra no divisor; base dupla pelos acórdãos do CCMG, sem exemplo numérico oficial da SEFAZ-MG"
+MG,18,0,por_dentro,sim,2025-01-01,,"Lei MG 6.763/1975, art. 12, I","RICMS/MG 2023, art. 12, VIII; Orientação DOLT/SUTRI 002/2016","18% vigente antes de 2025; o FEM, quando incide, entra no divisor"
 MS,17,0,dupla,nao,2025-01-01,,"Lei MS 1.810/1997, art. 41","Lei 1.810/1997, art. 18, p.ú., c/c art. 20, I, i (red. Lei 5.993/2022)","17% vigente antes de 2025; só a letra da lei, sem fórmula oficial para não contribuinte"
 MT,17,0,por_dentro,sim,2025-01-01,2026-08-11,"Lei MT 7.098/1998, art. 14, I","NT UDCR/UNERC 001/2024 (exemplo: 112,05)",17% vigente antes de 2025
 MT,17,0,unica,sim,2026-08-12,,"Lei MT 7.098/1998, art. 14, I","NT 058/2026-UDCR/UNERC, quadro 2 (exemplo: 100,00); RICMS/MT, art. 72, IX-A, §5º-B",revogou a NT 001/2024

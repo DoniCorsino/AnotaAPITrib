@@ -15,9 +15,6 @@ _SEM_INCIDENCIA = {
     "suspensao": ("09", "suspensão"),
 }
 
-# gasolinas, diesel, GLP, GN liquefeito e etanol: PIS/COFINS monofásico concentrado no produtor ou importador
-_COMBUSTIVEIS = ("271012", "27101921", "271020", "271113", "27111910", "2207")
-
 _ALIQUOTAS = {
     Regime.REAL: (Decimal("1.65"), Decimal("7.6"), "não cumulativo (Leis 10.637/2002 e 10.833/2003)"),
     Regime.PRESUMIDO: (Decimal("0.65"), Decimal(3), "cumulativo (Lei 9.718/1998)"),
@@ -28,12 +25,9 @@ def calcular(nota: Nota, item: Item, valor_icms: Decimal) -> dict[str, Tributo]:
     if nota.data.year >= 2027:
         return {}  # extintos pela EC 132/2023 (ADCT, art. 126, II): a CBS assume
     regime = nota.emitente.regime
-    if regime.no_das:
+    if regime == Regime.SIMPLES:
         nada = "recolhido no DAS (LC 123/2006, art. 13)"
         return {"PIS": Tributo(ZERO, ZERO, ZERO, "49", nada), "COFINS": Tributo(ZERO, ZERO, ZERO, "49", nada)}
-    if nota.exportacao:
-        motivo = "exportação: sem incidência (Lei 10.637/2002, art. 5º, I; Lei 10.833/2003, art. 6º, I)"
-        return {nome: Tributo(ZERO, ZERO, ZERO, "08", motivo) for nome in ("PIS", "COFINS")}
     if item.pis_cofins:
         cst, motivo = _SEM_INCIDENCIA[item.pis_cofins]
         return {"PIS": Tributo(ZERO, ZERO, ZERO, cst, motivo), "COFINS": Tributo(ZERO, ZERO, ZERO, cst, motivo)}
@@ -62,17 +56,6 @@ def calcular(nota: Nota, item: Item, valor_icms: Decimal) -> dict[str, Tributo]:
     else:
         pis, cofins, fundamento = _ALIQUOTAS[regime]
     fundamento += "; base sem o ICMS (STF, Tema 69)"
-    if cst == "01" and item.ncm.startswith(_COMBUSTIVEIS):
-        extras["conferir"] = (
-            f"NCM {item.ncm} é de combustível: o PIS/COFINS é monofásico, concentrado no produtor ou importador "
-            "(Lei 9.718/1998, arts. 4º e 5º; Decreto 5.059/2004, com alíquotas que mudam por decreto). Este cálculo usou "
-            "a alíquota geral: na revenda informe pis_cofins='monofasico' e confirme o CST com o contador"
-        )
-    if cst == "01" and tabelas.no_anexo_lc214(1, item.ncm):
-        extras["conferir"] = (
-            f"NCM {item.ncm} é da cesta básica nacional (LC 214/2025, Anexo I): confira se há alíquota zero de "
-            "PIS/COFINS (Lei 10.925/2004, art. 1º) e, havendo, informe pis_cofins='aliquota_zero'"
-        )
     return {
         "PIS": Tributo(base, pis, centavos(base * pct(pis)), cst, fundamento, dict(extras)),
         "COFINS": Tributo(base, cofins, centavos(base * pct(cofins)), cst, fundamento, dict(extras)),

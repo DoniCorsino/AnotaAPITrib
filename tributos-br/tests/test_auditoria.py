@@ -103,6 +103,9 @@ def test_conta_que_nao_fecha():
     )
     contas = achados(auditar(xml), "conta")
     assert contas[("vICMS", 1)] == (D(181), D(180))
+    assert contas[("vCBS", 1)] == (D(7), D("6.70"))
+    # base do IBS/CBS pela UB16-10 com o vICMS da nota: 1000 − 181 − 13,53 − 62,32
+    assert contas[("vBC (IBS/CBS)", 1)] == (D("744.15"), D("743.15"))
 
 
 def test_aliquota_propria_do_produto_e_aviso_e_nao_contamina_o_resto():
@@ -130,10 +133,7 @@ def test_aliquota_propria_do_produto_e_aviso_e_nao_contamina_o_resto():
     )
     r = auditar(xml)
     assert r.ok, r.como_dict()
-    assert achados(r, "aviso") == {
-        ("alíquota interna", 1): (D(12), D(18)),
-        ("cClassTrib", 1): ("000001", "200003"),  # NCM da cesta básica (Anexo I) com classificação de tributação integral
-    }
+    assert achados(r, "aviso") == {("alíquota interna", 1): (D(12), D(18))}
 
 
 def test_icms_na_base_do_pis_e_aviso():
@@ -214,6 +214,11 @@ def test_devolucao_so_confere_a_conta():
     xml = nfe(v_nf="999.00").replace("<indFinal>", "<finNFe>4</finNFe><indFinal>")
     r = auditar(xml)
     assert r.ok and [a.campo for a in r.achados] == ["finNFe"]
+
+
+def test_regime_normal_sem_grupo_ibscbs():
+    r = auditar(nfe(item(ibscbs=False)))
+    assert ("IBSCBS", 1) in achados(r, "regra")
 
 
 def test_reducao_da_nota_e_aceita_e_conferida():

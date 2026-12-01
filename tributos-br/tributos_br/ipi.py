@@ -3,17 +3,15 @@
 from __future__ import annotations
 
 from . import tabelas
-from .modelos import ZERO, Item, Nota, Tributo, centavos, pct
+from .modelos import ZERO, Item, Nota, Regime, Tributo, centavos, pct
 
 
 def calcular(nota: Nota, item: Item) -> Tributo | None:
     emit = nota.emitente
     if not emit.industria:
         return None
-    if emit.regime.no_das:
+    if emit.regime == Regime.SIMPLES:
         return Tributo(ZERO, ZERO, ZERO, "99", "IPI recolhido no DAS, sem destaque (LC 123/2006, art. 13)")
-    if nota.exportacao:
-        return Tributo(ZERO, ZERO, ZERO, "54", "exportação: IPI imune (CF, art. 153, §3º, III)")
     if item.aliquota_ipi is not None:
         aliquota, fundamento = item.aliquota_ipi, "alíquota de IPI informada"
     elif nota.data.year >= 2027:

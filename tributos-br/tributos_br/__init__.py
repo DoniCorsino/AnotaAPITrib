@@ -2,24 +2,12 @@
 
 from .auditoria import auditar
 from .calculo import calcular
-from .modelos import (
-    Beneficio,
-    EntradaInvalida,
-    Item,
-    Nota,
-    Participante,
-    Regime,
-    ResultadoItem,
-    ResultadoNota,
-    Tratamento,
-    Tributo,
-)
+from .modelos import Beneficio, Item, Nota, Participante, Regime, ResultadoItem, ResultadoNota, Tratamento, Tributo
 from .tabelas import sugerir as sugerir_beneficios
 from .tabelas import sugerir_cclass_trib
 
 __all__ = [
     "Beneficio",
-    "EntradaInvalida",
     "Item",
     "Nota",
     "Participante",

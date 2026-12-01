@@ -35,7 +35,7 @@ version = { attr = "tributos_br.__version__" }
 include = ["tributos_br*"]
 
 [tool.setuptools.package-data]
-tributos_br = ["dados/*.csv", "dados/*.txt", "dados/listas/*.csv"]
+tributos_br = ["dados/*.csv", "dados/listas/*.csv"]
 
 [tool.ruff]
 line-length = 120

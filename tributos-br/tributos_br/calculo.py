@@ -1,8 +1,8 @@
-"""A ordem importa: IPI entra na base do ICMS/ST e ICMS na do PIS/COFINS. IBS/CBS não são calculados aqui."""
+"""A ordem importa: IPI entra na base do ICMS/ST, ICMS na do PIS/COFINS, e tudo isso sai da do IBS/CBS."""
 
 from __future__ import annotations
 
-from . import icms, ipi, pis_cofins
+from . import ibs_cbs, icms, ipi, pis_cofins
 from .modelos import ZERO, Nota, ResultadoItem, ResultadoNota
 
 
@@ -15,10 +15,8 @@ def calcular(nota: Nota) -> ResultadoNota:
         valor_ipi = t_ipi.valor if t_ipi else ZERO
         tributos |= icms.calcular(nota, item, valor_ipi)
         valor_icms = tributos["ICMS"].valor
-        previsto = valor_icms if nota.icms_previsto else None  # ICMS próprio; 0 quando não há
-        if nota.so_ibs_cbs:
-            resultados.append(ResultadoItem(item, {}, previsto))
-            continue
         tributos |= pis_cofins.calcular(nota, item, valor_icms)
-        resultados.append(ResultadoItem(item, tributos, previsto))
-    return ResultadoNota(resultados, nota.finalidade)
+        if (t_ibs := ibs_cbs.calcular(nota, item, tributos)) is not None:
+            tributos |= t_ibs
+        resultados.append(ResultadoItem(item, tributos))
+    return ResultadoNota(resultados)
