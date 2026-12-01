@@ -1,0 +1,1079 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teste de tributos</title>
+<style>
+  :root {
+    --fundo: #f4f6fa; --cartao: #ffffff; --texto: #1c2430; --suave: #6b7585;
+    --linha: #e3e7ee; --azul: #2563eb; --azul-escuro: #1d4fc4; --vermelho: #b91c1c; --campo: #f9fafc;
+  }
+  * { box-sizing: border-box; }
+  html, body { background: var(--fundo); color-scheme: light; }
+  body { margin: 0; color: var(--texto); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+
+  .topo {
+    background: var(--cartao); border-bottom: 1px solid var(--linha); padding: 16px 24px;
+    display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap;
+  }
+  .topo h1 { margin: 0; font-size: 19px; font-weight: 650; }
+  .topo p { margin: 2px 0 0; color: var(--suave); font-size: 13px; }
+
+  .layout {
+    display: grid; gap: 20px; padding: 20px 24px; max-width: 1200px; margin: 0 auto;
+    grid-template-columns: 400px 1fr; align-items: start;
+  }
+  .cartao { background: var(--cartao); border: 1px solid var(--linha); border-radius: 12px; padding: 18px; }
+  .cartao h2 { margin: 0 0 12px; font-size: 16px; font-weight: 650; }
+  .rotulo { display: block; font-size: 13px; color: var(--suave); margin: 10px 0 4px; }
+  .linha { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .linha3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  input, select {
+    font: inherit; font-size: 14px; color: var(--texto); background: var(--campo);
+    border: 1px solid var(--linha); border-radius: 8px; padding: 7px 9px; width: 100%;
+  }
+  input:focus, select:focus { outline: 2px solid var(--azul); outline-offset: -1px; }
+  .check { display: flex; align-items: center; gap: 8px; font-size: 14px; margin-top: 10px; }
+  .check input { width: auto; }
+  .dica { font-size: 12px; color: var(--suave); margin: 4px 0 0; }
+  hr { border: 0; border-top: 1px solid var(--linha); margin: 16px 0; }
+
+  details.mais { margin-top: 10px; font-size: 13px; color: var(--suave); }
+  details.mais summary { cursor: pointer; padding: 4px 0; }
+  details.mais .campos { margin-top: 8px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  details.mais label { display: block; font-size: 12px; color: var(--suave); }
+  details.mais input, details.mais select { margin-top: 2px; }
+  details.mais .largo { grid-column: 1 / -1; }
+
+  .item { border: 1px solid var(--linha); border-radius: 10px; padding: 12px; margin-bottom: 10px; background: var(--campo); }
+  .item-cab { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; font-size: 13px; color: var(--suave); }
+  .remover { background: none; color: var(--vermelho); padding: 2px 6px; margin: 0; width: auto; font-size: 13px; font-weight: 500; }
+  .remover:hover { background: none; text-decoration: underline; }
+
+  button {
+    font: inherit; font-weight: 600; font-size: 15px; background: var(--azul); color: #fff;
+    border: 0; border-radius: 10px; padding: 10px 18px; cursor: pointer;
+  }
+  button:hover { background: var(--azul-escuro); }
+  button:disabled { opacity: .6; cursor: wait; }
+  .secundario { background: #fff; color: var(--azul); border: 1px solid var(--azul); width: 100%; margin-top: 4px; }
+  .secundario:hover { background: #eef4ff; }
+  .botao-principal { width: 100%; margin-top: 16px; padding: 12px; font-size: 16px; }
+  .acoes-itens { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .acoes-itens .secundario { margin-top: 0; }
+  details.mais .campos > div { min-width: 0; }
+  details.mais input, details.mais select { width: 100%; }
+
+  .aviso { margin-top: 10px; font-size: 14px; color: var(--vermelho); min-height: 1em; white-space: pre-wrap; }
+
+  .resumo { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 16px; }
+  .numero { background: var(--campo); border: 1px solid var(--linha); border-radius: 10px; padding: 12px; }
+  .numero span { display: block; font-size: 12px; color: var(--suave); }
+  .numero strong { font-size: 20px; font-weight: 650; }
+
+  h3 { font-size: 14px; margin: 18px 0 8px; font-weight: 650; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { padding: 7px 6px; border-bottom: 1px solid var(--linha); text-align: right; }
+  th { font-size: 12px; font-weight: 600; color: var(--suave); }
+  .esq { text-align: left; }
+  .fund-box { margin-top: 8px; font-size: 13px; color: var(--suave); }
+  .fund-box summary { cursor: pointer; }
+  .fund-box ul { margin: 6px 0 0; padding-left: 18px; }
+  .fund-box li { margin-bottom: 4px; }
+  tbody td { vertical-align: middle; }
+  th:first-child, td:first-child { width: 22%; }
+  .vazio { color: var(--suave); padding: 24px 0; text-align: center; }
+  .scroll { overflow-x: auto; }
+  details.json { margin-top: 14px; font-size: 13px; color: var(--suave); }
+  details.json summary { cursor: pointer; }
+  pre { background: var(--campo); border: 1px solid var(--linha); border-radius: 8px; padding: 10px; overflow: auto; font-size: 12px; color: var(--texto); max-height: 300px; }
+
+  .modal { position: fixed; inset: 0; background: rgba(15, 23, 42, .45); display: grid; place-items: center; padding: 16px; z-index: 10; }
+  .modal[hidden] { display: none; }
+  .modal-caixa { background: var(--cartao); border-radius: 12px; width: min(1040px, 100%); max-height: 92vh; overflow: auto; padding: 20px; }
+  .modal-cab { display: flex; justify-content: space-between; align-items: center; }
+  .modal-cab h2 { margin: 0; font-size: 16px; font-weight: 650; }
+  .fechar { background: none; color: var(--suave); font-size: 20px; padding: 0 6px; width: auto; margin: 0; }
+  .fechar:hover { background: none; color: var(--texto); }
+  .importar { margin: 12px 0; }
+  .importar input { padding: 8px; }
+  .ok { color: #15803d; font-weight: 600; }
+  .dif { color: var(--vermelho); font-weight: 600; }
+  .par { display: grid; grid-template-columns: 1fr 1.3fr; gap: 12px; align-items: start; }
+  .par > div { min-width: 0; border: 1px solid var(--linha); border-radius: 10px; padding: 10px 12px; }
+  .par h3 { margin: 0 0 6px; }
+  .op { font-size: 12px; color: var(--texto); margin-top: 2px; }
+  .fund { font-size: 11px; color: var(--suave); }
+  .status { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 14px; }
+  .chip { font-size: 13px; font-weight: 600; padding: 4px 10px; border-radius: 999px; }
+  .chip-ok { background: #dcfce7; color: #166534; }
+  .chip-erro { background: #fee2e2; color: #991b1b; }
+  .chip-aviso { background: #fef3c7; color: #92400e; }
+  @media (max-width: 760px) { .par { grid-template-columns: 1fr; } }
+
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; padding: 16px; }
+    .resumo { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="topo">
+  <div>
+    <h1>Teste de cálculo de tributos</h1>
+    <p>Preencha a nota, clique em Calcular e veja o resultado ao lado.</p>
+  </div>
+</div>
+
+<div class="layout">
+  <form class="cartao" id="form" autocomplete="off">
+    <h2>Nota</h2>
+    <button type="button" class="secundario" id="abrir-xml">Importar XML da NF-e</button>
+
+    <label class="rotulo" for="preset">Tipo de nota (preenche o formulário)</label>
+    <select id="preset">
+      <option value="">Escolher exemplo…</option>
+      <optgroup label="Lucro presumido">
+        <option value="consumidor">Consumidor final · SP → RJ (DIFAL)</option>
+        <option value="interna">Venda interna · SP → SP (contribuinte)</option>
+        <option value="st">Substituição tributária · catalisador · SP → RJ</option>
+        <option value="importado">Importado (origem 1) · SP → RJ</option>
+        <option value="presumido_extras">Item com frete, seguro, outras e desconto</option>
+        <option value="presumido_2itens">Nota com 2 itens</option>
+      </optgroup>
+      <optgroup label="Lucro real">
+        <option value="real_consumidor">Consumidor final · SP → RJ (DIFAL)</option>
+        <option value="real_completo">Nota completa · CNPJ, finalidade e 2 itens</option>
+      </optgroup>
+      <optgroup label="Simples Nacional">
+        <option value="simples_2027">Venda · SP → SP (2027)</option>
+        <option value="simples_crt3">CRT 3 que optou pelo Simples (2027)</option>
+      </optgroup>
+    </select>
+
+    <label class="rotulo" for="data">Data da operação</label>
+    <input type="date" id="data" name="data" value="2026-10-23">
+
+    <label class="rotulo">Emitente (quem vende)</label>
+    <div class="linha">
+      <input name="emit_uf" value="SP" maxlength="2" aria-label="UF do emitente" required>
+      <select name="emit_regime" aria-label="Regime do emitente">
+        <option value="presumido" selected>Lucro presumido</option>
+        <option value="real">Lucro real</option>
+        <option value="simples">Simples Nacional</option>
+      </select>
+    </div>
+    <label class="check"><input type="checkbox" name="emit_industria" checked> Indústria (destaca IPI)</label>
+    <label class="check"><input type="checkbox" name="emit_contribuinte" checked> Contribuinte do ICMS</label>
+
+    <label class="rotulo">Destinatário (quem compra)</label>
+    <div class="linha">
+      <input name="dest_uf" value="RJ" maxlength="2" aria-label="UF do destinatário" required>
+      <select name="dest_regime" aria-label="Regime do destinatário">
+        <option value="real" selected>Lucro real</option>
+        <option value="presumido">Lucro presumido</option>
+        <option value="simples">Simples Nacional</option>
+      </select>
+    </div>
+    <label class="check"><input type="checkbox" name="dest_contribuinte" checked> Contribuinte do ICMS</label>
+    <p class="dica">Desmarcado = não contribuinte, gera DIFAL.</p>
+
+    <details class="mais">
+      <summary>Mais campos da nota</summary>
+      <div class="campos">
+        <div class="largo">
+          <label>Consumidor final
+            <select name="consumidor_final">
+              <option value="">Automático (pelo destinatário)</option>
+              <option value="sim">Sim</option>
+              <option value="nao">Não</option>
+            </select>
+          </label>
+        </div>
+        <div class="largo">
+          <label>Método do DIFAL
+            <select name="metodo_difal">
+              <option value="">Padrão da UF</option>
+              <option value="unica">unica</option>
+              <option value="dupla">dupla</option>
+              <option value="por_dentro">por_dentro</option>
+            </select>
+          </label>
+        </div>
+        <div class="largo">
+          <label>Finalidade da nota
+            <select name="finalidade">
+              <option value="">Normal (padrão)</option>
+              <option value="normal" selected>normal</option>
+              <option value="complementar">complementar</option>
+              <option value="ajuste">ajuste</option>
+              <option value="devolucao">devolucao</option>
+              <option value="credito">credito</option>
+              <option value="debito">debito</option>
+            </select>
+          </label>
+        </div>
+        <div class="largo">
+          <label>Município (código IBGE)<input name="municipio" value="3304557"></label>
+        </div>
+        <div>
+          <label>CNPJ do emitente<input name="cnpj" placeholder="opcional"></label>
+        </div>
+        <div>
+          <label>Alíq. crédito Simples (%)<input name="aliquota_credito_sn" placeholder="opcional"></label>
+        </div>
+        <div>
+          <label>CRT<input name="crt" placeholder="ex.: 3"></label>
+        </div>
+        <div>
+          <label>Regime IBS/CBS (tp_regime_ibs_cbs)<input name="tp_regime_ibs_cbs" placeholder="ex.: 2"></label>
+        </div>
+      </div>
+    </details>
+
+    <hr>
+
+    <h2>Itens</h2>
+    <div id="itens"></div>
+    <div class="acoes-itens">
+      <button type="button" class="secundario" id="adicionar">+ Adicionar item</button>
+      <button type="button" class="secundario" id="limpar">Limpar itens</button>
+    </div>
+
+    <button type="submit" id="botao" class="botao-principal">Calcular</button>
+    <div class="aviso" id="aviso"></div>
+  </form>
+
+  <section class="cartao">
+    <h2>Resultado</h2>
+    <div class="vazio" id="vazio">Nenhum cálculo ainda. Clique em <b>Calcular</b>.</div>
+    <div id="conteudo" hidden>
+      <div class="resumo">
+        <div class="numero"><span>Valor da nota</span><strong id="r-nota"></strong></div>
+        <div class="numero"><span>Total de tributos</span><strong id="r-tributos"></strong></div>
+        <div class="numero"><span>Itens</span><strong id="r-itens"></strong></div>
+      </div>
+      <h3>Totais por tributo</h3>
+      <div class="scroll"><table>
+        <thead><tr><th class="esq">Tributo</th><th>Valor</th></tr></thead>
+        <tbody id="totais"></tbody>
+      </table></div>
+      <h3>Detalhe por item</h3>
+      <div id="detalhe"></div>
+    </div>
+    <details class="json">
+      <summary>JSON enviado e recebido</summary>
+      <pre id="json-env"></pre>
+      <pre id="json-rec"></pre>
+    </details>
+  </section>
+</div>
+
+<div class="modal" id="modal-xml" hidden>
+  <div class="modal-caixa" role="dialog" aria-modal="true" aria-labelledby="titulo-xml">
+    <div class="modal-cab">
+      <h2 id="titulo-xml">Importar NF-e (XML)</h2>
+      <button type="button" class="fechar" id="fechar-xml" aria-label="Fechar">✕</button>
+    </div>
+    <p class="dica">Escolha o XML emitido. Os campos da nota e dos itens são preenchidos, e a comparação entre o XML e o cálculo da API aparece abaixo.</p>
+    <div class="importar"><input type="file" id="arquivo-xml" accept=".xml,text/xml"></div>
+    <div class="aviso" id="aviso-xml"></div>
+    <div class="importar"><button type="button" class="secundario" id="baixar-md" disabled>Baixar comparação (.md)</button></div>
+    <div id="comparacao"></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const form = document.getElementById("form");
+  const aviso = document.getElementById("aviso");
+  const botao = document.getElementById("botao");
+  const vazio = document.getElementById("vazio");
+  const conteudo = document.getElementById("conteudo");
+  const listaItens = document.getElementById("itens");
+  const jsonEnv = document.getElementById("json-env");
+  const jsonRec = document.getElementById("json-rec");
+
+  const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => (
+    { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const reais = (v) => "R$ " + Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const limpo = (v) => (v === undefined || v === null ? "" : String(v).trim());
+
+  const ITEM_EXEMPLO = {
+    descricao: "Catalisador automotivo", ncm: "38151210", quantidade: "2", valor: "1000",
+    frete: "50", seguro: "10", outras: "5", desconto: "20", origem: "0", cclass_trib: "000001",
+    aliquota_ipi: "6.5", aliquota_icms: "12", cest: "0100100", ex_tipi: "TESTE", mva: "49", beneficio: "", pis_cofins: "",
+    ibs_cst: "000",
+  };
+
+  // Campos opcionais do item: [nome, rótulo, tipo, valor padrão, opções]
+  const CAMPOS_ITEM = [
+    ["frete", "Frete (R$)", "text", ""],
+    ["seguro", "Seguro (R$)", "text", ""],
+    ["outras", "Outras despesas (R$)", "text", ""],
+    ["desconto", "Desconto (R$)", "text", ""],
+    ["origem", "Origem (0 a 8)", "number", "0"],
+    ["cest", "CEST (7 dígitos)", "text", ""],
+    ["ex_tipi", "EX da TIPI", "text", ""],
+    ["aliquota_ipi", "Alíquota IPI (%)", "text", ""],
+    ["aliquota_icms", "Alíquota ICMS (%)", "text", ""],
+    ["mva", "MVA (%) — liga a ST", "text", ""],
+    ["beneficio", "Benefício (código)", "text", ""],
+    ["pis_cofins", "PIS/COFINS", "select", "", ["", "monofasico", "aliquota_zero", "isenta", "suspensao"]],
+    ["cclass_trib", "cClassTrib (IBS/CBS)", "text", "000001"],
+    ["ibs_cst", "CST IBS/CBS (envia ibs_cbs)", "text", ""],
+    ["c_ativ_sn", "Atividade Simples (c_ativ_sn)", "text", ""],
+    ["p_ibs_sn", "Alíq. IBS Simples (%)", "text", ""],
+    ["p_cbs_sn", "Alíq. CBS Simples (%)", "text", ""],
+  ];
+
+  function campoHtml([nome, rotulo, tipo, padrao, opcoes], valor) {
+    const v = valor ?? padrao;
+    const largo = ["beneficio", "pis_cofins", "cclass_trib", "cest", "ex_tipi"].includes(nome) ? " largo" : "";
+    if (tipo === "select") {
+      const ops = opcoes.map((o) => `<option value="${esc(o)}"${o === v ? " selected" : ""}>${o || "Normal"}</option>`).join("");
+      return `<div class="${largo.trim()}"><label>${rotulo}<select name="${nome}">${ops}</select></label></div>`;
+    }
+    if (tipo === "number") {
+      return `<div><label>${rotulo}<input type="number" min="0" max="8" name="${nome}" value="${esc(v)}"></label></div>`;
+    }
+    return `<div class="${largo.trim()}"><label>${rotulo}<input name="${nome}" value="${esc(v)}"></label></div>`;
+  }
+
+  function novoItem(dados = {}) {
+    const div = document.createElement("div");
+    div.className = "item";
+    div.innerHTML = `
+      <div class="item-cab">
+        <span class="titulo"></span>
+        <button type="button" class="remover">Remover</button>
+      </div>
+      <label class="rotulo">Descrição</label>
+      <input name="descricao" value="${esc(dados.descricao ?? "")}">
+      <div class="linha3">
+        <div>
+          <label class="rotulo">NCM</label>
+          <input name="ncm" value="${esc(dados.ncm ?? "")}" required>
+        </div>
+        <div>
+          <label class="rotulo">Quantidade</label>
+          <input name="quantidade" value="${esc(dados.quantidade ?? "1")}" required>
+        </div>
+        <div>
+          <label class="rotulo">Valor unit. (R$)</label>
+          <input name="valor" value="${esc(dados.valor ?? "")}" required>
+        </div>
+      </div>
+      <details class="mais">
+        <summary>Mais campos do item</summary>
+        <div class="campos">${CAMPOS_ITEM.map((c) => campoHtml(c, dados[c[0]])).join("")}</div>
+      </details>`;
+    div.querySelector(".remover").addEventListener("click", () => {
+      if (listaItens.children.length > 1) { div.remove(); renumerar(); }
+    });
+    return div;
+  }
+
+  function renumerar() {
+    [...listaItens.children].forEach((el, i) => {
+      el.querySelector(".titulo").textContent = `Item ${i + 1}`;
+    });
+  }
+
+  function adicionarItem(dados) {
+    listaItens.appendChild(novoItem(dados));
+    renumerar();
+  }
+
+  document.getElementById("adicionar").addEventListener("click", () => {
+    adicionarItem({ descricao: "", ncm: "", valor: "" });
+    listaItens.lastElementChild.querySelector("input[name=ncm]").focus();
+  });
+
+  document.getElementById("limpar").addEventListener("click", () => {
+    listaItens.innerHTML = "";
+    adicionarItem({});
+    aviso.textContent = "";
+  });
+
+  // Exemplos de nota. Cada um preenche a nota e os itens; os valores foram testados na API.
+  const PRESETS = {
+    simples_2027: {
+      nota: { data: "2027-03-15", emit_uf: "SP", emit_regime: "simples", emit_industria: false, emit_contribuinte: true,
+        dest_uf: "SP", dest_regime: "real", dest_contribuinte: false, consumidor_final: "sim", municipio: "", finalidade: "normal", crt: "", tp_regime_ibs_cbs: "" },
+      itens: [{ descricao: "Notebook 14 pol", ncm: "84713012", quantidade: "1", valor: "1000", cclass_trib: "000001",
+        c_ativ_sn: "01", p_ibs_sn: "0.10", p_cbs_sn: "0.90" }],
+    },
+    simples_crt3: {
+      nota: { data: "2027-03-15", emit_uf: "SP", emit_regime: "simples", emit_industria: false, emit_contribuinte: true,
+        dest_uf: "SP", dest_regime: "real", dest_contribuinte: false, consumidor_final: "sim", municipio: "", finalidade: "normal", crt: "3", tp_regime_ibs_cbs: "2" },
+      itens: [{ descricao: "Notebook 14 pol", ncm: "84713012", quantidade: "1", valor: "1000", cclass_trib: "000001",
+        c_ativ_sn: "01", p_ibs_sn: "1.25", p_cbs_sn: "2.75" }],
+    },
+    real_consumidor: {
+      nota: { data: "2026-10-23", emit_uf: "SP", emit_regime: "real", emit_industria: true, emit_contribuinte: true,
+        dest_uf: "RJ", dest_regime: "real", dest_contribuinte: false, consumidor_final: "sim", municipio: "3304557", finalidade: "normal" },
+      itens: [{ descricao: "Notebook 14 pol", ncm: "84713012", quantidade: "1", valor: "1000.00", ibs_cst: "000" }],
+    },
+    presumido_extras: {
+      nota: { data: "2026-10-23", emit_uf: "SP", emit_regime: "presumido", emit_industria: true, emit_contribuinte: true,
+        dest_uf: "RJ", dest_regime: "real", dest_contribuinte: false, consumidor_final: "sim", municipio: "3304557", finalidade: "normal" },
+      itens: [{ descricao: "Notebook 14 pol", ncm: "84713012", quantidade: "2", valor: "1000", frete: "50", seguro: "10",
+        outras: "5", desconto: "20", origem: "0", ibs_cst: "000" }],
+    },
+    presumido_2itens: {
+      nota: { data: "2026-10-23", emit_uf: "SP", emit_regime: "presumido", emit_industria: true, emit_contribuinte: true,
+        dest_uf: "RJ", dest_regime: "real", dest_contribuinte: false, consumidor_final: "sim", municipio: "3304557", finalidade: "normal" },
+      itens: [
+        { descricao: "Notebook 14 pol", ncm: "84713012", quantidade: "2", valor: "1000", ibs_cst: "000" },
+        { descricao: "Catalisador automotivo", ncm: "38151210", quantidade: "1", valor: "300", cest: "0100100", origem: "1", ibs_cst: "000", cclass_trib: "000001" },
+      ],
+    },
+    real_completo: {
+      nota: { data: "2026-10-23", emit_uf: "SP", emit_regime: "real", emit_industria: true, emit_contribuinte: true, cnpj: "12345678000195",
+        dest_uf: "RJ", dest_regime: "real", dest_contribuinte: false, consumidor_final: "sim", municipio: "3304557", finalidade: "normal" },
+      itens: [
+        { descricao: "Notebook 14 pol", ncm: "84713012", quantidade: "2", valor: "1000", frete: "50", seguro: "10", outras: "5", desconto: "20", origem: "0", ibs_cst: "000", cclass_trib: "000001" },
+        { descricao: "Catalisador automotivo", ncm: "38151210", quantidade: "1", valor: "300", frete: "15", cest: "0100100", origem: "1", ibs_cst: "000", cclass_trib: "000001" },
+      ],
+    },
+    interna: {
+      nota: { data: "2026-10-23", emit_uf: "SP", emit_regime: "presumido", emit_industria: false, emit_contribuinte: true,
+        dest_uf: "SP", dest_regime: "real", dest_contribuinte: true, consumidor_final: "nao", municipio: "3550308", finalidade: "normal" },
+      itens: [{ descricao: "Notebook 14 pol", ncm: "84713012", quantidade: "1", valor: "1000.00", ibs_cst: "000" }],
+    },
+    consumidor: {
+      nota: { data: "2026-10-23", emit_uf: "SP", emit_regime: "presumido", emit_industria: true, emit_contribuinte: true,
+        dest_uf: "RJ", dest_regime: "real", dest_contribuinte: false, consumidor_final: "sim", municipio: "3304557", finalidade: "normal" },
+      itens: [{ descricao: "Notebook 14 pol", ncm: "84713012", quantidade: "1", valor: "1000.00", ibs_cst: "000" }],
+    },
+    st: {
+      nota: { data: "2026-10-23", emit_uf: "SP", emit_regime: "presumido", emit_industria: true, emit_contribuinte: true,
+        dest_uf: "RJ", dest_regime: "real", dest_contribuinte: true, consumidor_final: "nao", municipio: "3304557", finalidade: "normal" },
+      itens: [{ descricao: "Catalisador automotivo", ncm: "38151210", quantidade: "2", valor: "1000.00", cest: "0100100",
+        ex_tipi: "TESTE", aliquota_ipi: "6.5", aliquota_icms: "12", mva: "49", ibs_cst: "000", cclass_trib: "000001" }],
+    },
+    importado: {
+      nota: { data: "2026-10-23", emit_uf: "SP", emit_regime: "presumido", emit_industria: false, emit_contribuinte: true,
+        dest_uf: "RJ", dest_regime: "real", dest_contribuinte: true, consumidor_final: "nao", municipio: "3304557", finalidade: "normal" },
+      itens: [{ descricao: "Notebook importado", ncm: "84713012", quantidade: "1", valor: "1000.00", origem: "1", ibs_cst: "000" }],
+    },
+  };
+
+  function aplicarPreset(chave) {
+    const p = PRESETS[chave];
+    if (!p) return;
+    for (const [nome, valor] of Object.entries(p.nota)) {
+      const el = form.elements[nome];
+      if (!el) continue;
+      if (el.type === "checkbox") el.checked = Boolean(valor);
+      else el.value = valor;
+    }
+    listaItens.innerHTML = "";
+    p.itens.forEach((dados) => adicionarItem(dados));
+    aviso.textContent = "";
+  }
+
+  document.getElementById("preset").addEventListener("change", (ev) => {
+    aplicarPreset(ev.target.value);
+  });
+
+  adicionarItem(ITEM_EXEMPLO);
+
+  // Só manda o que foi preenchido: vazio cai no default da biblioteca.
+  function montarItem(el) {
+    const pega = (nome) => limpo(el.querySelector(`[name=${nome}]`)?.value);
+    // A biblioteca recebe vProd (total): quantidade × valor unitário.
+    const qtd = Number(pega("quantidade").replace(",", ".")) || 1;
+    const unit = pega("valor").replace(",", ".");
+    const item = { ncm: pega("ncm"), valor: unit === "" ? "" : (Number(unit) * qtd).toFixed(2) };
+    const descricao = pega("descricao");
+    if (descricao) item.descricao = descricao;
+    for (const [nome, , tipo, padrao] of CAMPOS_ITEM) {
+      const v = pega(nome);
+      if (v === "" || v === padrao && nome !== "origem") continue;
+      item[nome] = nome === "origem" ? Number(v) : v;
+    }
+    if (pega("origem") !== "") item.origem = Number(pega("origem"));
+    // IBS/CBS: CST (regime regular) ou atividade e alíquotas (Simples) vão dentro de ibs_cbs.
+    const ibs = {};
+    if (item.ibs_cst) ibs.cst = item.ibs_cst;
+    if (item.c_ativ_sn) ibs.c_ativ_sn = item.c_ativ_sn;
+    if (item.p_ibs_sn) ibs.p_ibs_sn = item.p_ibs_sn;
+    if (item.p_cbs_sn) ibs.p_cbs_sn = item.p_cbs_sn;
+    if (Object.keys(ibs).length) {
+      ibs.cclass_trib = item.cclass_trib || "000001";
+      item.ibs_cbs = ibs;
+      delete item.cclass_trib;
+    }
+    delete item.ibs_cst;
+    delete item.c_ativ_sn;
+    delete item.p_ibs_sn;
+    delete item.p_cbs_sn;
+    return item;
+  }
+
+  function montarPayload() {
+    const f = new FormData(form);
+    const g = (k) => limpo(f.get(k));
+    const payload = {
+      data: g("data"),
+      emitente: {
+        uf: g("emit_uf").toUpperCase(),
+        regime: g("emit_regime"),
+        industria: f.get("emit_industria") === "on",
+        contribuinte_icms: f.get("emit_contribuinte") === "on",
+      },
+      destinatario: {
+        uf: g("dest_uf").toUpperCase(),
+        regime: g("dest_regime"),
+        contribuinte_icms: f.get("dest_contribuinte") === "on",
+      },
+      itens: [...listaItens.querySelectorAll(".item")].map(montarItem),
+    };
+    if (g("cnpj")) payload.emitente.cnpj = g("cnpj");
+    if (g("aliquota_credito_sn")) payload.emitente.aliquota_credito_sn = g("aliquota_credito_sn");
+    if (g("consumidor_final") === "sim") payload.consumidor_final = true;
+    if (g("consumidor_final") === "nao") payload.consumidor_final = false;
+    if (g("metodo_difal")) payload.metodo_difal = g("metodo_difal");
+    if (g("crt")) payload.emitente.crt = g("crt");
+    if (g("tp_regime_ibs_cbs")) payload.emitente.tp_regime_ibs_cbs = Number(g("tp_regime_ibs_cbs"));
+    if (g("finalidade")) payload.finalidade = g("finalidade");
+    if (g("municipio")) payload.municipio = Number(g("municipio"));
+    return payload;
+  }
+
+  function mostrar(res) {
+    vazio.hidden = true;
+    conteudo.hidden = false;
+    const totalTributos = Object.values(res.totais || {}).reduce((s, v) => s + Number(v), 0);
+    document.getElementById("r-nota").textContent = reais(res.valor_nota);
+    document.getElementById("r-tributos").textContent = reais(totalTributos);
+    document.getElementById("r-itens").textContent = res.itens.length;
+
+    document.getElementById("totais").innerHTML = Object.entries(res.totais || {}).map(([nome, v]) => `
+      <tr><td class="esq">${esc(nome)}</td><td>${reais(v)}</td></tr>`).join("");
+
+    document.getElementById("detalhe").innerHTML = res.itens.map((it, i) => {
+      const linhas = Object.entries(it.tributos).map(([nome, t]) => `
+        <tr>
+          <td class="esq">${esc(nome)}</td>
+          <td>${reais(t.base)}</td>
+          <td>${esc(t.aliquota)}%</td>
+          <td><b>${reais(t.valor)}</b></td>
+          <td>${esc(t.cst ?? "-")}</td>
+        </tr>`).join("");
+      const fundamentos = Object.entries(it.tributos).map(([nome, t]) =>
+        `<li><b>${esc(nome)}:</b> ${esc(t.fundamento || "-")}</li>`).join("");
+      // IBS/CBS vem em ibs_cbs (não em tributos): mostra as linhas que a API devolveu.
+      const ib = it.ibs_cbs || {};
+      const sem = (v) => (v === undefined || v === null || v === "" ? "-" : reais(v));
+      const pct = (v) => (v === undefined || v === null || v === "" ? "-" : `${v}%`);
+      const linhasIbs = [
+        ["CBS", ib.cbs],
+        ["IBS UF", ib.ibs_uf ?? (ib.ibs ? { valor: ib.ibs.valor, aliquota: ib.ibs.aliquota } : undefined)],
+        ["IBS Município", ib.ibs_mun],
+      ].filter(([, d]) => d && d.valor !== undefined).map(([nome, d]) => `
+        <tr>
+          <td class="esq">${esc(nome)}</td>
+          <td>${sem(ib.base_calculo)}</td>
+          <td>${pct(d.aliquota)}</td>
+          <td><b>${sem(d.valor)}</b></td>
+          <td>${esc(ib.oficial?.IBSCBS?.CST ?? "-")}</td>
+        </tr>`).join("");
+      const erros = (ib.erros || []).map((e) => `${e.code}: ${e.detail}`).join(" · ");
+      const estadoIbs = ib.estado
+        ? `<p class="dica">IBS/CBS: <b>${esc(ib.estado)}</b>${erros ? " — " + esc(erros) : ""}</p>` : "";
+      return `
+        <div class="item">
+          <div class="item-cab"><b>Item ${i + 1} · NCM ${esc(it.ncm)}</b><span>Total: <b>${reais(it.valor_total)}</b></span></div>
+          <div class="scroll"><table>
+            <thead><tr><th class="esq">Tributo</th><th>Base</th><th>Alíq.</th><th>Valor</th><th>CST</th></tr></thead>
+            <tbody>${linhas}${linhasIbs}</tbody>
+          </table></div>
+          ${estadoIbs}
+          <details class="fund-box"><summary>Fundamento legal</summary><ul>${fundamentos}</ul></details>
+        </div>`;
+    }).join("");
+  }
+
+  // ---------- Importar NF-e (XML) ----------
+  const modalXml = document.getElementById("modal-xml");
+  const arquivoXml = document.getElementById("arquivo-xml");
+  const avisoXml = document.getElementById("aviso-xml");
+  const comparacao = document.getElementById("comparacao");
+  const USADOS = ["ICMS", "ICMSST", "ST", "IPI", "PIS", "COFINS"];
+
+  // Acha o primeiro elemento com esse nome local (ignora o namespace da NF-e).
+  const acha = (el, nome) => (el ? [...el.getElementsByTagName("*")].find((n) => n.localName === nome) : undefined);
+  const txt = (el, nome) => (acha(el, nome)?.textContent ?? "").trim();
+  const naoZero = (v) => (v && Number(v) !== 0 ? v : "");
+  const norm = (s) => String(s).toUpperCase().replace(/[^A-Z]/g, "");
+
+  // Mapeia um <det> da NF-e para os campos do item do formulário (+ _xml com os valores emitidos).
+  function itemDoXml(det, simples, mesmaUf) {
+    const prod = acha(det, "prod");
+    const imp = acha(det, "imposto");
+    const icms = acha(imp, "ICMS");
+    const ipi = acha(imp, "IPI");
+    const ibs = acha(imp, "IBSCBS");
+    const gIbs = acha(ibs, "gIBSCBS");
+    const gCbs = acha(gIbs, "gCBS");
+    const item = {
+      descricao: txt(prod, "xProd"),
+      ncm: txt(prod, "NCM"),
+      quantidade: txt(prod, "qCom"),
+      valor: txt(prod, "vUnCom"),
+      frete: naoZero(txt(prod, "vFrete")),
+      seguro: naoZero(txt(prod, "vSeg")),
+      desconto: naoZero(txt(prod, "vDesc")),
+      outras: naoZero(txt(prod, "vOutro")),
+      origem: txt(icms, "orig"),
+      cest: txt(prod, "CEST"),
+      ex_tipi: txt(prod, "EXTIPI"),
+      // Operação interna: o pICMS do XML é a alíquota da operação e vai para a API.
+      // Interestadual: não vai. Ali a alíquota do item viraria a interna do destino (DIFAL/ST).
+      aliquota_icms: mesmaUf ? txt(icms, "pICMS") : "",
+      aliquota_ipi: txt(ipi, "pIPI"),
+      mva: txt(icms, "pMVAST"),
+      cclass_trib: txt(ibs, "cClassTrib"),
+      ibs_cst: txt(ibs, "CST"),
+    };
+    // Simples: o XML não traz c_ativ_sn; usa 01 (igual ao preset) e as alíquotas IBS/CBS do XML.
+    if (simples) {
+      item.c_ativ_sn = "01";
+      item.p_ibs_sn = txt(gIbs, "pIBSUF");
+      item.p_cbs_sn = txt(gCbs, "pCBS");
+    }
+    item._xml = {
+      pICMS: txt(icms, "pICMS"), icms: txt(icms, "vICMS"), st: txt(icms, "vICMSST"), ipi: txt(ipi, "vIPI"),
+      pis: txt(det, "vPIS"), cofins: txt(det, "vCOFINS"),
+      ibs: txt(gIbs, "vIBS"), cbs: txt(gCbs, "vCBS"),
+    };
+    return item;
+  }
+
+  // Mapeia a NF-e inteira para os campos da nota.
+  function extraiNota(inf) {
+    const ide = acha(inf, "ide");
+    const emit = acha(inf, "emit");
+    const dest = acha(inf, "dest");
+    const enderEmit = acha(emit, "enderEmit");
+    const enderDest = acha(dest, "enderDest");
+    const crt = txt(emit, "CRT");
+    const simples = crt === "1";
+    const pPis = Number(txt(acha(inf, "det"), "pPIS"));
+    const mesmaUf = txt(enderEmit, "UF") === txt(enderDest, "UF");
+    const indFinal = txt(ide, "indFinal");
+    const finalidade = { 1: "normal", 2: "complementar", 3: "ajuste", 4: "devolucao" }[txt(ide, "finNFe")] || "normal";
+    return {
+      data: txt(ide, "dhEmi").slice(0, 10),
+      emitUf: txt(enderEmit, "UF"),
+      // O XML não declara lucro real ou presumido. A alíquota de PIS da nota indica: 1,65% = não cumulativo (real), 0,65% = cumulativo (presumido).
+      emitRegime: simples ? "simples" : pPis === 1.65 ? "real" : pPis === 0.65 ? "presumido" : undefined,
+      emitContribuinte: txt(emit, "IE") !== "",
+      cnpj: txt(emit, "CNPJ"),
+      crt,
+      destUf: txt(enderDest, "UF"),
+      destContribuinte: txt(dest, "indIEDest") === "1",
+      municipio: txt(enderDest, "cMun"),
+      consumidorFinal: indFinal === "1" ? "sim" : indFinal === "0" ? "nao" : "",
+      finalidade,
+      vNF: txt(acha(inf, "ICMSTot"), "vNF"),
+      itens: [...inf.getElementsByTagName("*")].filter((n) => n.localName === "det").map((d) => itemDoXml(d, simples, mesmaUf)),
+    };
+  }
+
+  // Preenche o formulário com os dados da NF-e.
+  function preencheNota(n) {
+    // Zera o que pode ter sobrado de outro exemplo (regime, tp_regime_ibs_cbs, crédito SN) antes de preencher.
+    form.elements["emit_regime"].value = n.emitRegime ?? "presumido";
+    form.elements["tp_regime_ibs_cbs"].value = "";
+    form.elements["aliquota_credito_sn"].value = "";
+    const campos = {
+      data: n.data, emit_uf: n.emitUf, cnpj: n.cnpj, crt: n.crt,
+      dest_uf: n.destUf, municipio: n.municipio, consumidor_final: n.consumidorFinal, finalidade: n.finalidade,
+    };
+    for (const [nome, valor] of Object.entries(campos)) {
+      const el = form.elements[nome];
+      if (el && valor !== undefined) el.value = valor;
+    }
+    form.elements["emit_contribuinte"].checked = n.emitContribuinte;
+    form.elements["dest_contribuinte"].checked = n.destContribuinte;
+    document.getElementById("preset").value = "";
+    listaItens.innerHTML = "";
+    n.itens.forEach((it) => adicionarItem(it));
+    aviso.textContent = "";
+  }
+
+  // Primeiro tributo da API cujo nome normalizado está na lista.
+  const achaTrib = (it, nomes) => {
+    const chave = Object.keys(it.tributos || {}).find((k) => nomes.includes(norm(k)));
+    return chave ? it.tributos[chave] : undefined;
+  };
+
+  // IBS total do item na API: UF + município (ou ibs quando não há ibs_uf).
+  const ibsApi = (it) => {
+    const ib = it.ibs_cbs || {};
+    const uf = ib.ibs_uf ?? ib.ibs;
+    if (!uf && !ib.ibs_mun) return undefined;
+    return Number(uf?.valor ?? 0) + Number(ib.ibs_mun?.valor ?? 0);
+  };
+
+  // Cada linha: [nome, valor XML, valor API]. Linha sem valor nos dois lados some.
+  // Os dois painéis usam a mesma lista, então as linhas ficam na mesma ordem.
+  // Alíquota e base informadas, mas valor 0: a API não destacou o tributo. A conta não fecha.
+  const inconsistente = (det) => Boolean(det) && Number(det.valor) === 0 && Number(det.aliquota) > 0 && Number(det.base) > 0;
+
+  // Cada linha pode ter um 4º campo: o tributo da API (base, alíquota, valor, fundamento) para mostrar a conta.
+  function par(cmp) {
+    const linhas = cmp
+      .map(([nome, xml, api, det]) => ({
+        nome,
+        x: xml === undefined || xml === "" ? null : Number(xml),
+        a: api === undefined || api === null ? null : Number(api),
+        det,
+      }))
+      .filter((l) => l.x !== null || l.a !== null);
+    const esquerda = linhas.map((l) => `<tr>
+          <td class="esq">${esc(l.nome)}</td>
+          <td>${l.x === null ? "—" : reais(l.x)}</td>
+        </tr>`).join("");
+    const direita = linhas.map((l) => {
+      const d = (l.a ?? 0) - (l.x ?? 0);
+      const igual = Math.abs(d) < 0.005;
+      const tem = (v) => v !== undefined && v !== null && v !== "";
+      const base = l.det && tem(l.det.base) ? reais(l.det.base) : "—";
+      const aliq = l.det && tem(l.det.aliquota) ? `${esc(l.det.aliquota)}%` : "—";
+      const fund = l.det?.fundamento ? esc(l.det.fundamento) : "";
+      return `<tr>
+          <td class="esq" title="${fund}">${esc(l.nome)}${inconsistente(l.det) ? ' <span class="chip chip-aviso">alíq. sem valor</span>' : ""}</td>
+          <td>${base}</td>
+          <td>${aliq}</td>
+          <td>${l.a === null ? "—" : reais(l.a)}</td>
+          <td class="${igual ? "ok" : "dif"}">${igual ? "✔" : reais(d)}</td>
+        </tr>`;
+    }).join("");
+    return `<div class="par">
+        <div>
+          <h3>XML emitido</h3>
+          <table><thead><tr><th class="esq">Tributo</th><th>Valor</th></tr></thead><tbody>${esquerda}</tbody></table>
+        </div>
+        <div>
+          <h3>Cálculo API</h3>
+          <table><thead><tr><th class="esq">Tributo</th><th>Base</th><th>Alíq.</th><th>Valor</th><th>Dif.</th></tr></thead><tbody>${direita}</tbody></table>
+        </div>
+      </div>`;
+  }
+
+  // Base, alíquota e valor do IBS/CBS vindos de ibs_cbs da API (para a conta aparecer também).
+  const detIbs = (it) => {
+    const ib = it.ibs_cbs || {};
+    const uf = ib.ibs_uf ?? ib.ibs;
+    const v = ibsApi(it);
+    if (v === undefined) return null;
+    const aliquota = Number(uf?.aliquota ?? 0) + Number(ib.ibs_mun?.aliquota ?? 0);
+    return { base: ib.base_calculo, aliquota, valor: v, fundamento: uf?.fundamento ?? "" };
+  };
+  const detCbs = (it) => {
+    const ib = it.ibs_cbs || {};
+    const cb = ib.cbs;
+    if (!cb) return null;
+    return { base: ib.base_calculo, aliquota: cb.aliquota, valor: cb.valor, fundamento: cb.fundamento ?? "" };
+  };
+
+  // Regime: do XML (CRT) x regime que foi mandado para a API e a calculadora que respondeu.
+  const CRT_NOME = { "1": "Simples Nacional", "2": "Simples Nacional (excesso)", "3": "Regime normal" };
+  function blocoRegime(nota, res, payload) {
+    const doXml = nota.crt ? `CRT ${nota.crt} · ${CRT_NOME[nota.crt] ?? "desconhecido"}` : "—";
+    const crtApi = payload.emitente.crt ? ` · CRT ${payload.emitente.crt}` : "";
+    const daApi = `${payload.emitente.regime}${crtApi} · calculadora: ${res.calculadora_ibs_cbs ?? "—"}`;
+    return `<div class="par">
+        <div><h3>XML emitido</h3><p>Regime: ${esc(doXml)}</p></div>
+        <div><h3>Cálculo API</h3><p>Regime enviado: ${esc(daApi)}</p></div>
+      </div>`;
+  }
+
+  // Lista de comparação de um item: [nome, valor XML, valor API, conta da API].
+  function cmpItem(it, x) {
+    return [
+      ["ICMS", x.icms, achaTrib(it, ["ICMS"])?.valor, achaTrib(it, ["ICMS"])],
+      ["ICMS-ST", x.st, achaTrib(it, ["ICMSST", "ST"])?.valor, achaTrib(it, ["ICMSST", "ST"])],
+      ["IPI", x.ipi, achaTrib(it, ["IPI"])?.valor, achaTrib(it, ["IPI"])],
+      ["PIS", x.pis, achaTrib(it, ["PIS"])?.valor, achaTrib(it, ["PIS"])],
+      ["COFINS", x.cofins, achaTrib(it, ["COFINS"])?.valor, achaTrib(it, ["COFINS"])],
+      ["IBS", x.ibs, ibsApi(it), detIbs(it)],
+      ["CBS", x.cbs, it.ibs_cbs?.cbs?.valor, detCbs(it)],
+      ...Object.keys(it.tributos || {}).filter((k) => !USADOS.includes(norm(k)))
+        .map((k) => [`${k} (só na API)`, undefined, it.tributos[k].valor, it.tributos[k]]),
+    ];
+  }
+
+  function tabelaComparacao(nota, res, payload) {
+    const blocos = res.itens.map((it, i) => {
+      const cmp = cmpItem(it, nota.itens[i]?._xml || {});
+      const operacao = `<p class="dica">Operação: valor da operação ${reais(it.valor_operacao)} → total do item ${reais(it.valor_total)}</p>`;
+      return `<h3>Item ${i + 1} · NCM ${esc(it.ncm)}</h3>${operacao}${par(cmp)}`;
+    }).join("");
+    return `<h3>Regime</h3>${blocoRegime(nota, res, payload)}<h3>Nota</h3>${par([["Valor da nota", nota.vNF, res.valor_nota]])}${blocos}`;
+  }
+
+  // Última comparação feita, para baixar em .md.
+  let ultima = null;
+  const baixarMd = document.getElementById("baixar-md");
+
+  // Pergunta para uma IA decidir qual lado está certo, com pesquisa em fontes oficiais.
+  function mdPergunta() {
+    return `
+## Pergunta para IA
+
+Pesquise na web antes de responder, em fontes oficiais: legislação (LC 123/2006, LC 214/2025), convênios e protocolos do CONFAZ, NTs e Portal Nacional da NF-e, Receita Federal e Planalto. Não chute.
+
+Responda SOMENTE com a tabela abaixo, sem texto antes nem depois:
+
+| Campo | XML | API | Quem está certo | Regra (artigo/NT) | Fonte oficial (URL) |
+|---|---|---|---|---|---|
+
+Em "Quem está certo" use só: XML, API, DEPENDE ou SEM FONTE.
+- DEPENDE: na mesma célula, a condição em até 10 palavras.
+- SEM FONTE: quando não achar fonte oficial.
+- Cada célula com no máximo uma linha.
+
+Depois da tabela, uma linha só:
+**Veredito geral:** XML | API | DEPENDE | SEM FONTE
+`;
+  }
+
+  // Seção de auditoria do .md (achados da rota /v1/auditar).
+  function mdAuditoria(aud) {
+    if (!aud) return "";
+    const achados = aud.achados.length
+      ? aud.achados.map((a) => `| ${a.tipo} | ${a.item ?? "—"} | ${a.campo} | ${a.nota ?? "—"} | ${a.esperado ?? "—"} | ${String(a.detalhe || "").replace(/\|/g, "/")} |`).join("\n")
+      : "Sem achados: as contas do XML fecham e as regras batem.";
+    return `
+## Auditoria do XML
+
+| Tipo | Item | Campo | XML | Esperado | Detalhe |
+|---|---|---|---|---|---|
+${achados}
+`;
+  }
+
+  // Gera o .md com a mesma comparação da tela, com a conta (base × alíquota = valor) de cada tributo.
+  function gerarMd(nota, res, payload, aud, modal) {
+    const num = (v) => (v === undefined || v === null || v === "" ? "—" : Number(v).toFixed(2));
+    const linhaMd = ([nome, xml, api, det]) => {
+      const x = xml === undefined || xml === "" ? null : Number(xml);
+      const a = api === undefined || api === null ? null : Number(api);
+      if (x === null && a === null) return null;
+      const conta = det && det.base !== undefined && det.aliquota !== undefined
+        ? (inconsistente(det)
+          ? `${num(det.base)} × ${Number(det.aliquota)}% = 0.00 ⚠ API não destacou`
+          : `${num(det.base)} × ${Number(det.aliquota)}% = ${num(det.valor)}`)
+        : "—";
+      const dif = (a ?? 0) - (x ?? 0);
+      const fund = String(det?.fundamento || "—").replace(/\|/g, "/");
+      return `| ${nome} | ${conta} | ${num(x)} | ${num(a)} | ${dif.toFixed(2)} | ${fund} |`;
+    };
+    const tabela = (cmp) => [
+      "| Tributo | Conta (base × alíq. = valor) | XML emitido | Cálculo API | Diferença | Fundamento |",
+      "|---|---|---|---|---|---|",
+      ...cmp.map(linhaMd).filter(Boolean),
+    ].join("\n");
+    const crtApi = payload.emitente.crt ? ` · CRT ${payload.emitente.crt}` : "";
+    const blocos = res.itens.map((it, i) => `
+## Item ${i + 1} · NCM ${it.ncm}
+
+Operação: valor da operação ${it.valor_operacao} → total do item ${it.valor_total}
+
+Alíquota ICMS: XML ${nota.itens[i]?._xml?.pICMS || "—"}% · usada no cálculo ${it.tributos.ICMS?.aliquota ?? "—"}% · modal da UF do emitente ${modal?.itens?.[i]?.tributos?.ICMS?.aliquota ?? "—"}%
+Fonte da modal: ${modal?.itens?.[i]?.tributos?.ICMS?.fundamento ?? "—"}
+Fonte da alíquota usada: ${it.tributos.ICMS?.fundamento ?? "—"}
+
+${tabela(cmpItem(it, nota.itens[i]?._xml || {}))}
+`).join("");
+    return `# Comparação NF-e × cálculo da API
+
+Gerado em: ${new Date().toLocaleString("pt-BR")}
+
+## Status
+${aud ? `- XML: ${contagens(nota, res, aud).erros ? `✖ ${contagens(nota, res, aud).erros} erro(s) de conta/regra` : "✔ sem erro de conta/regra"}
+- Cálculo da API: ${contagens(nota, res, aud).difs ? `✖ diverge em ${contagens(nota, res, aud).difs} valor(es)` : "✔ bate com o XML"}
+- Avisos de auditoria: ${contagens(nota, res, aud).avisos}` : "- Auditoria indisponível"}
+
+## Operação
+- Emitente UF ${nota.emitUf} → destinatário UF ${nota.destUf} (${nota.emitUf === nota.destUf ? "interna" : "interestadual"})
+
+## Regime
+- XML emitido: CRT ${nota.crt || "—"} · ${CRT_NOME[nota.crt] ?? "—"}
+- Enviado à API: ${payload.emitente.regime}${crtApi}
+- Calculadora: ${res.calculadora_ibs_cbs ?? "—"}
+
+## Nota
+${tabela([["Valor da nota", nota.vNF, res.valor_nota]])}
+${blocos}
+${mdAuditoria(aud)}${mdPergunta()}`;
+  }
+
+  baixarMd.addEventListener("click", () => {
+    if (!ultima) return;
+    const md = gerarMd(ultima.nota, ultima.res, ultima.payload, ultima.aud, ultima.modal);
+    const url = URL.createObjectURL(new Blob([md], { type: "text/markdown;charset=utf-8" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `comparacao-nfe-${ultima.nota.cnpj || "nota"}.md`;
+    a.click();
+    URL.revokeObjectURL(url);
+  });
+
+  // Status no topo da comparação: XML (auditoria) e cálculo da API x XML.
+  // Conta erros da auditoria, avisos e valores que não batem entre XML e API.
+  function contagens(nota, res, aud) {
+    const erros = aud.achados.filter((a) => a.tipo === "conta" || a.tipo === "regra").length;
+    const avisos = aud.achados.filter((a) => a.tipo === "aviso").length;
+    // Linhas sem valor no XML não contam (ex.: DIFAL só da API).
+    let difs = 0;
+    const confere = (xml, api) => {
+      if (xml === undefined || xml === "" || (Number(xml) === 0 && (api === undefined || api === null))) return;
+      if (Math.abs((Number(api) || 0) - Number(xml)) >= 0.005) difs++;
+    };
+    confere(nota.vNF, res.valor_nota);
+    res.itens.forEach((it, i) => {
+      cmpItem(it, nota.itens[i]?._xml || {}).forEach(([, xml, api]) => confere(xml, api));
+    });
+    return { erros, avisos, difs };
+  }
+
+  function statusComparacao(nota, res, aud) {
+    const chip = (ok, texto) => `<span class="chip ${ok ? "chip-ok" : "chip-erro"}">${ok ? "✔" : "✖"} ${esc(texto)}</span>`;
+    if (!aud) {
+      return `<div class="status"><span class="chip chip-aviso">⚠ Auditoria indisponível</span></div>`;
+    }
+    const { erros, avisos, difs } = contagens(nota, res, aud);
+    return `<div class="status">
+        ${chip(erros === 0, erros === 0 ? "XML sem erro de conta/regra" : `XML com ${erros} erro(s) de conta/regra`)}
+        ${chip(difs === 0, difs === 0 ? "Cálculo da API bate com o XML" : `Cálculo da API diverge em ${difs} valor(es)`)}
+        ${avisos ? `<span class="chip chip-aviso">⚠ ${avisos} aviso(s) de auditoria</span>` : ""}
+      </div>`;
+  }
+
+  // Rota de auditoria do service (POST /v1/auditar): contas do próprio XML + regras da legislação.
+  async function auditarXml(texto) {
+    const r = await fetch("/api/auditar", { method: "POST", headers: { "Content-Type": "application/xml" }, body: texto });
+    return { ok: r.ok, corpo: await r.json() };
+  }
+
+  const TIPO_AUD = { conta: "conta do XML", regra: "regra", aviso: "aviso" };
+  function blocoAuditoria(rel) {
+    if (!rel.achados.length) {
+      return `<h3>Auditoria do XML</h3><p class="dica">Sem achados: as contas do XML fecham e as regras batem.</p>`;
+    }
+    const linhas = rel.achados.map((a) => `<tr>
+        <td class="esq">${esc(TIPO_AUD[a.tipo] ?? a.tipo)}</td>
+        <td>${a.item ?? "—"}</td>
+        <td class="esq">${esc(a.campo)}</td>
+        <td>${esc(a.nota ?? "—")}</td>
+        <td>${esc(a.esperado ?? "—")}</td>
+        <td class="esq">${esc(a.detalhe)}</td>
+      </tr>`).join("");
+    return `<h3>Auditoria do XML</h3>
+      <div class="scroll"><table>
+        <thead><tr><th class="esq">Tipo</th><th>Item</th><th class="esq">Campo</th><th>XML</th><th>Esperado</th><th class="esq">Detalhe</th></tr></thead>
+        <tbody>${linhas}</tbody>
+      </table></div>`;
+  }
+
+  async function importarXml(texto) {
+    const doc = new DOMParser().parseFromString(texto, "text/xml");
+    if (doc.getElementsByTagName("parsererror").length) throw new Error("arquivo não é um XML válido");
+    const inf = acha(doc, "infNFe");
+    if (!inf) throw new Error("não achei infNFe: esse XML não é uma NF-e");
+    const nota = extraiNota(inf);
+    preencheNota(nota);
+    const payload = montarPayload();
+    jsonEnv.textContent = JSON.stringify(payload, null, 2);
+    const r = await fetch("/api/calcular", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const corpo = await r.json();
+    jsonRec.textContent = JSON.stringify(corpo, null, 2);
+    if (!r.ok) {
+      comparacao.innerHTML = "";
+      avisoXml.textContent = "API não calculou: " + (corpo.erro || "erro " + r.status);
+      return;
+    }
+    mostrar(corpo);
+    comparacao.innerHTML = tabelaComparacao(nota, corpo, payload);
+    const aud = await auditarXml(texto);
+    comparacao.insertAdjacentHTML("beforeend", aud.ok
+      ? blocoAuditoria(aud.corpo)
+      : `<p class="dica">Auditoria indisponível: ${esc(aud.corpo.erro || "erro")}</p>`);
+    comparacao.insertAdjacentHTML("afterbegin", statusComparacao(nota, corpo, aud.ok ? aud.corpo : null));
+    // Alíquota modal da UF do emitente: mesma nota, sem alíquota de ICMS informada.
+    const semAliq = structuredClone(payload);
+    semAliq.itens.forEach((it) => delete it.aliquota_icms);
+    const rModal = await fetch("/api/calcular", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(semAliq),
+    });
+    const modal = rModal.ok ? await rModal.json() : null;
+    ultima = { nota, res: corpo, payload, aud: aud.ok ? aud.corpo : null, modal };
+    baixarMd.disabled = false;
+  }
+
+  document.getElementById("abrir-xml").addEventListener("click", () => { modalXml.hidden = false; });
+  document.getElementById("fechar-xml").addEventListener("click", () => { modalXml.hidden = true; });
+  modalXml.addEventListener("click", (ev) => { if (ev.target === modalXml) modalXml.hidden = true; });
+  document.addEventListener("keydown", (ev) => { if (ev.key === "Escape") modalXml.hidden = true; });
+  arquivoXml.addEventListener("change", async () => {
+    const arq = arquivoXml.files[0];
+    if (!arq) return;
+    avisoXml.textContent = "";
+    comparacao.innerHTML = "";
+    try {
+      await importarXml(await arq.text());
+    } catch (e) {
+      avisoXml.textContent = "Não importou: " + e.message;
+    } finally {
+      arquivoXml.value = "";
+    }
+  });
+
+  form.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    aviso.textContent = "";
+    const payload = montarPayload();
+    jsonEnv.textContent = JSON.stringify(payload, null, 2);
+    botao.disabled = true;
+    botao.textContent = "Calculando...";
+    try {
+      const r = await fetch("/api/calcular", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const corpo = await r.json();
+      jsonRec.textContent = JSON.stringify(corpo, null, 2);
+      if (!r.ok) {
+        aviso.textContent = "Não calculou: " + (corpo.erro || "erro " + r.status);
+        conteudo.hidden = true;
+        vazio.hidden = false;
+        vazio.textContent = "Corrija os dados e tente de novo.";
+        return;
+      }
+      mostrar(corpo);
+    } catch (e) {
+      aviso.textContent = "Servidor não respondeu: " + e.message;
+    } finally {
+      botao.disabled = false;
+      botao.textContent = "Calcular";
+    }
+  });
+})();
+</script>
+</body>
+</html>

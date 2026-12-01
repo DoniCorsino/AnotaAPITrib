@@ -90,6 +90,8 @@ Não há servidor HTTP. A API é a biblioteca Python. Para usar em outra linguag
 
 ### Funções públicas
 
+As funções de CNPJ ficam no módulo `cnpj`: `from tributos_br import cnpj`.
+
 | Função | Recebe | Devolve | O que faz |
 |---|---|---|---|
 | `calcular(nota)` | `Nota` | `ResultadoNota` | Calcula todos os tributos de todos os itens |
@@ -104,7 +106,7 @@ Não há servidor HTTP. A API é a biblioteca Python. Para usar em outra linguag
 | Objeto | Para que serve |
 |---|---|
 | `Nota(emitente, destinatario, itens, data, consumidor_final, metodo_difal)` | A operação inteira |
-| `Participante(uf, regime, contribuinte_icms, industria, aliquota_credito_sn)` | Emitente ou destinatário |
+| `Participante(uf, regime, contribuinte_icms, industria, aliquota_credito_sn, cnpj)` | Emitente ou destinatário |
 | `Item(ncm, valor, ...)` | Um item da nota, com frete, desconto, CEST, benefício etc. |
 | `Beneficio(tratamento, percentual, cbenef, fundamento, reducao_destino)` | Benefício que a base não traz |
 | `Regime` | `simples`, `presumido` ou `real` |

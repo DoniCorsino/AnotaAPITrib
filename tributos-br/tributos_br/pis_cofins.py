@@ -19,8 +19,9 @@ _SEM_INCIDENCIA = {
 # mas a tabela do CSV ainda não traz esses NCMs. Sem pis_cofins declarado, sai a tributação geral com aviso.
 _COMBUSTIVEIS = ("2207", "2710121", "2710125", "2710191", "2710192", "2711")
 _AVISO_COMBUSTIVEL = (
-    "combustível: PIS/COFINS é monofásico, concentrado no produtor ou importador (Lei 9.718/1998, arts. 4º e 5º); "
-    "na revenda informe pis_cofins='monofasico' (CST 04) e confirme o CST com o contador"
+    "combustível ou álcool: PIS/COFINS é monofásico, concentrado no produtor ou importador (Lei 9.718/1998, arts. 4º e 5º); "
+    "na revenda informe pis_cofins='monofasico' (CST 04) e confirme o CST com o contador; "
+    "se for álcool (2207), confirme se é etanol combustível"
 )
 
 _ALIQUOTAS = {
