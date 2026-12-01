@@ -605,7 +605,7 @@
   const arquivoXml = document.getElementById("arquivo-xml");
   const avisoXml = document.getElementById("aviso-xml");
   const comparacao = document.getElementById("comparacao");
-  const USADOS = ["ICMS", "ICMSST", "ST", "FCPST", "DIFAL", "FCPDIFAL", "IPI", "PIS", "COFINS"];
+  const USADOS = ["ICMS", "ICMSST", "ST", "FCPST", "DIFAL", "FCPDIFAL", "IPI", "PIS", "COFINS", "CBS", "IBSUF", "IBSMUN"];
 
   // Acha o primeiro elemento com esse nome local (ignora o namespace da NF-e).
   const acha = (el, nome) => (el ? [...el.getElementsByTagName("*")].find((n) => n.localName === nome) : undefined);
@@ -805,6 +805,14 @@
 
   // Lista de comparação de um item: [nome, valor XML, valor API, conta da API].
   function cmpItem(it, x) {
+    // A API devolve IBS/CBS em `tributos` (CBS, IBS_UF, IBS_MUN) ou em `ibs_cbs`: lê dos dois.
+    const cbsT = achaTrib(it, ["CBS"]);
+    const ufT = achaTrib(it, ["IBSUF"]);
+    const munT = achaTrib(it, ["IBSMUN"]);
+    const ibsValor = ibsApi(it) ?? (ufT || munT ? Number(ufT?.valor ?? 0) + Number(munT?.valor ?? 0) : undefined);
+    const ibsDet = detIbs(it) ?? (ufT || munT
+      ? { base: (ufT ?? munT).base, aliquota: Number(ufT?.aliquota ?? 0) + Number(munT?.aliquota ?? 0), valor: ibsValor, fundamento: (ufT ?? munT).fundamento }
+      : null);
     return [
       ["ICMS", x.icms, achaTrib(it, ["ICMS"])?.valor, achaTrib(it, ["ICMS"])],
       ["ICMS-ST", x.st, achaTrib(it, ["ICMSST", "ST"])?.valor, achaTrib(it, ["ICMSST", "ST"])],
@@ -814,8 +822,8 @@
       ["IPI", x.ipi, achaTrib(it, ["IPI"])?.valor, achaTrib(it, ["IPI"])],
       ["PIS", x.pis, achaTrib(it, ["PIS"])?.valor, achaTrib(it, ["PIS"])],
       ["COFINS", x.cofins, achaTrib(it, ["COFINS"])?.valor, achaTrib(it, ["COFINS"])],
-      ["IBS", x.ibs, ibsApi(it), detIbs(it)],
-      ["CBS", x.cbs, it.ibs_cbs?.cbs?.valor, detCbs(it)],
+      ["IBS", x.ibs, ibsValor, ibsDet],
+      ["CBS", x.cbs, it.ibs_cbs?.cbs?.valor ?? cbsT?.valor, detCbs(it) ?? cbsT ?? null],
       ...Object.keys(it.tributos || {}).filter((k) => !USADOS.includes(norm(k)))
         .map((k) => [`${k} (só na API)`, undefined, it.tributos[k].valor, it.tributos[k]]),
     ];
