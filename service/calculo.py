@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import copy
 from datetime import date
 from decimal import Decimal
@@ -9,6 +10,7 @@ from decimal import Decimal
 import httpx
 
 from . import clientes, config
+from . import ncm as consulta_ncm
 from .municipio import validar_municipio
 from .payloads import EntradaInvalida
 from .regime import Regime, obter_regime
@@ -164,6 +166,38 @@ async def _ibs_cbs(nota: dict, legado: dict, rota: Rota) -> list[dict]:
     return rota.ler(corpo)
 
 
+def _ncm_valido(ncm) -> bool:
+    return isinstance(ncm, str) and len(ncm.replace(".", "").strip()) == 8 and ncm.replace(".", "").strip().isdigit()
+
+
+async def _consultar_ncms(nota: dict) -> dict:
+    """Consulta cada NCM distinto da nota. Falha de uma consulta não derruba o cálculo: vira só ausência de aviso."""
+    unicos = sorted({i["ncm"].replace(".", "").strip() for i in nota["itens"] if _ncm_valido(i.get("ncm"))})
+    if not unicos:
+        return {}
+    data = date.fromisoformat(nota["data"])
+    resultados = await asyncio.gather(
+        *(consulta_ncm.consultar(ncm, data) for ncm in unicos), return_exceptions=True
+    )
+    return {ncm: r for ncm, r in zip(unicos, resultados) if not isinstance(r, BaseException)}
+
+
+def _avisar_ncm(nota: dict, n: int, item: dict, info: dict | None) -> None:
+    """NCM fora da tabela vigente do Siscomex, ou sujeito ao Imposto Seletivo sem IS informado no item."""
+    if not info:
+        return
+    bruto = nota["itens"][n - 1]
+    if info.get("existe") is False:
+        item.setdefault("avisos", []).append(
+            {"tributo": "NCM", "aviso": f"NCM {info['ncm']} não consta na tabela vigente do Siscomex ({info['data']})"}
+        )
+    sujeito = (info.get("imposto_seletivo") or {}).get("sujeito")
+    if sujeito and not (bruto.get("ibs_cbs") or {}).get("imposto_seletivo"):
+        item.setdefault("avisos", []).append(
+            {"tributo": "IBS_CBS", "aviso": f"NCM {info['ncm']} é sujeito ao Imposto Seletivo: informe imposto_seletivo no item"}
+        )
+
+
 def _avisar_cclass(nota: dict, n: int, item: dict) -> None:
     """NCM listado em anexo da LC 214 (cesta básica, regimes especiais) com cClassTrib que não o contempla."""
     sugeridos = item.get("cclass_trib_sugeridos") or []
@@ -265,7 +299,7 @@ def _montar_w03(legado: dict, ibs: list[dict], tem_is: bool) -> dict:
     return w03
 
 
-def _juntar(nota: dict, legado: dict, ibs: list[dict], calculadora: str | None) -> dict:
+def _juntar(nota: dict, legado: dict, ibs: list[dict], calculadora: str | None, ncms: dict | None = None) -> dict:
     """Total de CBS/IBS só existe se todos os itens foram calculados; senão é null, nunca "0"."""
     totais = {"CBS": Decimal(0), "IBS": Decimal(0), "IS": Decimal(0)}
     tem_is = False
@@ -274,6 +308,7 @@ def _juntar(nota: dict, legado: dict, ibs: list[dict], calculadora: str | None) 
         item["numero"] = n
         item["ibs_cbs"] = calculo
         _avisar_cclass(nota, n, item)
+        _avisar_ncm(nota, n, item, (ncms or {}).get(str(nota["itens"][n - 1].get("ncm", "")).replace(".", "").strip()))
         if n in nota.get("_cclass_assumido", []):
             item.setdefault("avisos", []).append(
                 {
@@ -323,7 +358,7 @@ async def calcular(nota: dict) -> dict:
     regime = obter_regime(nota)  # regime.py
     nota = _normalizar(nota)
     _validar_municipio(nota, regime)  # antes de chamar qualquer dependência
-    legado = await _legado(nota)  # 1º: ICMS, DIFAL, ST, IPI, PIS/COFINS
+    legado, ncms = await asyncio.gather(_legado(nota), _consultar_ncms(nota))  # 1º: ICMS, DIFAL, ST, IPI, PIS/COFINS; NCM: avisos
     if regime is Regime.MEI:  # MEI (CRT 4) não informa IBS/CBS: a Receita recusa (VSN-019)
         n = len(nota["itens"])
         ibs = [
@@ -334,7 +369,7 @@ async def calcular(nota: dict) -> dict:
             }
             for _ in range(n)
         ]
-        return _juntar(nota, legado, ibs, None)
+        return _juntar(nota, legado, ibs, None, ncms)
     rota = rota_para(regime)  # roteamento.py: qual calculadora da Receita
     ibs = await _ibs_cbs(nota, legado, rota)  # 2º: IBS/CBS, com os valores do passo 1
-    return _juntar(nota, legado, ibs, rota.nome)
+    return _juntar(nota, legado, ibs, rota.nome, ncms)

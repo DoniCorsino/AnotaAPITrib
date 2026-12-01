@@ -354,9 +354,9 @@ Limitação observada: a calculadora do Simples só aceita NF-e a partir de 2027
   - `credito` e `debito`: sem ICMS, IPI, PIS e COFINS (`tributos` vazio). Só o IBS/CBS é calculado.
 - A Receita não recebe a finalidade: as calculadoras ignoram `finNFe`.
 
-## Consulta de NCM
+## Consulta de NCM (interna, sem rota pública)
 
-`GET /v1/ncm/{ncm}?data=AAAA-MM-DD` (padrão: hoje) junta três fontes:
+`service/ncm.py` (`consultar(ncm, data)`) junta fontes para uso interno. Não há mais `GET /v1/ncm/{ncm}`:
 - **Tabela de NCM do Siscomex** (`tributos-br/tributos_br/dados/ncm.csv`, API pública do Portal Único): `existe` e `descricao`. Para atualizar a tabela: `python scripts/atualizar_ncm.py` dentro de `tributos-br/`. A tabela é a vigente em 30/11/2026 (Res. Gecex 926/2026) e só valida notas até 2026.
 - **`tributos-br`:** `cclass_trib_sugeridos`, os cClassTrib dos anexos da LC 214 que listam o NCM (vazio se o NCM não consta em nenhum anexo).
 - **Calculadora da Receita** (`/dados-abertos/ncm`): `classificacao` (capítulo, posição, subposição, item, subitem) e `imposto_seletivo` (`sujeito`, `ad_valorem`, `ad_rem`, `unidade`). A API não devolve as alíquotas do IS, só se elas existem.
