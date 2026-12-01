@@ -15,6 +15,14 @@ _SEM_INCIDENCIA = {
     "suspensao": ("09", "suspensão"),
 }
 
+# gasolina, diesel, querosene, GLP, GN liquefeito e etanol: PIS/COFINS monofásico no produtor ou importador,
+# mas a tabela do CSV ainda não traz esses NCMs. Sem pis_cofins declarado, sai a tributação geral com aviso.
+_COMBUSTIVEIS = ("2207", "2710121", "2710125", "2710191", "2710192", "2711")
+_AVISO_COMBUSTIVEL = (
+    "combustível: PIS/COFINS é monofásico, concentrado no produtor ou importador (Lei 9.718/1998, arts. 4º e 5º); "
+    "na revenda informe pis_cofins='monofasico' (CST 04) e confirme o CST com o contador"
+)
+
 _ALIQUOTAS = {
     Regime.REAL: (Decimal("1.65"), Decimal("7.6"), "não cumulativo (Leis 10.637/2002 e 10.833/2003)"),
     Regime.PRESUMIDO: (Decimal("0.65"), Decimal(3), "cumulativo (Lei 9.718/1998)"),
@@ -55,6 +63,8 @@ def calcular(nota: Nota, item: Item, valor_icms: Decimal) -> dict[str, Tributo]:
         cst, fundamento = "02", monofasico.fundamento
     else:
         pis, cofins, fundamento = _ALIQUOTAS[regime]
+        if item.ncm.startswith(_COMBUSTIVEIS):
+            extras["conferir"] = _AVISO_COMBUSTIVEL
     fundamento += "; base sem o ICMS (STF, Tema 69)"
     return {
         "PIS": Tributo(base, pis, centavos(base * pct(pis)), cst, fundamento, dict(extras)),

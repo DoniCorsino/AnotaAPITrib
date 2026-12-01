@@ -508,5 +508,5 @@ O município x UF é validado pelos dois primeiros dígitos do código IBGE, ant
 
 ## Ainda sem fonte oficial confirmada
 
-- Método de DIFAL de BA, SP e MG (`difal_conferido = nao` no `ufs.csv`): a nota sai com aviso. Para MG a base dupla vem de acórdãos do CCMG, e há comentário não oficial em sentido contrário.
+- Método de DIFAL de AP, BA, MA, MS e SP (`difal_conferido = nao` no `ufs.csv`): a nota sai com aviso.
 - Alíquota interna de ICMS de cesta básica por UF (arroz em MG, por exemplo): o motor usa a modal e avisa.

@@ -45,6 +45,9 @@ Calcula os seguintes tributos por produto:
 - Não calcula tributos de serviços.
 - Não calcula IBS/CBS para MEI.
 - A auditoria do IBS/CBS confere a aritmética do XML, não compara com um novo cálculo da Receita.
+- DIFAL de AP, BA, MA, MS e SP: sem fórmula oficial para o consumidor final; a nota sai com aviso em `extras.conferir`.
+- Monofásico: autopeça vendida a montadora, caminhão com redução de 30,2% e bebida fria revendida a zero (use `pis_cofins: "aliquota_zero"`) saem com aviso.
+- Combustíveis: PIS/COFINS sai com aviso (informe `pis_cofins: "monofasico"` na revenda); ICMS por litro (ad rem) não é calculado, informe a alíquota.
 
 ---
 
