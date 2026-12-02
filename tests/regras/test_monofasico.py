@@ -9,6 +9,7 @@ from app.comum.dominio import Item, Nota, Participante
 from app.models import tabelas
 from app.services.tributos import pis_cofins
 from app.services.tributos.calculo import calcular
+from app.tributos.ipi import tabelas as tabelas_ipi
 
 HOJE = date(2026, 10, 23)
 FABRICANTE, COMERCIO = Participante("SP", industria=True), Participante("SP")
@@ -103,7 +104,7 @@ def test_monofasico_termina_com_o_pis_em_2026():
 
 def test_todo_ncm_das_tabelas_existe_na_tipi_vigente():
     # a lei cita a TIPI de 2012; código que sumiu da NCM tem que ter sido correlacionado
-    tipi = {ncm for ncm, _ in tabelas._tipi()}
+    tipi = {ncm for ncm, _ in tabelas_ipi._tipi()}
     codigos = [linha["ncm"] for linha in tabelas._monofasicos() if not linha["ncm"].startswith("@")]
     codigos += list(tabelas._ex_da_lista("lei10485_anexo_i")) + list(tabelas._ex_da_lista("lei10485_anexo_ii"))
     sumidos = [c for c in codigos if not any(n.startswith(c) for n in tipi)]

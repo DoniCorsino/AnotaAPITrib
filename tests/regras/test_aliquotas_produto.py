@@ -8,6 +8,7 @@ import pytest
 from app.comum.dominio import Item, Nota, Participante
 from app.models import tabelas
 from app.services.tributos.calculo import calcular
+from app.tributos.ipi import tabelas as tabelas_ipi
 
 HOJE = date(2026, 10, 23)
 
@@ -70,7 +71,7 @@ def test_xampu_em_mg_sem_fem():
 
 
 def test_tabela_sem_codigo_que_sumiu_da_ncm():
-    tipi = {ncm for ncm, _ in tabelas._tipi()}
+    tipi = {ncm for ncm, _ in tabelas_ipi._tipi()}
     for linha in tabelas._aliquotas_produto():
         for codigo in filter(None, linha["ncm"].split("|") + linha["excecoes"].split("|")):
             assert any(n.startswith(codigo) for n in tipi), (linha["uf"], codigo)

@@ -19,7 +19,7 @@
 
 ## 3. Módulo `ipi`
 
-- [ ] 3.1 Criar `tributos/ipi/` com `calculo.py` (de `services/tributos/ipi.py`), `tabelas.py` (`aliquota_tipi` e seus auxiliares) e `dados/tipi.csv`; mover `tests/regras/test_tipi.py` para `tests/tributos/ipi/`; verificar que o teste passa e que `scripts/atualizar_tipi.py` grava no CSV novo
+- [x] 3.1 Criar `tributos/ipi/` com `calculo.py` (de `services/tributos/ipi.py`), `tabelas.py` (`aliquota_tipi` e seus auxiliares) e `dados/tipi.csv`; mover `tests/regras/test_tipi.py` para `tests/tributos/ipi/`; verificar que o teste passa e que `scripts/atualizar_tipi.py` grava no CSV novo
 
 ## 4. Módulo `pis_cofins`
 

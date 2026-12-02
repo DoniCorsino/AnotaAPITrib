@@ -8,8 +8,8 @@ import pytest
 
 from app.comum.dominio import Beneficio, Item, Nota, Participante, Regime
 from app.controllers.cli import main
-from app.services.tributos import ipi
 from app.services.tributos.calculo import calcular
+from app.tributos.ipi import calculo as ipi
 
 HOJE = date(2026, 10, 23)
 NOTEBOOK = "84713012"  # IPI 15% na TIPI

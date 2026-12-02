@@ -2,7 +2,7 @@ from decimal import Decimal
 
 import pytest
 
-from app.models import tabelas
+from app.tributos.ipi import tabelas
 
 
 @pytest.mark.parametrize(
