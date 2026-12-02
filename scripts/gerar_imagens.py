@@ -11,9 +11,9 @@ from pathlib import Path
 from rich.console import Console
 from rich.table import Table
 
+from app.auditoria.auditoria import auditar
 from app.comum.dominio import Item, Nota, Participante
-from app.services.tributos.auditoria import auditar
-from app.services.tributos.calculo import calcular
+from app.tributos.calculo import calcular
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from tests.nfe import item, nfe

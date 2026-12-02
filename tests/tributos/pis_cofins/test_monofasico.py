@@ -6,7 +6,7 @@ from decimal import Decimal as D
 import pytest
 
 from app.comum.dominio import Item, Nota, Participante
-from app.services.tributos.calculo import calcular
+from app.tributos.calculo import calcular
 from app.tributos.ipi import tabelas as tabelas_ipi
 from app.tributos.pis_cofins import calculo as pis_cofins
 from app.tributos.pis_cofins import tabelas as tabelas_pc

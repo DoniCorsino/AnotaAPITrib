@@ -9,8 +9,8 @@ pytest.importorskip("fastapi")
 from fastapi.testclient import TestClient
 
 from app import config
+from app.auditoria import servico as auditoria
 from app.main import app
-from app.services import auditoria
 
 EXEMPLOS = Path(__file__).resolve().parents[2] / "exemplos"
 NFE = b'<infNFe Id="NFe35261011222333000181550010000000011000000010"><ide><mod>55</mod></ide></infNFe>'

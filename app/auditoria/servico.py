@@ -7,8 +7,8 @@ import xml.etree.ElementTree as ET
 
 from fastapi.concurrency import run_in_threadpool
 
+from app.auditoria.auditoria import auditar as auditar_xml
 from app.comum.erros import EntradaInvalida, LegadoRecusou
-from app.services.tributos.auditoria import auditar as auditar_xml
 
 _MODELO = re.compile(rb"<(?:\w+:)?mod>\s*(\d+)\s*</")
 

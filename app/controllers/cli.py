@@ -8,9 +8,9 @@ import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
+from app.auditoria.auditoria import auditar
 from app.comum.entrada import nota_de_dict
-from app.services.tributos.auditoria import auditar
-from app.services.tributos.calculo import calcular
+from app.tributos.calculo import calcular
 
 
 def main(argv: list[str] | None = None) -> int:

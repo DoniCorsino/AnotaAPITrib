@@ -5,9 +5,9 @@ from decimal import Decimal as D
 
 import pytest
 
+from app.auditoria.auditoria import auditar
 from app.comum.dominio import Item, Nota, Participante
-from app.services.tributos.auditoria import auditar
-from app.services.tributos.calculo import calcular
+from app.tributos.calculo import calcular
 from app.tributos.st import tabelas as tabelas_st
 from tests.regras.nfe import item, nfe
 

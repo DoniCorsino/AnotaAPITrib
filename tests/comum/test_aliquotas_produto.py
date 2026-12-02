@@ -7,7 +7,7 @@ import pytest
 
 from app.comum import aliquotas_produto
 from app.comum.dominio import Item, Nota, Participante
-from app.services.tributos.calculo import calcular
+from app.tributos.calculo import calcular
 from app.tributos.ipi import tabelas as tabelas_ipi
 
 HOJE = date(2026, 10, 23)

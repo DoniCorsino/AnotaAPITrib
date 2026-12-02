@@ -36,7 +36,7 @@ Requer Python 3.12. As dependências estão em `requirements.txt`; as regras de 
 ```python
 from datetime import date
 from app.comum.dominio import Item, Nota, Participante
-from app.services.tributos.calculo import calcular
+from app.tributos.calculo import calcular
 
 nota = Nota(
     emitente=Participante("SP", regime="real", industria=True),
@@ -76,7 +76,7 @@ Não há servidor HTTP. A API é a biblioteca Python. Para usar em outra linguag
 
 ### Funções públicas
 
-As funções de CNPJ ficam no módulo `cnpj`: `from app.services.tributos import cnpj`.
+As funções de CNPJ ficam no módulo `cnpj`: `from app.comum import cnpj`.
 
 | Função | Recebe | Devolve | O que faz |
 |---|---|---|---|
@@ -510,7 +510,7 @@ Todo valor vem como texto, para não perder casas no JSON. `extras` traz dados e
 Lê um XML de NF-e (com ou sem `nfeProc`, com ou sem namespace), confere a conta do próprio XML e recalcula cada item pela legislação.
 
 ```python
-from app.services.tributos.auditoria import auditar
+from app.auditoria.auditoria import auditar
 
 relatorio = auditar("35261011222333000181550010000000011000000010-nfe.xml")
 relatorio.ok  # False

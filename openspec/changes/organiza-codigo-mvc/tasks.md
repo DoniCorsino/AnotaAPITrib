@@ -44,7 +44,7 @@
 
 ## 8. Auditoria e `api/`
 
-- [ ] 8.1 Mover `services/auditoria.py` e `services/tributos/auditoria.py` para `app/auditoria/` e `test_auditoria.py` para `tests/auditoria/`; apontar para as `tabelas.py` novas; verificar que `pytest` passa
+- [x] 8.1 Mover `services/auditoria.py` e `services/tributos/auditoria.py` para `app/auditoria/` e `test_auditoria.py` para `tests/auditoria/`; apontar para as `tabelas.py` novas; verificar que `pytest` passa
 - [ ] 8.2 Mover `controllers/*` para `app/api/` e `models/exemplos.py` para `api/exemplos.py`; verificar que `GET /openapi.json` (via `TestClient`) mostra os exemplos e `python -m app` sobe
 - [ ] 8.3 Mover `services/consolidacao.py` para `api/resposta.py`; verificar que a busca por `consolidacao` não acha nada em `app/` e `tests/` e que `pytest` passa
 

@@ -30,7 +30,7 @@ from app.comum.dominio import (
     centavos,
     pct,
 )
-from app.services.tributos.calculo import calcular
+from app.tributos.calculo import calcular
 from app.tributos.st import tabelas as tabelas_st
 
 TOLERANCIA = Decimal("0.01")  # a SEFAZ aceita ±0,01 nas validações de valor
