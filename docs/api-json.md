@@ -1,6 +1,6 @@
 # API de cálculo: desenho do JSON de entrada e saída
 
-Os exemplos de entrada e saída abaixo são chamadas reais ao `service` (`POST /v1/calcular`). As seções finais descrevem o que já está implementado.
+Os exemplos de entrada e saída abaixo são chamadas reais ao `app` (`POST /v1/calcular`). As seções finais descrevem o que já está implementado.
 
 ## Objetivo
 
@@ -329,9 +329,9 @@ Resposta real do `service` para a entrada acima (HTTP 200, dois itens):
 - O `Item.cclass_trib` foi removido do `tributos-br` num commit anterior e precisa voltar (ou o bloco `ibs_cbs` o substitui).
 - Os limites de carga das calculadoras não foram medidos.
 
-## Implementado no `service/`
+## Implementado em `app/`
 
-O código está em `service/`, um arquivo por responsabilidade: `regime.py` lê o regime do emitente, `roteamento.py` escolhe a calculadora, `calculo.py` chama o cálculo na ordem certa (legado, depois IBS/CBS), `payloads.py` traduz o formato de cada calculadora. `main.py` é o servidor (`POST /v1/calcular`).
+O código de `app/` está separado em camadas. `controllers/` tem as rotas HTTP (`calculo.py`, `auditoria.py`, `danfse.py`, `saude.py`) e a tradução de erros. `services/` tem as regras: `calculo.py` chama o cálculo na ordem certa (legado, depois IBS/CBS), `nota.py` valida a entrada, `tributos_legados.py` chama o tributos-br, `ibs_cbs.py` chama a Receita, `consolidacao.py` junta os resultados e `roteamento.py` escolhe a calculadora. `models/` tem os dados: `regime.py`, `payloads.py` (formato de cada calculadora), `erros.py` e `municipio.py`. `clients/http.py` é o pool HTTP. `main.py` só monta o app.
 
 Campos do bloco `ibs_cbs` de cada item, conforme o regime:
 
@@ -356,7 +356,7 @@ Limitação observada: a calculadora do Simples só aceita NF-e a partir de 2027
 
 ## Consulta de NCM (interna, sem rota pública)
 
-`service/ncm.py` (`consultar(ncm, data)`) junta fontes para uso interno. Não há mais `GET /v1/ncm/{ncm}`:
+`app/services/ncm.py` (`consultar(ncm, data)`) junta fontes para uso interno. Não há mais `GET /v1/ncm/{ncm}`:
 - **Tabela de NCM do Siscomex** (`tributos-br/tributos_br/dados/ncm.csv`, API pública do Portal Único): `existe` e `descricao`. Para atualizar a tabela: `python scripts/atualizar_ncm.py` dentro de `tributos-br/`. A tabela é a vigente em 30/11/2026 (Res. Gecex 926/2026) e só valida notas até 2026.
 - **`tributos-br`:** `cclass_trib_sugeridos`, os cClassTrib dos anexos da LC 214 que listam o NCM (vazio se o NCM não consta em nenhum anexo).
 - **Calculadora da Receita** (`/dados-abertos/ncm`): `classificacao` (capítulo, posição, subposição, item, subitem) e `imposto_seletivo` (`sujeito`, `ad_valorem`, `ad_rem`, `unidade`). A API não devolve as alíquotas do IS, só se elas existem.
@@ -488,7 +488,6 @@ Erros de entrada voltam com HTTP 422 e `{ "erro", "code", "pointer" }`.
 | ENT-016 | tributos-br | `icms_monofasico` inválido (CST fora de 02 e 61, ou valor negativo) |
 | ENT-017 | tributos-br | `st_anterior` combinado com `mva` ou `icms_monofasico` |
 | SVC-108 | service | município não pertence à UF (regime regular: UF do destinatário; exportação: UF do emitente) |
-| SVC-004 | service | `tributos-br` fora do ar (HTTP 503) |
 | SVC-005 | service | `gerador-danfse` fora do ar (HTTP 503) |
 | SVC-109 | service | `compra_governamental` inválida |
 | SVC-110 | service | `ibs_cbs.imposto_seletivo.cst` ausente |

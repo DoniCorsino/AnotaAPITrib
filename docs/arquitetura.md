@@ -1,6 +1,6 @@
 # Arquitetura
 
-A API de cálculo (`service`) recebe a nota, calcula os tributos atuais no `tributos-br` e depois o IBS/CBS na calculadora oficial da Receita, escolhida pelo regime do emitente. O resultado volta num JSON só. O formato do JSON está em [api-json.md](api-json.md).
+A API de cálculo (`app`) recebe a nota, calcula os tributos atuais com as regras de `app/services/tributos/` e depois o IBS/CBS na calculadora oficial da Receita, escolhida pelo regime do emitente. O resultado volta num JSON só. O formato do JSON está em [api-json.md](api-json.md).
 
 ## Containers
 
@@ -10,15 +10,13 @@ flowchart LR
 
     subgraph compose["docker compose (rede interna)"]
         direction LR
-        service["service<br/>FastAPI :9000<br/>POST /v1/calcular"]
-        tributos["tributos-br<br/>FastAPI :8000<br/>ICMS, DIFAL, ST, IPI, PIS/COFINS"]
+        service["app<br/>FastAPI :9000<br/>POST /v1/calcular<br/>ICMS, DIFAL, ST, IPI, PIS/COFINS"]
         regular["regime-regular<br/>Java :8080<br/>IBS/CBS - Lucro Real/Presumido"]
         simples["simples-nacional<br/>Java :8082<br/>IBS/CBS - Simples"]
         danfse["gerador-danfse<br/>Go :9001<br/>fora do cálculo"]
     end
 
     cliente -- "única porta aberta: 9000" --> service
-    service -- "1º tributos atuais" --> tributos
     service -- "2º regime real/presumido" --> regular
     service -- "2º regime simples" --> simples
     cliente -. "publicado à parte: 9001" .-> danfse
@@ -30,13 +28,13 @@ flowchart LR
 sequenceDiagram
     autonumber
     participant C as Cliente
-    participant S as service
-    participant T as tributos-br
+    participant S as app (controllers e services)
+    participant T as app/services/tributos
     participant R as Calculadora da Receita
 
     C->>S: POST /v1/calcular (nota + ibs_cbs por item)
     S->>S: lê emitente.regime e valida município x UF
-    S->>T: POST /calcular (sem os campos de IBS/CBS)
+    S->>T: chamada em memória (sem os campos de IBS/CBS)
     T-->>S: ICMS, DIFAL, ST, IPI, PIS, COFINS e valor_operacao
 
     alt regime real ou presumido
@@ -53,7 +51,16 @@ sequenceDiagram
 
 ## Regras que o desenho mostra
 
-- **Ordem fixa.** O `tributos-br` roda primeiro, porque a base do IBS/CBS desconta ICMS, PIS e COFINS.
-- **Origem do IBS/CBS.** Vem só das calculadoras da Receita. O `service` traduz o formato e junta as respostas.
+- **Ordem fixa.** As regras de `app/services/tributos/` rodam primeiro, porque a base do IBS/CBS desconta ICMS, PIS e COFINS.
+- **Origem do IBS/CBS.** Vem só das calculadoras da Receita. O `app` traduz o formato e junta as respostas.
 - **Sucesso parcial.** Se a Receita falhar num item, os tributos atuais voltam normalmente. Só o `ibs_cbs` daquele item traz o erro.
-- **Exposição.** Só o `service` fica aberto ao cliente. O `gerador-danfse` é publicado à parte e não entra no cálculo.
+- **Exposição.** Só o `app` fica aberto ao cliente. O `gerador-danfse` é publicado à parte e não entra no cálculo.
+
+## Camadas do código (`app/`)
+
+| Pasta | Papel |
+|---|---|
+| `controllers/` | Rotas HTTP, tradução de erros e o CLI (`python -m app`). Não têm regra de negócio. |
+| `services/` | Regras e orquestração, um arquivo por assunto: `calculo.py` (ordem do cálculo), `nota.py` (prepara e valida a entrada), `tributos_legados.py` (chama o cálculo local), `consolidacao.py` (junta o resultado), `roteamento.py`, `ibs_cbs_receita.py`, `auditoria.py`, `danfse.py`, `ncm.py`. As contas de IPI, ICMS, PIS/COFINS e a auditoria de XML ficam em `services/tributos/`. |
+| `models/` | Dados: entrada e saída (`dominio.py`, `entrada.py`), formato das calculadoras (`payloads.py`), erros, regime, município e as tabelas com vigência (`tabelas.py`, lendo `app/dados/*.csv`). |
+| `clients/` | HTTP para as calculadoras da Receita (um pool só, com timeout). |

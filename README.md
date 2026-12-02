@@ -57,9 +57,9 @@ Calcula os seguintes tributos por produto:
 
 ```mermaid
 flowchart TD
-    A["SISTEMA CLIENTE"] --> B["SERVICE - PYTHON / FASTAPI"]
+    A["SISTEMA CLIENTE"] --> B["APP - PYTHON / FASTAPI"]
     
-    B --> C["TRIBUTOS-BR"]
+    B --> C["REGRAS DE TRIBUTOS (app/services/tributos)"]
     C --> D["Cálculo de ICMS, DIFAL, ST, FCP, IPI e PIS/COFINS"]
     
     D --> E{"REGIME TRIBUTÁRIO"}
@@ -72,7 +72,7 @@ flowchart TD
     F --> I["IBS / CBS"]
     G --> I
     
-    I --> J["SERVICE CONSOLIDA OS RESULTADOS"]
+    I --> J["APP CONSOLIDA OS RESULTADOS"]
     H --> J
     
     J --> K["RESPOSTA JSON"]
@@ -83,10 +83,10 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    A["SISTEMA CLIENTE"] --> B["SERVICE"]
+    A["SISTEMA CLIENTE"] --> B["APP"]
     
     B --> C["POST /v1/auditar"]
-    C --> D["TRIBUTOS-BR"]
+    C --> D["REGRAS DE AUDITORIA (app/services/tributos)"]
     D --> E["Conferência e recálculo do XML"]
     E --> F["Relatório de divergências"]
     
@@ -99,13 +99,30 @@ flowchart TD
 
 | Serviço | Tecnologia | Responsabilidade |
 |---|---|---|
-| service | Python / FastAPI | Recebe requisições, valida e direciona os cálculos |
-| tributos-br | Python | Calcula tributos atuais |
+| app | Python / FastAPI | Recebe requisições, valida, calcula os tributos atuais (`app/services/tributos`) e direciona o IBS/CBS |
 | regime-regular | Java | Calcula IBS/CBS para Lucro Real e Presumido |
 | simples-nacional | Java | Calcula IBS/CBS para o Simples |
 | gerador-danfse | Go | Gera o PDF da NFS-e |
 
-**Integração:** comunicação HTTP interna entre os serviços. Somente o Service é utilizado como entrada principal para cálculo e auditoria.
+**Integração:** o `app` chama por HTTP interno só as calculadoras da Receita. As regras de ICMS, IPI, PIS/COFINS e a auditoria rodam dentro dele. Somente o `app` é a entrada principal para cálculo e auditoria.
+
+---
+
+# 2.1 ESTRUTURA DO REPOSITÓRIO
+
+| Pasta ou arquivo | O que é |
+|---|---|
+| `app/` | A API (Python / FastAPI) em MVC: `controllers/`, `services/`, `models/`, `clients/` e `dados/` (CSVs) |
+| `tests/` | Testes: `api/` (rotas e orquestração) e `regras/` (cálculo e auditoria) |
+| `calculadora-rtc-*` | Calculadoras oficiais da Receita (Java e Go). São clones: só leitura |
+| `docker/` | `app.Dockerfile`, `calculadoras.Dockerfile` e `docker-compose.teste.yml` |
+| `docker-compose.yml` | Sobe a stack (`make up`) |
+| `docs/` | Arquitetura, contrato do JSON e `regras/` (como cada tributo é calculado) |
+| `exemplos/` | XMLs de NF-e usados nos testes e na auditoria |
+| `scripts/` | `testar.ps1`, atualização das tabelas (`atualizar_*.py`) e `teste_front/` |
+| `openspec/` | Especificações e mudanças |
+| `bkp/` | Código antigo (`service/`, `tributos-br/`). Fora do git |
+| `Makefile`, `pyproject.toml`, `requirements.txt` | Comandos, configuração de lint/teste e dependências |
 
 ---
 
@@ -175,7 +192,7 @@ O cálculo é separado em duas etapas:
 
 **Primeira etapa — Tributos atuais**
 
-O serviço `tributos-br` calcula:
+As regras de tributos (`app/services/tributos`) calculam:
 
 - ICMS
 - DIFAL
@@ -237,7 +254,7 @@ Em 2027, o payload precisa informar as alíquotas nominais de CBS, IBS estadual 
 
 **Primeira etapa — Tributos atuais**
 
-O serviço `tributos-br` calcula:
+As regras de tributos (`app/services/tributos`) calculam:
 
 - ICMS
 - DIFAL
@@ -287,7 +304,7 @@ A diferença entre os regimes está principalmente no cálculo dos tributos atua
 
 **Primeira etapa — Tributos atuais**
 
-O serviço `tributos-br` aplica as regras do Simples Nacional:
+As regras de tributos aplicam as do Simples Nacional:
 
 - ICMS conforme CSOSN.
 - ICMS-ST, quando aplicável.
@@ -349,7 +366,7 @@ Não utiliza a dedução de ICMS, PIS e COFINS aplicada ao regime regular.
 
 **Tributos atuais**
 
-O `tributos-br` aplica o tratamento do MEI:
+As regras de tributos aplicam o tratamento do MEI:
 
 - ICMS conforme CSOSN 102.
 - Sem DIFAL.

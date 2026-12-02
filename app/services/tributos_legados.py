@@ -1,0 +1,50 @@
+"""Calcula os tributos locais (ICMS, DIFAL, ST, IPI, PIS/COFINS, sem IBS/CBS) chamando as regras de tributos/ no mesmo processo."""
+
+from __future__ import annotations
+
+import copy
+import xml.etree.ElementTree as ET
+from datetime import date
+from functools import lru_cache
+
+from fastapi.concurrency import run_in_threadpool
+
+from ..models.entrada import nota_de_dict
+from ..models.erros import LegadoRecusou
+from ..models.tabelas import sugerir_cclass_trib
+from .tributos.calculo import calcular
+
+
+@lru_cache(maxsize=8192)
+def _sugeridos(ncm: str, data: date) -> tuple[str, ...]:
+    return tuple(codigo for codigo, _ in sugerir_cclass_trib(ncm, data))
+
+def para_legado(nota: dict) -> dict:
+    """As regras locais não conhecem os campos de IBS/CBS."""
+    legado = copy.deepcopy(nota)
+    legado.pop("municipio", None)
+    legado.pop("_cclass_assumido", None)
+    if (nota.get("compra_governamental") or {}).get("tp_oper_gov") == 4:
+        legado["icms_previsto"] = True  # tpOperGov=4: a NT pede o ICMS previsto do fornecimento
+    legado.pop("compra_governamental", None)
+    legado["emitente"].pop("crt", None)
+    legado["emitente"].pop("tp_regime_ibs_cbs", None)
+    for item in legado["itens"]:
+        item.pop("ibs_cbs", None)
+    return legado
+
+
+def _calcular(dados: dict) -> dict:
+    nota = nota_de_dict(dados)
+    resultado = calcular(nota).como_dict()
+    for item, saida in zip(nota.itens, resultado["itens"], strict=True):
+        saida["cclass_trib_sugeridos"] = list(_sugeridos(item.ncm, nota.data))
+    return resultado
+
+
+async def calcular_legado(nota: dict) -> dict:
+    """IPI, ICMS, FCP, DIFAL, ST e PIS/COFINS, calculados aqui mesmo. Cada item traz os cClassTrib sugeridos pelo NCM."""
+    try:
+        return await run_in_threadpool(_calcular, para_legado(nota))
+    except (LookupError, TypeError, ValueError, ET.ParseError) as erro:
+        raise LegadoRecusou(422, {"erro": str(erro)}) from erro

@@ -1,10 +1,10 @@
 # docker compose up --build
 #
 # Única porta aberta para o cliente:
-#   service  http://localhost:9000/docs
+#   app  http://localhost:9000/docs
 #
-# tributos-br, regime-regular e simples-nacional ficam só na rede interna do compose:
-# o service os chama pelo nome (tributos-br:8000, regime-regular:8080, simples-nacional:8082).
+# regime-regular e simples-nacional ficam só na rede interna do compose:
+# o app os chama pelo nome (regime-regular:8080, simples-nacional:8082). As regras de ICMS, IPI, PIS/COFINS e a auditoria rodam dentro do app.
 # gerador-danfse não faz parte do cálculo e segue publicado em http://localhost:9001.
 services:
   regime-regular:
@@ -13,7 +13,7 @@ services:
       dockerfile: docker/calculadoras.Dockerfile
       target: runtime-regime
     environment:
-      # a documentação fica só no service (http://localhost:9000/docs)
+      # a documentação fica só no app (http://localhost:9000/docs)
       SPRINGDOC_API_DOCS_ENABLED: "false"
       SPRINGDOC_SWAGGER_UI_ENABLED: "false"
     restart: unless-stopped
@@ -30,7 +30,7 @@ services:
       dockerfile: docker/calculadoras.Dockerfile
       target: runtime-simples
     environment:
-      # a documentação fica só no service (http://localhost:9000/docs)
+      # a documentação fica só no app (http://localhost:9000/docs)
       SPRINGDOC_API_DOCS_ENABLED: "false"
       SPRINGDOC_SWAGGER_UI_ENABLED: "false"
     restart: unless-stopped
@@ -46,25 +46,17 @@ services:
     ports: ["127.0.0.1:9001:8080"]
     restart: unless-stopped
 
-  tributos-br:
-    build: ./tributos-br
-    restart: unless-stopped
-    environment:
-      WORKERS: 4
-
-  service:
+  app:
     build:
       context: .
-      dockerfile: service/Dockerfile
+      dockerfile: docker/app.Dockerfile
     ports: ["127.0.0.1:9000:8000"]
     restart: unless-stopped
     environment:
-      TRIBUTOS_BR_URL: http://tributos-br:8000
       REGIME_REGULAR_URL: http://regime-regular:8080/api
       SIMPLES_NACIONAL_URL: http://simples-nacional:8082/api
       GERADOR_DANFSE_URL: http://gerador-danfse:8080
       WORKERS: 4
     depends_on:
-      tributos-br: { condition: service_healthy }
       regime-regular: { condition: service_healthy }
       simples-nacional: { condition: service_healthy }
