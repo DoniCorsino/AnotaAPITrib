@@ -1,7 +1,7 @@
 """Exportação (destinatário EX) no service: classificação assumida, UF do emitente e item sem grupo gIBSCBS."""
 
 from app.api.resposta import juntar as _juntar
-from app.services.nota import normalizar as _normalizar
+from app.calculo.nota import normalizar as _normalizar
 from app.tributos.ibs_cbs import payloads
 from app.tributos.ibs_cbs.regime import RegimeCalculadora
 from app.tributos.ibs_cbs.roteamento import rota_para
@@ -13,7 +13,7 @@ EXPORTACAO = {
     "municipio": 3550308,
     "itens": [{"ncm": "84713012", "valor": "1000"}],
 }
-LEGADO = {"itens": [{"tributos": {"ICMS": {"valor": "0"}}}]}
+LOCAIS = {"itens": [{"tributos": {"ICMS": {"valor": "0"}}}]}
 
 
 def test_exportacao_sem_classificacao_assume_410004():
@@ -41,7 +41,7 @@ def test_exportacao_com_classificacao_informada_nao_e_sobrescrita():
 
 
 def test_exportacao_manda_a_uf_do_emitente_para_a_receita():
-    payload = payloads.montar_regular(_normalizar(EXPORTACAO), LEGADO)
+    payload = payloads.montar_regular(_normalizar(EXPORTACAO), LOCAIS)
     assert payload["uf"] == "SP" and payload["itens"][0]["cClassTrib"] == "410004"
 
 

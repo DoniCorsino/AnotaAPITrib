@@ -16,7 +16,7 @@ class Rota:
     url: str  # endereço completo do POST de cálculo
     montar: Callable[
         [dict, dict], dict
-    ]  # (nota, resultado legado) -> payload da calculadora
+    ]  # (nota, resultado local) -> payload da calculadora
     ler: Callable[[dict], list[dict]]  # resposta da calculadora -> IBS/CBS por item
 
 

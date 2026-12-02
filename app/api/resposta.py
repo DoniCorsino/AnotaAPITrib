@@ -57,7 +57,7 @@ def _avisar_cclass(nota: dict, n: int, item: dict, sugeridos: list[str]) -> None
 
 
 def _somar_ibs_cbs_no_valor(
-    nota: dict, legado: dict, totais: dict, completo: bool, calculadora
+    nota: dict, locais: dict, totais: dict, completo: bool, calculadora
 ) -> None:
     """A partir de 2027 o vItem soma vIBS, vCBS e vIS e o vNFTot soma os vItem (NT 2025.002 v1.53, VB01-10 e W60-10).
 
@@ -69,10 +69,10 @@ def _somar_ibs_cbs_no_valor(
         and completo
         and calculadora == "regime-regular"
     )
-    legado["valor_nota_inclui_ibs_cbs"] = soma
+    locais["valor_nota_inclui_ibs_cbs"] = soma
     if not soma:
         return
-    for item in legado["itens"]:
+    for item in locais["itens"]:
         calculo = item["ibs_cbs"]
         extra = Decimal(str((calculo.get("cbs") or {}).get("valor") or 0))
         extra += Decimal(str((calculo.get("ibs") or {}).get("valor") or 0))
@@ -81,10 +81,10 @@ def _somar_ibs_cbs_no_valor(
             item["valor_total"] = str(
                 (Decimal(item["valor_total"]) + extra).quantize(Decimal("0.01"))
             )
-    if legado.get("valor_nota") is not None:
+    if locais.get("valor_nota") is not None:
         extra_nota = sum(totais[k] for k in ("CBS", "IBS", "IS") if k in totais)
-        legado["valor_nota"] = str(
-            (Decimal(legado["valor_nota"]) + extra_nota).quantize(Decimal("0.01"))
+        locais["valor_nota"] = str(
+            (Decimal(locais["valor_nota"]) + extra_nota).quantize(Decimal("0.01"))
         )
 
 
@@ -92,7 +92,7 @@ def _dec(valor) -> Decimal:
     return Decimal(str(valor)) if valor not in (None, "") else Decimal(0)
 
 
-def _montar_w03(legado: dict, ibs: list[dict], tem_is: bool) -> dict:
+def _montar_w03(locais: dict, ibs: list[dict], tem_is: bool) -> dict:
     """Grupo W03 da NF-e (IBSCBSTot e ISTot), com as tags do XML: cada total é a soma do campo dos itens."""
 
     def soma(extrair) -> Decimal:
@@ -140,12 +140,12 @@ def _montar_w03(legado: dict, ibs: list[dict], tem_is: bool) -> dict:
     return w03
 
 
-def juntar(nota: dict, legado: dict, ibs: list[dict], calculadora: str | None, ncms: dict | None = None) -> dict:
+def juntar(nota: dict, locais: dict, ibs: list[dict], calculadora: str | None, ncms: dict | None = None) -> dict:
     """Total de CBS/IBS só existe se todos os itens foram calculados; senão é null, nunca "0"."""
     totais = {"CBS": Decimal(0), "IBS": Decimal(0), "IS": Decimal(0)}
     tem_is = False
     completo = True
-    for n, (item, calculo) in enumerate(zip(legado["itens"], ibs, strict=True), 1):
+    for n, (item, calculo) in enumerate(zip(locais["itens"], ibs, strict=True), 1):
         item["numero"] = n
         item["ibs_cbs"] = calculo
         info_ncm = (ncms or {}).get(str(nota["itens"][n - 1].get("ncm", "")).replace(".", "").strip())
@@ -183,7 +183,7 @@ def juntar(nota: dict, legado: dict, ibs: list[dict], calculadora: str | None, n
             completo = False
     if not tem_is:
         del totais["IS"]  # só aparece quando algum item tem Imposto Seletivo
-    legado.setdefault("totais", {}).update(
+    locais.setdefault("totais", {}).update(
         {k: str(v) if completo else None for k, v in totais.items()}
     )
     # vBCIBSCBS: soma da base de IBS/CBS; null se algum item não foi calculado
@@ -192,12 +192,12 @@ def juntar(nota: dict, legado: dict, ibs: list[dict], calculadora: str | None, n
         Decimal(0),
     )
     if any(c.get("base_calculo") is not None for c in ibs):
-        legado.setdefault("bases", {})["IBS_CBS"] = str(base_ibs) if completo else None
-    _somar_ibs_cbs_no_valor(nota, legado, totais, completo, calculadora)
+        locais.setdefault("bases", {})["IBS_CBS"] = str(base_ibs) if completo else None
+    _somar_ibs_cbs_no_valor(nota, locais, totais, completo, calculadora)
     if completo and calculadora == "regime-regular":
-        legado["w03"] = _montar_w03(legado, ibs, tem_is)
-        if legado.get("valor_nota_inclui_ibs_cbs"):
-            legado["w03"]["vNFTot"] = legado["valor_nota"]
-    legado["calculadora_ibs_cbs"] = calculadora
-    legado["estado_ibs_cbs"] = estado_geral(ibs)
-    return legado
+        locais["w03"] = _montar_w03(locais, ibs, tem_is)
+        if locais.get("valor_nota_inclui_ibs_cbs"):
+            locais["w03"]["vNFTot"] = locais["valor_nota"]
+    locais["calculadora_ibs_cbs"] = calculadora
+    locais["estado_ibs_cbs"] = estado_geral(ibs)
+    return locais

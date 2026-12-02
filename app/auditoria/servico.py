@@ -8,7 +8,7 @@ import xml.etree.ElementTree as ET
 from fastapi.concurrency import run_in_threadpool
 
 from app.auditoria.auditoria import auditar as auditar_xml
-from app.comum.erros import EntradaInvalida, LegadoRecusou
+from app.comum.erros import CalculoLocalRecusou, EntradaInvalida
 
 _MODELO = re.compile(rb"<(?:\w+:)?mod>\s*(\d+)\s*</")
 
@@ -28,5 +28,5 @@ async def auditar(xml: bytes, regime: str | None) -> dict:
     try:
         relatorio = await run_in_threadpool(auditar_xml, xml, regime=regime)
     except (LookupError, TypeError, ValueError, ET.ParseError) as erro:
-        raise LegadoRecusou(422, {"erro": str(erro)}) from erro
+        raise CalculoLocalRecusou(422, {"erro": str(erro)}) from erro
     return relatorio.como_dict()

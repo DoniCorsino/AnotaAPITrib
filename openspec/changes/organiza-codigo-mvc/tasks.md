@@ -50,8 +50,8 @@
 
 ## 9. Cálculo, nomes e limpeza
 
-- [ ] 9.1 Mover `services/calculo.py`, `nota.py`, `ncm.py` e `tributos_legados.py` para `app/calculo/` (o último como `tributos_locais.py`, com `calcular_legado` → `calcular_locais`, `para_legado` → `para_locais` e variável `legado` → `locais`, sem tocar em chave do JSON público levantada na tarefa 1.2); verificar que `pytest` passa e que a busca por `tributos_legados` não acha nada fora de `bkp/` e `openspec/`
-- [ ] 9.2 Remover as pastas `app/services/`, `app/controllers/`, `app/models/`, `app/clients/` e `app/dados/` quando vazias; verificar que `ls app` mostra só `api`, `auditoria`, `calculo`, `comum`, `tributos` e os arquivos de topo
+- [x] 9.1 Mover `services/calculo.py`, `nota.py`, `ncm.py` e `tributos_legados.py` para `app/calculo/` (o último como `tributos_locais.py`, com `calcular_legado` → `calcular_locais`, `para_legado` → `para_locais` e variável `legado` → `locais`, sem tocar em chave do JSON público levantada na tarefa 1.2); verificar que `pytest` passa e que a busca por `tributos_legados` não acha nada fora de `bkp/` e `openspec/`
+- [x] 9.2 Remover as pastas `app/services/`, `app/controllers/`, `app/models/`, `app/clients/` e `app/dados/` quando vazias; verificar que `ls app` mostra só `api`, `auditoria`, `calculo`, `comum`, `tributos` e os arquivos de topo
 
 ## 10. Guia e documentação
 

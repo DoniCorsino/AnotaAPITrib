@@ -20,8 +20,8 @@ def falha(n: int, estado: str, codigo: str, detalhe) -> list[dict]:
     ]
 
 
-async def calcular_ibs_cbs(nota: dict, legado: dict, rota: Rota) -> list[dict]:
-    """Nunca levanta: se o IBS/CBS falhar, os tributos legados já calculados continuam valendo."""
+async def calcular_ibs_cbs(nota: dict, locais: dict, rota: Rota) -> list[dict]:
+    """Nunca levanta: se o IBS/CBS falhar, os tributos locais já calculados continuam valendo."""
     n = len(nota["itens"])
     if date.fromisoformat(nota["data"]).year < ANO_INICIO_IBS_CBS:
         return [
@@ -33,7 +33,7 @@ async def calcular_ibs_cbs(nota: dict, legado: dict, rota: Rota) -> list[dict]:
             for _ in range(n)
         ]
     try:
-        payload = rota.montar(nota, legado)
+        payload = rota.montar(nota, locais)
     except EntradaInvalida as erro:
         return [
             {

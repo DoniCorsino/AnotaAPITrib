@@ -10,7 +10,7 @@ from functools import lru_cache
 from fastapi.concurrency import run_in_threadpool
 
 from app.comum.entrada import nota_de_dict
-from app.comum.erros import LegadoRecusou
+from app.comum.erros import CalculoLocalRecusou
 from app.tributos.calculo import calcular
 from app.tributos.ibs_cbs.tabelas import sugerir_cclass_trib
 
@@ -19,19 +19,19 @@ from app.tributos.ibs_cbs.tabelas import sugerir_cclass_trib
 def _sugeridos(ncm: str, data: date) -> tuple[str, ...]:
     return tuple(codigo for codigo, _ in sugerir_cclass_trib(ncm, data))
 
-def para_legado(nota: dict) -> dict:
+def para_locais(nota: dict) -> dict:
     """As regras locais não conhecem os campos de IBS/CBS."""
-    legado = copy.deepcopy(nota)
-    legado.pop("municipio", None)
-    legado.pop("_cclass_assumido", None)
+    locais = copy.deepcopy(nota)
+    locais.pop("municipio", None)
+    locais.pop("_cclass_assumido", None)
     if (nota.get("compra_governamental") or {}).get("tp_oper_gov") == 4:
-        legado["icms_previsto"] = True  # tpOperGov=4: a NT pede o ICMS previsto do fornecimento
-    legado.pop("compra_governamental", None)
-    legado["emitente"].pop("crt", None)
-    legado["emitente"].pop("tp_regime_ibs_cbs", None)
-    for item in legado["itens"]:
+        locais["icms_previsto"] = True  # tpOperGov=4: a NT pede o ICMS previsto do fornecimento
+    locais.pop("compra_governamental", None)
+    locais["emitente"].pop("crt", None)
+    locais["emitente"].pop("tp_regime_ibs_cbs", None)
+    for item in locais["itens"]:
         item.pop("ibs_cbs", None)
-    return legado
+    return locais
 
 
 def _calcular(dados: dict) -> dict:
@@ -42,9 +42,9 @@ def _calcular(dados: dict) -> dict:
     return resultado
 
 
-async def calcular_legado(nota: dict) -> dict:
+async def calcular_locais(nota: dict) -> dict:
     """IPI, ICMS, FCP, DIFAL, ST e PIS/COFINS, calculados aqui mesmo. Cada item traz os cClassTrib sugeridos pelo NCM."""
     try:
-        return await run_in_threadpool(_calcular, para_legado(nota))
+        return await run_in_threadpool(_calcular, para_locais(nota))
     except (LookupError, TypeError, ValueError, ET.ParseError) as erro:
-        raise LegadoRecusou(422, {"erro": str(erro)}) from erro
+        raise CalculoLocalRecusou(422, {"erro": str(erro)}) from erro

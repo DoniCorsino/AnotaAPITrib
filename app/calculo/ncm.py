@@ -14,18 +14,18 @@ from app.tributos.ibs_cbs.tabelas import sugerir_cclass_trib
 _HIERARQUIA = ("capitulo", "posicao", "subposicao", "item", "subitem")
 
 
-def montar_ncm(ncm: str, data: str, legado: dict | None, receita: dict | None) -> dict:
+def montar_ncm(ncm: str, data: str, locais: dict | None, receita: dict | None) -> dict:
     """Junta as duas fontes. Uma que falhe vira aviso: a outra continua valendo."""
     avisos = []
-    if legado is None:
+    if locais is None:
         avisos.append("tributos-br indisponível: sem a tabela de NCM e os cClassTrib sugeridos")
     if receita is None:
         avisos.append("a calculadora da Receita não conhece este NCM ou está indisponível: sem Imposto Seletivo")
     return {
         "ncm": ncm,
         "data": data,
-        "existe": (legado or {}).get("existe"),
-        "descricao": (legado or {}).get("descricao"),
+        "existe": (locais or {}).get("existe"),
+        "descricao": (locais or {}).get("descricao"),
         "classificacao": {c: receita[c] for c in _HIERARQUIA if receita.get(c)} if receita else None,
         "imposto_seletivo": {
             "sujeito": bool(receita.get("tributadoPeloImpostoSeletivo")),
@@ -35,7 +35,7 @@ def montar_ncm(ncm: str, data: str, legado: dict | None, receita: dict | None) -
         }
         if receita
         else None,
-        "cclass_trib_sugeridos": (legado or {}).get("cclass_trib_sugeridos", []),
+        "cclass_trib_sugeridos": (locais or {}).get("cclass_trib_sugeridos", []),
         "avisos": avisos,
     }
 

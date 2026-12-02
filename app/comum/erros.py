@@ -26,7 +26,7 @@ class EntradaInvalida(ValueError):
         self.codigo, self.pointer = codigo, pointer
 
 
-class LegadoRecusou(Exception):
+class CalculoLocalRecusou(Exception):
     """O cálculo local recusou a entrada: o status e o corpo do erro são repassados ao cliente."""
 
     def __init__(self, status: int, corpo):

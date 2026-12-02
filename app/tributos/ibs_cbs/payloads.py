@@ -107,7 +107,7 @@ def _ano(nota: dict) -> int:
 # ---------- regime regular ----------
 
 
-def montar_regular(nota: dict, legado: dict) -> dict:
+def montar_regular(nota: dict, locais: dict) -> dict:
     """A base de cálculo vai como componentes: a calculadora aplica a vigência de cada um (PIS/COFINS só em 2026)."""
     if not nota.get("municipio"):
         raise EntradaInvalida(
@@ -118,7 +118,7 @@ def montar_regular(nota: dict, legado: dict) -> dict:
     ano = _ano(nota)
     itens = []
     for n, (item, resultado) in enumerate(
-        zip(nota["itens"], legado["itens"], strict=True), 1
+        zip(nota["itens"], locais["itens"], strict=True), 1
     ):
         t = resultado["tributos"]
 
@@ -288,11 +288,11 @@ def ler_regular(resposta: dict) -> list[dict]:
 # ---------- Simples Nacional ----------
 
 
-def montar_simples(nota: dict, legado: dict) -> dict:
+def montar_simples(nota: dict, locais: dict) -> dict:
     """Base do Simples: o valor da operação que o tributos-br devolve. ICMS, PIS e COFINS não se subtraem."""
     itens = []
     for n, (item, resultado) in enumerate(
-        zip(nota["itens"], legado["itens"], strict=True), 1
+        zip(nota["itens"], locais["itens"], strict=True), 1
     ):
         base = _dec(resultado["valor_operacao"])
         itens.append(

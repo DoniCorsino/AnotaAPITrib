@@ -3,9 +3,9 @@
 import pytest
 
 from app.api.resposta import estado_geral as _estado_geral
+from app.calculo.nota import validar_municipio_da_nota as _validar_municipio
 from app.comum.erros import EntradaInvalida
 from app.comum.municipio import validar_municipio
-from app.services.nota import validar_municipio_da_nota as _validar_municipio
 from app.tributos.ibs_cbs.regime import RegimeCalculadora
 
 NOTA = {

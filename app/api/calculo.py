@@ -7,7 +7,7 @@ from typing import Annotated
 from fastapi import APIRouter, Body
 
 from app.api.exemplos import EXEMPLOS
-from app.services import calculo
+from app.calculo import calculo
 
 router = APIRouter()
 

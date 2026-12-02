@@ -5,7 +5,7 @@ from __future__ import annotations
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse
 
-from app.comum.erros import EntradaInvalida, LegadoRecusou
+from app.comum.erros import CalculoLocalRecusou, EntradaInvalida
 
 
 def registrar(app: FastAPI) -> None:
@@ -20,6 +20,6 @@ def registrar(app: FastAPI) -> None:
     async def entrada_invalida(_, erro: Exception):
         return JSONResponse({"erro": str(erro)}, status_code=422)
 
-    @app.exception_handler(LegadoRecusou)
-    async def legado_recusou(_, erro: LegadoRecusou):
+    @app.exception_handler(CalculoLocalRecusou)
+    async def calculo_local_recusou(_, erro: CalculoLocalRecusou):
         return JSONResponse(erro.corpo, status_code=erro.status)
