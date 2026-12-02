@@ -6,8 +6,8 @@ import httpx
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse, Response
 
-from app.controllers.xml import CORPO_XML, acima_do_limite
-from app.services import danfse
+from app.api.xml import CORPO_XML, acima_do_limite
+from app.danfse import servico as danfse
 
 router = APIRouter()
 

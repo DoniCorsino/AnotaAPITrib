@@ -234,7 +234,7 @@ NOTA2 = {"itens": [NOTA["itens"][0], NOTA["itens"][0]]}
 
 
 def test_totais_null_se_algum_item_nao_foi_calculado():
-    from app.services.consolidacao import juntar as _juntar
+    from app.api.resposta import juntar as _juntar
 
     rota = rota_para(RegimeCalculadora.REGULAR)
     ok = {"estado": "CALCULADO", "cbs": {"valor": "6.48"}, "ibs": {"valor": "0.72"}}
@@ -246,7 +246,7 @@ def test_totais_null_se_algum_item_nao_foi_calculado():
 
 
 def test_avisa_quando_o_cclass_trib_nao_esta_entre_os_sugeridos_do_ncm():
-    from app.services.consolidacao import juntar as _juntar
+    from app.api.resposta import juntar as _juntar
 
     rota = rota_para(RegimeCalculadora.REGULAR)
     ok = {"estado": "CALCULADO", "cbs": {"valor": "1"}, "ibs": {"valor": "1"}}
@@ -273,7 +273,7 @@ def test_avisa_quando_o_cclass_trib_nao_esta_entre_os_sugeridos_do_ncm():
 
 
 def test_simples_nao_calculado_sem_motivo_avisa():
-    from app.services.consolidacao import juntar as _juntar
+    from app.api.resposta import juntar as _juntar
 
     rota = rota_para(RegimeCalculadora.SIMPLES)
     nota = {"itens": [{"ncm": "84713012", "valor": "100"}]}
@@ -391,7 +391,7 @@ def test_base_do_is_em_2027_sem_pis_e_cofins():
 
 
 def _juntar_com(data, calculadora, calculo, estado_extra=None):
-    from app.services.consolidacao import juntar as _juntar
+    from app.api.resposta import juntar as _juntar
 
     legado = {"itens": [{"valor_total": "1000.00"}], "valor_nota": "1000.00"}
     nota = {"data": data, "itens": [{"ncm": "84713012", "valor": "1000", "ibs_cbs": {"cst": "000", "cclass_trib": "000001"}}]}
@@ -423,7 +423,7 @@ def test_valor_da_nota_nao_soma_se_algum_item_falhou():
 
 
 def test_w03_soma_os_itens_com_as_tags_do_xml():
-    from app.services.consolidacao import juntar as _juntar
+    from app.api.resposta import juntar as _juntar
 
     def item(cbs, ibs_uf, ibs_mun, base, dif=None):
         return {
@@ -450,7 +450,7 @@ def test_w03_soma_os_itens_com_as_tags_do_xml():
 
 
 def test_w03_so_no_regime_regular_com_todos_os_itens_calculados():
-    from app.services.consolidacao import juntar as _juntar
+    from app.api.resposta import juntar as _juntar
 
     ok = {"estado": "CALCULADO", "base_calculo": "100.00", "cbs": {"valor": "1"}, "ibs": {"valor": "1"}}
     nota = {"data": "2026-10-23", "itens": [{"ibs_cbs": {}}]}

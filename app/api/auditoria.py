@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Request
 
+from app.api.xml import CORPO_XML, acima_do_limite
 from app.auditoria import servico as auditoria
-from app.controllers.xml import CORPO_XML, acima_do_limite
 
 router = APIRouter()
 

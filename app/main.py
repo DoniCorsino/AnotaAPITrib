@@ -1,4 +1,4 @@
-"""Servidor: monta o app, registra os controllers e abre o pool HTTP. POST /v1/calcular é a rota principal."""
+"""Servidor: monta o app, registra as rotas de api/ e abre o pool HTTP. POST /v1/calcular é a rota principal."""
 
 from __future__ import annotations
 
@@ -6,8 +6,8 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
+from app.api import auditoria, calculo, danfse, erros, saude
 from app.comum import http as clientes
-from app.controllers import auditoria, calculo, danfse, erros, saude
 
 
 @asynccontextmanager

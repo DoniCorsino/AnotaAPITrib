@@ -1,6 +1,6 @@
 """Exportação (destinatário EX) no service: classificação assumida, UF do emitente e item sem grupo gIBSCBS."""
 
-from app.services.consolidacao import juntar as _juntar
+from app.api.resposta import juntar as _juntar
 from app.services.nota import normalizar as _normalizar
 from app.tributos.ibs_cbs import payloads
 from app.tributos.ibs_cbs.regime import RegimeCalculadora

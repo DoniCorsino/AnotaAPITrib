@@ -4,8 +4,9 @@ from __future__ import annotations
 
 import asyncio
 
-from app.services import consolidacao, tributos_legados
+from app.api import resposta
 from app.services import nota as entrada
+from app.services import tributos_legados
 from app.services.ncm import consultar_ncms_da_nota
 from app.tributos.ibs_cbs import receita
 from app.tributos.ibs_cbs.regime import RegimeCalculadora, obter_regime
@@ -30,7 +31,7 @@ async def calcular(nota: dict) -> dict:
             }
             for _ in range(n)
         ]
-        return consolidacao.juntar(nota, legado, ibs, None, ncms)
+        return resposta.juntar(nota, legado, ibs, None, ncms)
     rota = rota_para(regime)  # tributos/ibs_cbs/roteamento.py: qual calculadora da Receita
     ibs = await receita.calcular_ibs_cbs(nota, legado, rota)  # 2º: IBS/CBS, com os valores do passo 1
-    return consolidacao.juntar(nota, legado, ibs, rota.nome, ncms)
+    return resposta.juntar(nota, legado, ibs, rota.nome, ncms)

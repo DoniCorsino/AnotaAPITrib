@@ -2,8 +2,8 @@ from decimal import Decimal as D
 
 import pytest
 
+from app.api.cli import main
 from app.auditoria.auditoria import auditar
-from app.controllers.cli import main
 from tests.regras.nfe import item, nfe
 
 
