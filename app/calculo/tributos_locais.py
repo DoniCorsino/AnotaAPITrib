@@ -1,4 +1,7 @@
-"""Calcula os tributos locais (ICMS, DIFAL, ST, IPI, PIS/COFINS, sem IBS/CBS) chamando as regras de tributos/ no mesmo processo."""
+"""Calcula os tributos locais (ICMS, DIFAL, ST, IPI, PIS/COFINS, sem IBS/CBS) chamando as regras de tributos/ no mesmo processo.
+
+Camada: Cálculo. Responde: como os tributos locais (ICMS, DIFAL, ST, IPI, PIS/COFINS) são chamados.
+"""
 
 from __future__ import annotations
 

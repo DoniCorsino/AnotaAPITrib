@@ -1,6 +1,6 @@
 # Arquitetura
 
-A API de cálculo (`app`) recebe a nota, calcula os tributos atuais com as regras de `app/services/tributos/` e depois o IBS/CBS na calculadora oficial da Receita, escolhida pelo regime do emitente. O resultado volta num JSON só. O formato do JSON está em [api-json.md](api-json.md).
+A API de cálculo (`app`) recebe a nota, calcula os tributos atuais com as regras de `app/tributos/` e depois o IBS/CBS na calculadora oficial da Receita, escolhida pelo regime do emitente. O resultado volta num JSON só. O formato do JSON está em [api-json.md](api-json.md).
 
 ## Containers
 
@@ -29,7 +29,7 @@ sequenceDiagram
     autonumber
     participant C as Cliente
     participant S as app (controllers e services)
-    participant T as app/services/tributos
+    participant T as app/tributos
     participant R as Calculadora da Receita
 
     C->>S: POST /v1/calcular (nota + ibs_cbs por item)
@@ -51,7 +51,7 @@ sequenceDiagram
 
 ## Regras que o desenho mostra
 
-- **Ordem fixa.** As regras de `app/services/tributos/` rodam primeiro, porque a base do IBS/CBS desconta ICMS, PIS e COFINS.
+- **Ordem fixa.** As regras de `app/tributos/` rodam primeiro, porque a base do IBS/CBS desconta ICMS, PIS e COFINS.
 - **Origem do IBS/CBS.** Vem só das calculadoras da Receita. O `app` traduz o formato e junta as respostas.
 - **Sucesso parcial.** Se a Receita falhar num item, os tributos atuais voltam normalmente. Só o `ibs_cbs` daquele item traz o erro.
 - **Exposição.** Só o `app` fica aberto ao cliente. O `gerador-danfse` é publicado à parte e não entra no cálculo.
@@ -60,7 +60,11 @@ sequenceDiagram
 
 | Pasta | Papel |
 |---|---|
-| `controllers/` | Rotas HTTP, tradução de erros e o CLI (`python -m app`). Não têm regra de negócio. |
-| `services/` | Regras e orquestração, um arquivo por assunto: `calculo.py` (ordem do cálculo), `nota.py` (prepara e valida a entrada), `tributos_legados.py` (chama o cálculo local), `consolidacao.py` (junta o resultado), `roteamento.py`, `ibs_cbs_receita.py`, `auditoria.py`, `danfse.py`, `ncm.py`. As contas de IPI, ICMS, PIS/COFINS e a auditoria de XML ficam em `services/tributos/`. |
-| `models/` | Dados: entrada e saída (`dominio.py`, `entrada.py`), formato das calculadoras (`payloads.py`), erros, regime, município e as tabelas com vigência (`tabelas.py`, lendo `app/dados/*.csv`). |
-| `clients/` | HTTP para as calculadoras da Receita (um pool só, com timeout). |
+| `api/` | Rotas HTTP, tradução de erros, o CLI (`python -m app`) e o JSON de saída (`resposta.py`). Sem regra de negócio. |
+| `calculo/` | A ordem do cálculo (`calculo.py`), o preparo e a validação da nota (`nota.py`), a chamada aos tributos locais (`tributos_locais.py`) e a consulta de NCM (`ncm.py`). |
+| `tributos/` | Um módulo por tributo: `icms/`, `difal/`, `st/`, `ipi/`, `pis_cofins/` e `ibs_cbs/`. Cada um tem a conta (`calculo.py`), a leitura das tabelas com vigência (`tabelas.py`) e os CSVs (`dados/`). `ibs_cbs/` também escolhe a calculadora pelo regime (`regime.py`, `roteamento.py`), chama a Receita (`receita.py`) e monta o JSON dela (`payloads.py`). |
+| `auditoria/` | Auditoria de NF-e em XML. |
+| `danfse/` | Repasse do XML da NFS-e ao gerador de PDF. |
+| `comum/` | O que mais de um tributo usa: tipos, erros, CNPJ, município, HTTP (um pool só, com timeout), leitor de CSV, alíquotas de UF e por produto, listas de NCM. |
+
+O guia "quero mudar X, abra Y" está em [mapa-do-codigo.md](mapa-do-codigo.md).

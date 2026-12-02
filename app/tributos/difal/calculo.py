@@ -1,6 +1,8 @@
 """DIFAL de um item: base única, dupla, por dentro ou única por dentro, conforme a UF de destino.
 
 A alíquota interna e o método de cada UF vêm de comum/ufs.py (comum/dados/ufs.csv, coluna difal_base). O ICMS de origem é calculado em icms/calculo.py e chega aqui como parâmetro.
+
+Camada: Tributo DIFAL. Responde: qual é a conta do DIFAL.
 """
 
 from __future__ import annotations

@@ -7,6 +7,8 @@ Imposto Seletivo, no item (ibs_cbs.imposto_seletivo): cst, cclass_trib, base_cal
   imposto_informado; as alíquotas ficam em aliquotas_nominais.imposto_seletivo {ad_valorem, ad_rem}.
   No Simples, imposto_seletivo.valor é o IS já calculado.
 Compra governamental, na nota: compra_governamental {tp_ente_gov 1 a 4, tp_oper_gov 1 a 5 (opcional)}
+
+Camada: Tributo IBS/CBS. Responde: onde o JSON enviado à Receita é criado e o devolvido, lido.
 """
 
 from __future__ import annotations

@@ -331,7 +331,7 @@ Resposta real do `service` para a entrada acima (HTTP 200, dois itens):
 
 ## Implementado em `app/`
 
-O código de `app/` está separado em camadas. `controllers/` tem as rotas HTTP (`calculo.py`, `auditoria.py`, `danfse.py`, `saude.py`) e a tradução de erros. `services/` tem as regras: `calculo.py` chama o cálculo na ordem certa (legado, depois IBS/CBS), `nota.py` valida a entrada, `tributos_legados.py` chama o tributos-br, `ibs_cbs.py` chama a Receita, `consolidacao.py` junta os resultados e `roteamento.py` escolhe a calculadora. `models/` tem os dados: `regime.py`, `payloads.py` (formato de cada calculadora), `erros.py` e `municipio.py`. `clients/http.py` é o pool HTTP. `main.py` só monta o app.
+O código de `app/` é organizado por tributo. `api/` tem as rotas HTTP (`calculo.py`, `auditoria.py`, `danfse.py`, `saude.py`), a tradução de erros e `resposta.py`, que monta o JSON de saída. `calculo/` tem a ordem do cálculo (`calculo.py`), o preparo da nota (`nota.py`) e a chamada aos tributos locais (`tributos_locais.py`). `tributos/` tem um módulo por tributo (`icms/`, `difal/`, `st/`, `ipi/`, `pis_cofins/`, `ibs_cbs/`), cada um com a conta, as tabelas e os CSVs. `tributos/ibs_cbs/` tem `regime.py`, `roteamento.py` (escolhe a calculadora), `receita.py` (chama a Receita) e `payloads.py` (formato de cada calculadora). `comum/` tem o que mais de um tributo usa (tipos, erros, município, HTTP, alíquotas de UF). `main.py` só monta o app. Ver [mapa-do-codigo.md](mapa-do-codigo.md).
 
 Campos do bloco `ibs_cbs` de cada item, conforme o regime:
 
@@ -356,7 +356,7 @@ Limitação observada: a calculadora do Simples só aceita NF-e a partir de 2027
 
 ## Consulta de NCM (interna, sem rota pública)
 
-`app/services/ncm.py` (`consultar(ncm, data)`) junta fontes para uso interno. Não há mais `GET /v1/ncm/{ncm}`:
+`app/calculo/ncm.py` (`consultar(ncm, data)`) junta fontes para uso interno. Não há mais `GET /v1/ncm/{ncm}`:
 - **Tabela de NCM do Siscomex** (`tributos-br/tributos_br/dados/ncm.csv`, API pública do Portal Único): `existe` e `descricao`. Para atualizar a tabela: `python scripts/atualizar_ncm.py` dentro de `tributos-br/`. A tabela é a vigente em 30/11/2026 (Res. Gecex 926/2026) e só valida notas até 2026.
 - **`tributos-br`:** `cclass_trib_sugeridos`, os cClassTrib dos anexos da LC 214 que listam o NCM (vazio se o NCM não consta em nenhum anexo).
 - **Calculadora da Receita** (`/dados-abertos/ncm`): `classificacao` (capítulo, posição, subposição, item, subitem) e `imposto_seletivo` (`sujeito`, `ad_valorem`, `ad_rem`, `unidade`). A API não devolve as alíquotas do IS, só se elas existem.
@@ -451,7 +451,7 @@ Cada erro traz `pointer` com o caminho do campo (`#/itens/0/ibs_cbs/cst`).
 
 O `municipio` precisa pertencer à UF do destinatário. A Receita recusa com `REG-018` ("Município não pertencente à UF") se não pertencer.
 
-## Campos novos no resultado dos tributos legados
+## Campos novos no resultado dos tributos locais
 
 - `itens[].avisos`: lista `{tributo, aviso}` com tudo o que o emissor deve conferir, sem abrir cada tributo. O `extras.conferir` continua onde estava.
 - `DIFAL.extras.aliquota_diferenca`: alíquota interna do destino menos a interestadual. A `aliquota` do DIFAL continua sendo a interna do destino.

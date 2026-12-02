@@ -1,4 +1,7 @@
-"""Ordem do cálculo: prepara a nota, calcula os tributos locais, depois o IBS/CBS na Receita, e junta tudo."""
+"""Ordem do cálculo: prepara a nota, calcula os tributos locais, depois o IBS/CBS na Receita, e junta tudo.
+
+Camada: Cálculo. Responde: em que ordem o cálculo roda.
+"""
 
 from __future__ import annotations
 

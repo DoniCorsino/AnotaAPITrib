@@ -1,6 +1,8 @@
 """Alíquota interna de ICMS por produto: regras de uma UF para um NCM (ex.: SP 12% em ferro e aço), por data de vigência.
 
 Fica em `comum/` porque ICMS, DIFAL e ST usam a mesma alíquota interna. Para mudar: edite `comum/dados/aliquotas_produto.csv`.
+
+Camada: Comum. Responde: de onde vem a alíquota interna de um produto numa UF.
 """
 
 from __future__ import annotations

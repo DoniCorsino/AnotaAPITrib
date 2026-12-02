@@ -1,6 +1,8 @@
 """Tabela de UF: alíquota interna, FCP e método do DIFAL de cada estado, por data de vigência.
 
 Fica em `comum/` porque ICMS, DIFAL e auditoria leem a mesma tabela. Para mudar uma alíquota: edite `comum/dados/ufs.csv`.
+
+Camada: Comum. Responde: de onde vêm a alíquota interna, o FCP e o método do DIFAL de cada UF.
 """
 
 from __future__ import annotations

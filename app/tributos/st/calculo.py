@@ -1,6 +1,8 @@
 """ST (substituição tributária): base com MVA, ICMS-ST e FCP-ST de um item.
 
 O ICMS próprio calculado em icms/calculo.py entra aqui como dedução. Acordos, MVA e CEST: tabelas.py e dados/ desta pasta.
+
+Camada: Tributo ST. Responde: qual é a conta da ST.
 """
 
 from __future__ import annotations

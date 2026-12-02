@@ -1,6 +1,8 @@
 """PIS/COFINS monofásico: quais NCMs têm a contribuição concentrada no fabricante ou importador, por data de vigência.
 
 Para atualizar: `python scripts/atualizar_monofasicos.py` e dados/pis_cofins_monofasico.csv. As listas de NCM da Lei 10.485 ficam em comum/dados/listas/.
+
+Camada: Tributo PIS/COFINS. Responde: de onde vem a lista de NCMs monofásicos.
 """
 
 from __future__ import annotations

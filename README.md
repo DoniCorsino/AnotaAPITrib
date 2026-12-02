@@ -59,7 +59,7 @@ Calcula os seguintes tributos por produto:
 flowchart TD
     A["SISTEMA CLIENTE"] --> B["APP - PYTHON / FASTAPI"]
     
-    B --> C["REGRAS DE TRIBUTOS (app/services/tributos)"]
+    B --> C["REGRAS DE TRIBUTOS (app/tributos)"]
     C --> D["Cálculo de ICMS, DIFAL, ST, FCP, IPI e PIS/COFINS"]
     
     D --> E{"REGIME TRIBUTÁRIO"}
@@ -86,7 +86,7 @@ flowchart TD
     A["SISTEMA CLIENTE"] --> B["APP"]
     
     B --> C["POST /v1/auditar"]
-    C --> D["REGRAS DE AUDITORIA (app/services/tributos)"]
+    C --> D["REGRAS DE AUDITORIA (app/auditoria)"]
     D --> E["Conferência e recálculo do XML"]
     E --> F["Relatório de divergências"]
     
@@ -99,7 +99,7 @@ flowchart TD
 
 | Serviço | Tecnologia | Responsabilidade |
 |---|---|---|
-| app | Python / FastAPI | Recebe requisições, valida, calcula os tributos atuais (`app/services/tributos`) e direciona o IBS/CBS |
+| app | Python / FastAPI | Recebe requisições, valida, calcula os tributos atuais (`app/tributos`) e direciona o IBS/CBS |
 | regime-regular | Java | Calcula IBS/CBS para Lucro Real e Presumido |
 | simples-nacional | Java | Calcula IBS/CBS para o Simples |
 | gerador-danfse | Go | Gera o PDF da NFS-e |
@@ -112,7 +112,7 @@ flowchart TD
 
 | Pasta ou arquivo | O que é |
 |---|---|
-| `app/` | A API (Python / FastAPI) em MVC: `controllers/`, `services/`, `models/`, `clients/` e `dados/` (CSVs) |
+| `app/` | A API (Python / FastAPI), organizada por tributo: `tributos/` (um módulo por tributo, com a conta, as tabelas e os CSVs), `api/`, `calculo/`, `auditoria/` e `comum/`. Guia: [docs/mapa-do-codigo.md](docs/mapa-do-codigo.md) |
 | `tests/` | Testes: `api/` (rotas e orquestração) e `regras/` (cálculo e auditoria) |
 | `calculadora-rtc-*` | Calculadoras oficiais da Receita (Java e Go). São clones: só leitura |
 | `docker/` | `app.Dockerfile`, `calculadoras.Dockerfile` e `docker-compose.teste.yml` |
@@ -192,7 +192,7 @@ O cálculo é separado em duas etapas:
 
 **Primeira etapa — Tributos atuais**
 
-As regras de tributos (`app/services/tributos`) calculam:
+As regras de tributos (`app/tributos`) calculam:
 
 - ICMS
 - DIFAL
@@ -254,7 +254,7 @@ Em 2027, o payload precisa informar as alíquotas nominais de CBS, IBS estadual 
 
 **Primeira etapa — Tributos atuais**
 
-As regras de tributos (`app/services/tributos`) calculam:
+As regras de tributos (`app/tributos`) calculam:
 
 - ICMS
 - DIFAL

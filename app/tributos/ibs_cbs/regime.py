@@ -1,4 +1,7 @@
-"""Regime do emitente para o IBS/CBS: reduz real, presumido, simples ou mei a regular, simples ou mei, que decide a calculadora da Receita."""
+"""Regime do emitente para o IBS/CBS: reduz real, presumido, simples ou mei a regular, simples ou mei, que decide a calculadora da Receita.
+
+Camada: Tributo IBS/CBS. Responde: como o regime do emitente vira regular, simples ou mei.
+"""
 
 from __future__ import annotations
 

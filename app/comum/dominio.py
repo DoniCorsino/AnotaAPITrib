@@ -1,4 +1,7 @@
-"""Tipos da nota e dos resultados (Nota, Item, Tributo...). Dinheiro e percentual em Decimal; 18 é 18%."""
+"""Tipos da nota e dos resultados (Nota, Item, Tributo...). Dinheiro e percentual em Decimal; 18 é 18%.
+
+Camada: Comum. Responde: onde ficam os tipos e as constantes da nota e dos resultados.
+"""
 
 from __future__ import annotations
 

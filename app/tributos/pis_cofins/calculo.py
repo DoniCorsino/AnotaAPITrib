@@ -1,4 +1,7 @@
-"""PIS e COFINS pelo regime do emitente: regime normal, monofásico, alíquota zero e isentos."""
+"""PIS e COFINS pelo regime do emitente: regime normal, monofásico, alíquota zero e isentos.
+
+Camada: Tributo PIS/COFINS. Responde: qual é a conta de PIS e COFINS.
+"""
 
 from __future__ import annotations
 

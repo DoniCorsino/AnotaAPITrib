@@ -1,4 +1,7 @@
-"""Calcula os tributos de cada item na ordem IPI, ICMS e PIS/COFINS. A ordem importa: um entra na base do outro. IBS/CBS não é calculado aqui: vem da Receita."""
+"""Calcula os tributos de cada item na ordem IPI, ICMS e PIS/COFINS. A ordem importa: um entra na base do outro. IBS/CBS não é calculado aqui: vem da Receita.
+
+Camada: Tributos. Responde: em que ordem IPI, ICMS e PIS/COFINS rodam.
+"""
 
 from __future__ import annotations
 

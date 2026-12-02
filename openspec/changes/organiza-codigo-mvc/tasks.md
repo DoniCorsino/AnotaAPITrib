@@ -55,9 +55,9 @@
 
 ## 10. Guia e documentação
 
-- [ ] 10.1 Escrever `docs/mapa-do-codigo.md`: diagrama do fluxo de `/v1/calcular`, seção "quero atualizar X → abra Y" para cada tributo, variáveis (`config.py`, `comum/dominio.py`, `dados/`), JSON enviado à Receita (`ibs_cbs/payloads.py`) e de saída (`api/resposta.py`), direcionamento por regime (`ibs_cbs/regime.py` e `roteamento.py`) e a exceção `difal/` → `icms/`; verificar que todo caminho citado existe (`ls` em cada um)
-- [ ] 10.2 Colocar "Módulo/Camada: ... Responde: ..." na docstring de topo dos arquivos citados no guia, sem apagar comentários existentes; verificar com `git diff` que só as linhas de docstring de topo mudaram nesses arquivos
-- [ ] 10.3 Atualizar `docs/arquitetura.md`, `docs/api-json.md` (parágrafo das camadas), `docs/regras/README.md` (caminhos de `tabelas.py` e dos CSVs) e linkar o guia no `README.md`; verificar que as buscas por `models/tabelas`, `models/payloads`, `consolidacao.py`, `tributos_legados` e `app/dados` em `docs/` e `README.md` não acham nada
+- [x] 10.1 Escrever `docs/mapa-do-codigo.md`: diagrama do fluxo de `/v1/calcular`, seção "quero atualizar X → abra Y" para cada tributo, variáveis (`config.py`, `comum/dominio.py`, `dados/`), JSON enviado à Receita (`ibs_cbs/payloads.py`) e de saída (`api/resposta.py`), direcionamento por regime (`ibs_cbs/regime.py` e `roteamento.py`) e a exceção `difal/` → `icms/`; verificar que todo caminho citado existe (`ls` em cada um)
+- [x] 10.2 Colocar "Módulo/Camada: ... Responde: ..." na docstring de topo dos arquivos citados no guia, sem apagar comentários existentes; verificar com `git diff` que só as linhas de docstring de topo mudaram nesses arquivos
+- [x] 10.3 Atualizar `docs/arquitetura.md`, `docs/api-json.md` (parágrafo das camadas), `docs/regras/README.md` (caminhos de `tabelas.py` e dos CSVs) e linkar o guia no `README.md`; verificar que as buscas por `models/tabelas`, `models/payloads`, `consolidacao.py`, `tributos_legados` e `app/dados` em `docs/` e `README.md` não acham nada
 
 ## 11. Conferência final
 

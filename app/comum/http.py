@@ -1,4 +1,7 @@
-"""HTTP para as calculadoras da Receita: um pool só, com timeout e limite de conexões."""
+"""HTTP para as calculadoras da Receita: um pool só, com timeout e limite de conexões.
+
+Camada: Comum. Responde: como o app fala com as calculadoras da Receita (HTTP).
+"""
 
 from __future__ import annotations
 

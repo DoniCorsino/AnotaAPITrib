@@ -1,6 +1,8 @@
 """Tabelas do ICMS: alíquota por produto (regras de UF para um NCM) e benefícios fiscais, por data de vigência.
 
 Para atualizar: edite dados/aliquotas_produto.csv e dados/beneficios.csv. Alíquota interna de UF: comum/dados/ufs.csv.
+
+Camada: Tributo ICMS. Responde: de onde vêm os benefícios fiscais de ICMS.
 """
 
 from __future__ import annotations

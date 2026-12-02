@@ -1,4 +1,7 @@
-"""Prepara a nota de entrada: confere a estrutura, põe a data de hoje se faltar, trata exportação e valida o município."""
+"""Prepara a nota de entrada: confere a estrutura, põe a data de hoje se faltar, trata exportação e valida o município.
+
+Camada: Cálculo. Responde: como a nota de entrada é conferida e preparada.
+"""
 
 from __future__ import annotations
 

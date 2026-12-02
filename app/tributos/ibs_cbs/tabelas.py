@@ -1,6 +1,8 @@
 """cClassTrib do IBS/CBS (classificação tributária, reduções e anexos da LC 214) e os cClassTrib sugeridos por NCM.
 
 Para atualizar: `python scripts/atualizar_reforma.py` regrava dados/cclass_trib.csv e as listas de NCM em comum/dados/listas/.
+
+Camada: Tributo IBS/CBS. Responde: de onde vêm os cClassTrib.
 """
 
 from __future__ import annotations

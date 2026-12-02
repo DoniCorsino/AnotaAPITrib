@@ -1,4 +1,7 @@
-"""ICMS próprio e benefícios fiscais de um item. Chama st/calculo.py (ST) e difal/calculo.py (DIFAL) e junta os tributos."""
+"""ICMS próprio e benefícios fiscais de um item. Chama st/calculo.py (ST) e difal/calculo.py (DIFAL) e junta os tributos.
+
+Camada: Tributo ICMS. Responde: qual é a conta do ICMS próprio.
+"""
 
 from __future__ import annotations
 

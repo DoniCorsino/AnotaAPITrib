@@ -1,4 +1,7 @@
-"""IBS/CBS: monta o payload, chama a calculadora da Receita e traduz a resposta (ou o erro) de cada item."""
+"""IBS/CBS: monta o payload, chama a calculadora da Receita e traduz a resposta (ou o erro) de cada item.
+
+Camada: Tributo IBS/CBS. Responde: como a requisição à Receita é feita e seus erros tratados.
+"""
 
 from __future__ import annotations
 

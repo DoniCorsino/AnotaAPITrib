@@ -1,4 +1,7 @@
-"""IPI pela TIPI. Só indústria ou equiparado, fora do Simples."""
+"""IPI pela TIPI. Só indústria ou equiparado, fora do Simples.
+
+Camada: Tributo IPI. Responde: qual é a conta do IPI.
+"""
 
 from __future__ import annotations
 

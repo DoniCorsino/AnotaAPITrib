@@ -1,6 +1,8 @@
 """Tabelas da ST: acordos entre UFs (protocolos e convênios), MVA e CEST, por data de vigência.
 
 Para atualizar: edite dados/st_acordos.csv e dados/mva.csv; `python scripts/atualizar_convenios.py` regrava dados/cest.csv.
+
+Camada: Tributo ST. Responde: de onde vêm acordos, MVA e CEST.
 """
 
 from __future__ import annotations

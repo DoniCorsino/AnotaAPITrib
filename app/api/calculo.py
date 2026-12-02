@@ -1,4 +1,7 @@
-"""Rota POST /v1/calcular. Recebe a nota e devolve os tributos (ICMS, IPI, PIS/COFINS e IBS/CBS) num JSON só."""
+"""Rota POST /v1/calcular. Recebe a nota e devolve os tributos (ICMS, IPI, PIS/COFINS e IBS/CBS) num JSON só.
+
+Camada: API. Responde: qual é a rota principal de cálculo.
+"""
 
 from __future__ import annotations
 

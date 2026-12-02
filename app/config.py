@@ -1,4 +1,7 @@
-"""Endereços e limites, todos por variável de ambiente (valores padrão: rede do docker compose)."""
+"""Endereços e limites, todos por variável de ambiente (valores padrão: rede do docker compose).
+
+Camada: Config. Responde: onde ficam endereços, tempos e limites (variáveis de ambiente).
+"""
 
 from __future__ import annotations
 

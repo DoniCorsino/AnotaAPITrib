@@ -1,4 +1,7 @@
-"""TIPI: alíquota de IPI por NCM e EX. Para atualizar: `python scripts/atualizar_tipi.py` regrava dados/tipi.csv."""
+"""TIPI: alíquota de IPI por NCM e EX. Para atualizar: `python scripts/atualizar_tipi.py` regrava dados/tipi.csv.
+
+Camada: Tributo IPI. Responde: de onde vem a alíquota de IPI (TIPI).
+"""
 
 from __future__ import annotations
 

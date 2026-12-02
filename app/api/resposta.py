@@ -1,4 +1,7 @@
-"""Junta os tributos locais com o IBS/CBS da Receita: avisos, totais, valor da nota e grupo W03."""
+"""Junta os tributos locais com o IBS/CBS da Receita: avisos, totais, valor da nota e grupo W03.
+
+Camada: API (JSON de saída). Responde: onde o JSON de resposta é montado.
+"""
 
 from __future__ import annotations
 

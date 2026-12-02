@@ -1,4 +1,7 @@
-"""Lê os CSVs de dados. Cada tributo guarda os seus na pasta `dados/` do próprio pacote e lê com este leitor."""
+"""Lê os CSVs de dados. Cada tributo guarda os seus na pasta `dados/` do próprio pacote e lê com este leitor.
+
+Camada: Comum. Responde: como os CSVs de dados são lidos.
+"""
 
 from __future__ import annotations
 

@@ -1,4 +1,7 @@
-"""Escolhe a calculadora da Receita pelo regime: Simples Nacional ou regime regular."""
+"""Escolhe a calculadora da Receita pelo regime: Simples Nacional ou regime regular.
+
+Camada: Tributo IBS/CBS. Responde: qual calculadora da Receita atende cada regime.
+"""
 
 from __future__ import annotations
 
