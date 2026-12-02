@@ -17,7 +17,7 @@ from datetime import date
 from decimal import Decimal
 from pathlib import Path
 
-from app.comum import ufs
+from app.comum import aliquotas_produto, ufs
 from app.comum.dominio import (
     ZERO,
     Beneficio,
@@ -31,7 +31,6 @@ from app.comum.dominio import (
     pct,
 )
 from app.services.tributos.calculo import calcular
-from app.tributos.icms import tabelas as tabelas_icms
 from app.tributos.st import tabelas as tabelas_st
 
 TOLERANCIA = Decimal("0.01")  # a SEFAZ aceita ±0,01 nas validações de valor
@@ -345,7 +344,7 @@ class _Auditoria:
             informada, uf = _dec(imposto, "ICMSUFDest/pICMSUFDest"), self.uf_dest
         if informada is None or informada == 0:
             return None
-        produto = tabelas_icms.aliquota_produto(uf, ncm, self.data, final=self.consumidor_final)
+        produto = aliquotas_produto.aliquota_produto(uf, ncm, self.data, final=self.consumidor_final)
         esperada = produto.aliquota if produto else ufs.dados_uf(uf, self.data).aliquota_interna
         if informada == esperada:
             return None

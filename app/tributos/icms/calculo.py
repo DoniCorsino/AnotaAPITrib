@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 from decimal import Decimal
 
 from app.comum import ufs
 from app.comum.dominio import ZERO, Beneficio, Item, Nota, Regime, Tratamento, Tributo, centavos, pct
+from app.comum.icms_comum import Aplicado, aliquota_interna, avisar
 from app.tributos.icms import tabelas as tabelas_icms
 from app.tributos.st import tabelas as tabelas_st
 
@@ -26,51 +26,25 @@ def aliquota_interestadual(uf_origem: str, uf_destino: str, origem: int) -> tupl
     return Decimal(12), "Res. Senado 22/1989"
 
 
-@dataclass(frozen=True)
-class _Aplicado:
-    tratamento: Tratamento
-    percentual: Decimal
-    cbenef: str | None
-    fundamento: str
-    # redução que o destino aplica no DIFAL/ST (ex.: Conv. 52/91, cl. 5ª)
-    reducao_destino: Decimal
-
-
-def _interna(item: Item, uf: str, nota: Nota, st: bool = False) -> tuple[Decimal, Decimal, str, str]:
-    """(alíquota interna, FCP, fundamento, conferir): a do item, a do produto na UF ou a modal."""
-    dados = ufs.dados_uf(uf, nota.data)
-    if item.aliquota_icms is not None:
-        return item.aliquota_icms, dados.fcp, "alíquota interna informada para o produto", ""
-    if produto := tabelas_icms.aliquota_produto(uf, item.ncm, nota.data, final=nota.consumidor_final or st):
-        fcp = dados.fcp if produto.fcp is None else produto.fcp
-        return produto.aliquota, fcp, f"alíquota de {uf} para o produto ({produto.fundamento})", produto.condicao
-    return dados.aliquota_interna, dados.fcp, f"alíquota modal de {uf} ({dados.fonte})", ""
-
-
-def _avisar(extras: dict, texto: str):
-    if texto:
-        extras["conferir"] = "; ".join(filter(None, (extras.get("conferir"), texto)))
-
-
-def _beneficio(item: Item, nota: Nota, aliquota: Decimal) -> _Aplicado | None:
+def _beneficio(item: Item, nota: Nota, aliquota: Decimal) -> Aplicado | None:
     b = item.beneficio
     if b is None and item.ncm.startswith("4901"):
         # livros (NCM 4901): imunidade, CF/88, art. 150, VI, "d"; sem benefício informado vale a imunidade
-        return _Aplicado(Tratamento.NAO_TRIBUTADA, ZERO, None, "imunidade de livros (CF/88, art. 150, VI, d)", ZERO)
+        return Aplicado(Tratamento.NAO_TRIBUTADA, ZERO, None, "imunidade de livros (CF/88, art. 150, VI, d)", ZERO)
     if b is None and nota.destinatario.zfm and nota.interestadual:
-        return _Aplicado(Tratamento.ISENCAO, ZERO, None, _FUNDAMENTO_ZFM, ZERO)
+        return Aplicado(Tratamento.ISENCAO, ZERO, None, _FUNDAMENTO_ZFM, ZERO)
     if b is None:
         return None
     if isinstance(b, Beneficio):
         if b.tratamento == Tratamento.REDUCAO_BASE and not b.percentual:
             return None
-        return _Aplicado(b.tratamento, b.percentual, b.cbenef, b.fundamento, b.reducao_destino or ZERO)
+        return Aplicado(b.tratamento, b.percentual, b.cbenef, b.fundamento, b.reducao_destino or ZERO)
     emit, dest = nota.emitente.uf, nota.destinatario.uf
     regra = tabelas_icms.regra(b, item.ncm, emit, dest, aliquota, nota.data)
     destino = ZERO
     if emit != dest:
         try:
-            aliquota_dest = _interna(item, dest, nota)[0]
+            aliquota_dest = aliquota_interna(item, dest, nota)[0]
             interna = tabelas_icms.regra(b, item.ncm, dest, dest, aliquota_dest, nota.data)
             if interna.tratamento == Tratamento.REDUCAO_BASE:
                 destino = interna.percentual
@@ -78,7 +52,7 @@ def _beneficio(item: Item, nota: Nota, aliquota: Decimal) -> _Aplicado | None:
             pass  # regra sem versão interna: destino na base cheia
     if regra.tratamento == Tratamento.REDUCAO_BASE and not regra.percentual:
         return None
-    return _Aplicado(regra.tratamento, regra.percentual, regra.cbenef, regra.fundamento, destino)
+    return Aplicado(regra.tratamento, regra.percentual, regra.cbenef, regra.fundamento, destino)
 
 
 def calcular(nota: Nota, item: Item, valor_ipi: Decimal) -> dict[str, Tributo]:
@@ -91,7 +65,7 @@ def calcular(nota: Nota, item: Item, valor_ipi: Decimal) -> dict[str, Tributo]:
         aliquota, fundamento = aliquota_interestadual(emit.uf, dest.uf, item.origem)
         fcp, conferir = ZERO, ""  # FCP de origem não vai na interestadual
     else:
-        aliquota, fcp, fundamento, conferir = _interna(item, emit.uf, nota)
+        aliquota, fcp, fundamento, conferir = aliquota_interna(item, emit.uf, nota)
 
     beneficio = _beneficio(item, nota, aliquota)
     reducao = beneficio.percentual if beneficio and beneficio.tratamento == Tratamento.REDUCAO_BASE else ZERO
@@ -112,7 +86,7 @@ def calcular(nota: Nota, item: Item, valor_ipi: Decimal) -> dict[str, Tributo]:
         st = None
     else:
         tributos["ICMS"] = _proprio(base, base_cheia, aliquota, icms_cheio, beneficio, fundamento)
-        _avisar(tributos["ICMS"].extras, conferir)
+        avisar(tributos["ICMS"].extras, conferir)
         valor_fcp = ZERO
         if fcp and tributos["ICMS"].valor:
             valor_fcp = centavos(base * pct(fcp))
@@ -128,7 +102,7 @@ def calcular(nota: Nota, item: Item, valor_ipi: Decimal) -> dict[str, Tributo]:
     return tributos
 
 
-def _proprio(base, base_cheia, aliquota, icms_cheio, beneficio: _Aplicado | None, fundamento: str) -> Tributo:
+def _proprio(base, base_cheia, aliquota, icms_cheio, beneficio: Aplicado | None, fundamento: str) -> Tributo:
     if beneficio is None:
         return Tributo(base, aliquota, icms_cheio, "00", fundamento)
     extras: dict = {"cbenef": beneficio.cbenef} if beneficio.cbenef else {}
@@ -155,7 +129,7 @@ def _proprio(base, base_cheia, aliquota, icms_cheio, beneficio: _Aplicado | None
     raise AssertionError(beneficio.tratamento)
 
 
-def _simples(item: Item, nota: Nota, beneficio: _Aplicado | None, com_st: bool) -> Tributo:
+def _simples(item: Item, nota: Nota, beneficio: Aplicado | None, com_st: bool) -> Tributo:
     """LC 123, art. 13: ICMS no DAS, sem destaque."""
     if beneficio and beneficio.tratamento in (Tratamento.ISENCAO, Tratamento.NAO_TRIBUTADA):
         return Tributo(ZERO, ZERO, ZERO, "400", "não tributada pelo Simples Nacional; " + beneficio.fundamento)
@@ -201,14 +175,14 @@ def _difal(
     base_cheia: Decimal,
     aliquota_inter: Decimal,
     icms_origem: Decimal,
-    beneficio: _Aplicado | None,
+    beneficio: Aplicado | None,
 ) -> dict[str, Tributo]:
     """Venda a não contribuinte de outra UF (EC 87/2015)."""
     if nota.emitente.regime == Regime.SIMPLES:
         # STF, ADI 5.464
         return {}
     dest = nota.destinatario.uf
-    aliquota_dest, fcp, fundamento, conferir = _interna(item, dest, nota)
+    aliquota_dest, fcp, fundamento, conferir = aliquota_interna(item, dest, nota)
     dados = ufs.dados_uf(dest, nota.data)
     metodo = nota.metodo_difal or dados.difal_base
     reducao = beneficio.reducao_destino if beneficio else ZERO
@@ -245,7 +219,7 @@ def _difal(
         extras["reducao_base_destino"] = reducao
     if not nota.metodo_difal and not dados.difal_conferido:
         extras["conferir"] = f"método do DIFAL de {dest} sem confirmação em fonte oficial da UF"
-    _avisar(extras, conferir)
+    avisar(extras, conferir)
     modo = {
         "unica": "base única",
         "dupla": "base dupla",
@@ -274,7 +248,7 @@ def _substituicao(
     aliquota_propria: Decimal,
     icms_proprio: Decimal,
     fcp_proprio: Decimal,
-    beneficio: _Aplicado | None,
+    beneficio: Aplicado | None,
 ) -> dict[str, Tributo] | None:
     dest = nota.destinatario
     revenda = dest.contribuinte_icms and not nota.consumidor_final
@@ -305,8 +279,8 @@ def _substituicao(
     if acordo:
         origem_mva += f"; {acordo.fundamento}"
 
-    aliquota_dest, fcp, _, conferir = _interna(item, dest.uf, nota, st=True)
-    _avisar(extras, conferir)
+    aliquota_dest, fcp, _, conferir = aliquota_interna(item, dest.uf, nota, st=True)
+    avisar(extras, conferir)
     mva_aplicada = mva
     # sem ajuste para o Simples (Conv. 142/18, cl. 11ª, §1º) nem com interna ≤ inter (Prot. 41/08, §7º)
     # ALQ intra da fórmula inclui o FECP (RJ: 20% + 2% = 22%, Consulta SEFAZ-RJ 58/2024)
