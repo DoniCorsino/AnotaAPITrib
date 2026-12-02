@@ -1,0 +1,7 @@
+{
+  "chamadas_receita": [],
+  "resposta": {
+    "erro": "'mei' is not a valid Regime"
+  },
+  "status": 422
+}

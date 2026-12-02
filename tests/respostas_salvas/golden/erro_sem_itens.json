@@ -1,0 +1,9 @@
+{
+  "chamadas_receita": [],
+  "resposta": {
+    "code": "SVC-100",
+    "erro": "a nota precisa de ao menos um item",
+    "pointer": "#/itens"
+  },
+  "status": 422
+}

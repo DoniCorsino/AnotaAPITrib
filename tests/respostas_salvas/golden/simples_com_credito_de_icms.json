@@ -1,0 +1,89 @@
+{
+  "chamadas_receita": [
+    {
+      "corpo": {
+        "CRT": "1",
+        "data": "2027-03-15",
+        "id": "<id>",
+        "itens": [
+          {
+            "baseCalculo": "1000.00",
+            "cAtivSN": "01",
+            "cClassTrib": "000001",
+            "ncm": "84713012",
+            "numero": 1,
+            "pCBSSN": "0.90",
+            "pIBSSN": "0.10",
+            "valorImpostoSeletivo": "0.00"
+          }
+        ],
+        "tpDoc": "55",
+        "versao": "2.0.0"
+      },
+      "url": "http://simples-nacional:8082/api/calculadora/observabilidade/simples-nacional"
+    }
+  ],
+  "resposta": {
+    "bases": {
+      "IBS_CBS": "100.00"
+    },
+    "calculadora_ibs_cbs": "simples-nacional",
+    "estado_ibs_cbs": "COMPLETO",
+    "itens": [
+      {
+        "cclass_trib_sugeridos": [],
+        "ibs_cbs": {
+          "base_calculo": "100.00",
+          "cbs": {
+            "aliquota": "0.90",
+            "valor": "0.90"
+          },
+          "erros": [],
+          "estado": "CALCULADO",
+          "ibs": {
+            "aliquota": "0.10",
+            "valor": "0.10"
+          },
+          "oficial": {
+            "pCBSSN": "0.90",
+            "pIBSSN": "0.10",
+            "vBC": "100.00",
+            "vCBSPendSusp": "0.00",
+            "vCBSSN": "0.90",
+            "vIBSPendSusp": "0.00",
+            "vIBSSN": "0.10"
+          },
+          "pendente_suspenso": {
+            "cbs": "0.00",
+            "ibs": "0.00"
+          }
+        },
+        "ncm": "84713012",
+        "numero": 1,
+        "tributos": {
+          "ICMS": {
+            "aliquota": "0",
+            "base": "0",
+            "cst": "101",
+            "extras": {
+              "aliquota_credito": "2.5",
+              "valor_credito": "25.00"
+            },
+            "fundamento": "Simples Nacional com permissão de crédito (LC 123/2006, art. 23)",
+            "valor": "0"
+          }
+        },
+        "valor_operacao": "1000",
+        "valor_total": "1000"
+      }
+    ],
+    "totais": {
+      "CBS": "0.90",
+      "IBS": "0.10",
+      "ICMS": "0"
+    },
+    "valor_nota": "1000",
+    "valor_nota_inclui_ibs_cbs": false
+  },
+  "status": 200
+}

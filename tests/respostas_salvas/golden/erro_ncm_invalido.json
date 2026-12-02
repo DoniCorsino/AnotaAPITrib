@@ -1,0 +1,7 @@
+{
+  "chamadas_receita": [],
+  "resposta": {
+    "erro": "NCM deve ter 8 dígitos: '123'"
+  },
+  "status": 422
+}

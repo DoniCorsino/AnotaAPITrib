@@ -1,0 +1,186 @@
+{
+  "chamadas_receita": [
+    {
+      "corpo": {
+        "dhFatoGerador": "2026-10-23T00:00:00-03:00",
+        "id": "<id>",
+        "itens": [
+          {
+            "cClassTrib": "000001",
+            "cst": "000",
+            "gComponentesBC": {
+              "vCOFINS": 62.32,
+              "vDesc": 0.0,
+              "vFrete": 0.0,
+              "vICMS": 180.0,
+              "vOutro": 0.0,
+              "vPIS": 13.53,
+              "vProd": 1000.0,
+              "vSeg": 0.0
+            },
+            "ncm": "84713012",
+            "numero": 1
+          },
+          {
+            "cClassTrib": "000001",
+            "cst": "000",
+            "gComponentesBC": {
+              "vCOFINS": 12.46,
+              "vDesc": 0.0,
+              "vFrete": 0.0,
+              "vICMS": 36.0,
+              "vOutro": 0.0,
+              "vPIS": 2.71,
+              "vProd": 200.0,
+              "vSeg": 0.0
+            },
+            "ncm": "84713012",
+            "numero": 2
+          }
+        ],
+        "municipio": 3550308,
+        "tpDoc": 55,
+        "uf": "SP",
+        "versao": "1.0.0"
+      },
+      "url": "http://regime-regular:8080/api/calculadora/observabilidade/regime-geral"
+    }
+  ],
+  "resposta": {
+    "bases": {
+      "IBS_CBS": null
+    },
+    "calculadora_ibs_cbs": "regime-regular",
+    "estado_ibs_cbs": "PARCIAL",
+    "itens": [
+      {
+        "cclass_trib_sugeridos": [],
+        "ibs_cbs": {
+          "base_calculo": "100.00",
+          "cbs": {
+            "aliquota": "0.9000",
+            "valor": "0.90"
+          },
+          "erros": [],
+          "estado": "CALCULADO",
+          "ibs": {
+            "valor": "0.10"
+          },
+          "ibs_mun": {
+            "aliquota": "0.0000",
+            "valor": "0.00"
+          },
+          "ibs_uf": {
+            "aliquota": "0.1000",
+            "valor": "0.10"
+          },
+          "oficial": {
+            "IBSCBS": {
+              "CST": "000",
+              "cClassTrib": "000001",
+              "gIBSCBS": {
+                "gCBS": {
+                  "pCBS": "0.9000",
+                  "vCBS": "0.90"
+                },
+                "gIBSMun": {
+                  "pIBSMun": "0.0000",
+                  "vIBSMun": "0.00"
+                },
+                "gIBSUF": {
+                  "pIBSUF": "0.1000",
+                  "vIBSUF": "0.10"
+                },
+                "vBC": "100.00",
+                "vIBS": "0.10"
+              }
+            }
+          }
+        },
+        "ncm": "84713012",
+        "numero": 1,
+        "tributos": {
+          "COFINS": {
+            "aliquota": "7.6",
+            "base": "820.00",
+            "cst": "01",
+            "extras": {},
+            "fundamento": "não cumulativo (Leis 10.637/2002 e 10.833/2003); base sem o ICMS (STF, Tema 69)",
+            "valor": "62.32"
+          },
+          "ICMS": {
+            "aliquota": "18",
+            "base": "1000.00",
+            "cst": "00",
+            "extras": {},
+            "fundamento": "alíquota modal de SP (Lei SP 6.374/1989, art. 34, I (red. Lei 13.230/2008))",
+            "valor": "180.00"
+          },
+          "PIS": {
+            "aliquota": "1.65",
+            "base": "820.00",
+            "cst": "01",
+            "extras": {},
+            "fundamento": "não cumulativo (Leis 10.637/2002 e 10.833/2003); base sem o ICMS (STF, Tema 69)",
+            "valor": "13.53"
+          }
+        },
+        "valor_operacao": "1000",
+        "valor_total": "1000"
+      },
+      {
+        "cclass_trib_sugeridos": [],
+        "ibs_cbs": {
+          "erros": [
+            {
+              "code": "REG-037",
+              "detail": "item recusado"
+            }
+          ],
+          "estado": "INCONSISTENCIA_ENTRADA",
+          "oficial": null
+        },
+        "ncm": "84713012",
+        "numero": 2,
+        "tributos": {
+          "COFINS": {
+            "aliquota": "7.6",
+            "base": "164.00",
+            "cst": "01",
+            "extras": {},
+            "fundamento": "não cumulativo (Leis 10.637/2002 e 10.833/2003); base sem o ICMS (STF, Tema 69)",
+            "valor": "12.46"
+          },
+          "ICMS": {
+            "aliquota": "18",
+            "base": "200.00",
+            "cst": "00",
+            "extras": {},
+            "fundamento": "alíquota modal de SP (Lei SP 6.374/1989, art. 34, I (red. Lei 13.230/2008))",
+            "valor": "36.00"
+          },
+          "PIS": {
+            "aliquota": "1.65",
+            "base": "164.00",
+            "cst": "01",
+            "extras": {},
+            "fundamento": "não cumulativo (Leis 10.637/2002 e 10.833/2003); base sem o ICMS (STF, Tema 69)",
+            "valor": "2.71"
+          }
+        },
+        "valor_operacao": "200",
+        "valor_total": "200"
+      }
+    ],
+    "totais": {
+      "CBS": null,
+      "COFINS": "74.78",
+      "IBS": null,
+      "ICMS": "216.00",
+      "PIS": "16.24"
+    },
+    "valor_nota": "1200",
+    "valor_nota_inclui_ibs_cbs": false
+  },
+  "status": 200
+}

@@ -1,0 +1,7 @@
+{
+  "chamadas_receita": [],
+  "resposta": {
+    "erro": "regime desconhecido: 'lucro' (use real, presumido, simples ou mei)"
+  },
+  "status": 422
+}

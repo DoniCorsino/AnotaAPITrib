@@ -2,13 +2,13 @@
 
 ## 1. Linha de base
 
-- [ ] 1.0 Confirmar com o usuário que a unificação em `app/` está commitada, criar a branch `organiza-codigo-mvc` e verificar que `git status` está limpo
-- [ ] 1.1 Rodar `python -m pytest tests -q` e anotar a contagem de testes passando; verificar que o número está registrado para comparar no fim de cada grupo
-- [ ] 1.2 Buscar `legado` em `docs/api-json.md` e nos asserts de `tests/` e listar as ocorrências que são chave do JSON público; verificar que a lista existe antes do grupo 9
-- [ ] 1.3 Listar quem importa cada função de `app/models/tabelas.py` (`grep`) e quem lê cada CSV de `app/dados/`; verificar que cada função e cada CSV tem um tributo dono, incluindo `listas/*.csv`
+- [x] 1.0 Confirmar com o usuário que a unificação em `app/` está commitada, criar a branch `organiza-codigo-mvc` e verificar que `git status` está limpo
+- [x] 1.1 Rodar `python -m pytest tests -q` e anotar a contagem de testes passando; verificar que o número está registrado para comparar no fim de cada grupo
+- [x] 1.2 Buscar `legado` em `docs/api-json.md` e nos asserts de `tests/` e listar as ocorrências que são chave do JSON público; verificar que a lista existe antes do grupo 9
+- [x] 1.3 Listar quem importa cada função de `app/models/tabelas.py` (`grep`) e quem lê cada CSV de `app/dados/`; verificar que cada função e cada CSV tem um tributo dono, incluindo `listas/*.csv`
 
-- [ ] 1.4 Criar `tests/respostas_salvas/` com entrada e saída JSON de notas cobrindo SP→SP, SP→RJ, ST, DIFAL (cada base), Simples, MEI, exportação e erro da Receita (Receita simulada), mais o teste que compara a resposta atual com a salva; verificar que o teste passa antes de qualquer movimento
-- [ ] 1.5 Criar `tests/test_csvs.py` que abre todos os CSVs de `app/` pelo leitor e falha se existir `.csv` fora das pastas previstas; verificar que passa no estado atual
+- [x] 1.4 Criar `tests/respostas_salvas/` com entrada e saída JSON de notas cobrindo SP→SP, SP→RJ, ST, DIFAL (cada base), Simples, MEI, exportação e erro da Receita (Receita simulada), mais o teste que compara a resposta atual com a salva; verificar que o teste passa antes de qualquer movimento
+- [x] 1.5 Criar `tests/test_csvs.py` que abre todos os CSVs de `app/` pelo leitor e falha se existir `.csv` fora das pastas previstas; verificar que passa no estado atual
 
 ## 2. Núcleo `comum/`
 

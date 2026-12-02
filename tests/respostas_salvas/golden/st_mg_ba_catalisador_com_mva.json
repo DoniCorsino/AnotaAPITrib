@@ -1,0 +1,168 @@
+{
+  "chamadas_receita": [
+    {
+      "corpo": {
+        "dhFatoGerador": "2026-10-23T00:00:00-03:00",
+        "id": "<id>",
+        "itens": [
+          {
+            "cClassTrib": "000001",
+            "cst": "000",
+            "gComponentesBC": {
+              "vCOFINS": 70.68,
+              "vDesc": 0.0,
+              "vFrete": 0.0,
+              "vICMS": 70.0,
+              "vOutro": 0.0,
+              "vPIS": 15.35,
+              "vProd": 1000.0,
+              "vSeg": 0.0
+            },
+            "ncm": "38151210",
+            "numero": 1
+          }
+        ],
+        "municipio": 2927408,
+        "tpDoc": 55,
+        "uf": "BA",
+        "versao": "1.0.0"
+      },
+      "url": "http://regime-regular:8080/api/calculadora/observabilidade/regime-geral"
+    }
+  ],
+  "resposta": {
+    "bases": {
+      "IBS_CBS": "100.00"
+    },
+    "calculadora_ibs_cbs": "regime-regular",
+    "estado_ibs_cbs": "COMPLETO",
+    "itens": [
+      {
+        "cclass_trib_sugeridos": [],
+        "ibs_cbs": {
+          "base_calculo": "100.00",
+          "cbs": {
+            "aliquota": "0.9000",
+            "valor": "0.90"
+          },
+          "erros": [],
+          "estado": "CALCULADO",
+          "ibs": {
+            "valor": "0.10"
+          },
+          "ibs_mun": {
+            "aliquota": "0.0000",
+            "valor": "0.00"
+          },
+          "ibs_uf": {
+            "aliquota": "0.1000",
+            "valor": "0.10"
+          },
+          "oficial": {
+            "IBSCBS": {
+              "CST": "000",
+              "cClassTrib": "000001",
+              "gIBSCBS": {
+                "gCBS": {
+                  "pCBS": "0.9000",
+                  "vCBS": "0.90"
+                },
+                "gIBSMun": {
+                  "pIBSMun": "0.0000",
+                  "vIBSMun": "0.00"
+                },
+                "gIBSUF": {
+                  "pIBSUF": "0.1000",
+                  "vIBSUF": "0.10"
+                },
+                "vBC": "100.00",
+                "vIBS": "0.10"
+              }
+            }
+          }
+        },
+        "ncm": "38151210",
+        "numero": 1,
+        "tributos": {
+          "COFINS": {
+            "aliquota": "7.6",
+            "base": "930.00",
+            "cst": "01",
+            "extras": {},
+            "fundamento": "não cumulativo (Leis 10.637/2002 e 10.833/2003); base sem o ICMS (STF, Tema 69)",
+            "valor": "70.68"
+          },
+          "ICMS": {
+            "aliquota": "7",
+            "base": "1000.00",
+            "cst": "10",
+            "extras": {},
+            "fundamento": "Res. Senado 22/1989 (S/SE para N/NE/CO/ES)",
+            "valor": "70.00"
+          },
+          "ICMS_ST": {
+            "aliquota": "20.5",
+            "base": "1754.72",
+            "cst": null,
+            "extras": {
+              "icms_proprio_deduzido": "70.00",
+              "modalidade_base": "4",
+              "mva_aplicada": "75.4717",
+              "mva_original": "50"
+            },
+            "fundamento": "MVA informada; Prot. ICMS 41/2008 (autopeças); SP excluído pelo Prot. 93/26; LC 87/1996, art. 8º, II; Conv. ICMS 142/2018",
+            "valor": "289.72"
+          },
+          "PIS": {
+            "aliquota": "1.65",
+            "base": "930.00",
+            "cst": "01",
+            "extras": {},
+            "fundamento": "não cumulativo (Leis 10.637/2002 e 10.833/2003); base sem o ICMS (STF, Tema 69)",
+            "valor": "15.35"
+          }
+        },
+        "valor_operacao": "1000",
+        "valor_total": "1289.72"
+      }
+    ],
+    "totais": {
+      "CBS": "0.90",
+      "COFINS": "70.68",
+      "IBS": "0.10",
+      "ICMS": "70.00",
+      "ICMS_ST": "289.72",
+      "PIS": "15.35"
+    },
+    "valor_nota": "1289.72",
+    "valor_nota_inclui_ibs_cbs": false,
+    "w03": {
+      "IBSCBSTot": {
+        "gCBS": {
+          "vCBS": "0.90",
+          "vCredPres": "0.00",
+          "vCredPresCondSus": "0.00",
+          "vDevTrib": "0.00",
+          "vDif": "0.00"
+        },
+        "gIBS": {
+          "gIBSMun": {
+            "vDevTrib": "0.00",
+            "vDif": "0.00",
+            "vIBSMun": "0.00"
+          },
+          "gIBSUF": {
+            "vDevTrib": "0.00",
+            "vDif": "0.00",
+            "vIBSUF": "0.10"
+          },
+          "vCredPres": "0.00",
+          "vCredPresCondSus": "0.00",
+          "vIBS": "0.10"
+        },
+        "vBCIBSCBS": "100.00"
+      }
+    }
+  },
+  "status": 200
+}
