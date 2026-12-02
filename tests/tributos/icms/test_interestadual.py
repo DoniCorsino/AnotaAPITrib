@@ -1,6 +1,6 @@
 import pytest
 
-from app.services.tributos.icms import aliquota_interestadual
+from app.tributos.icms.calculo import aliquota_interestadual
 
 SUL_SUDESTE_SEM_ES = ["MG", "PR", "RJ", "RS", "SC", "SP"]
 NORTE_NORDESTE_CO_ES = [

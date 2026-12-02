@@ -8,6 +8,7 @@ from decimal import Decimal
 from app.comum import ufs
 from app.comum.dominio import ZERO, Beneficio, Item, Nota, Regime, Tratamento, Tributo, centavos, pct
 from app.models import tabelas
+from app.tributos.icms import tabelas as tabelas_icms
 
 # Res. SF 22/1989: 7% saindo daqui para N/NE/CO/ES
 _SUL_SUDESTE_SEM_ES = frozenset(["MG", "PR", "RJ", "RS", "SC", "SP"])
@@ -40,7 +41,7 @@ def _interna(item: Item, uf: str, nota: Nota, st: bool = False) -> tuple[Decimal
     dados = ufs.dados_uf(uf, nota.data)
     if item.aliquota_icms is not None:
         return item.aliquota_icms, dados.fcp, "alíquota interna informada para o produto", ""
-    if produto := tabelas.aliquota_produto(uf, item.ncm, nota.data, final=nota.consumidor_final or st):
+    if produto := tabelas_icms.aliquota_produto(uf, item.ncm, nota.data, final=nota.consumidor_final or st):
         fcp = dados.fcp if produto.fcp is None else produto.fcp
         return produto.aliquota, fcp, f"alíquota de {uf} para o produto ({produto.fundamento})", produto.condicao
     return dados.aliquota_interna, dados.fcp, f"alíquota modal de {uf} ({dados.fonte})", ""
@@ -65,12 +66,12 @@ def _beneficio(item: Item, nota: Nota, aliquota: Decimal) -> _Aplicado | None:
             return None
         return _Aplicado(b.tratamento, b.percentual, b.cbenef, b.fundamento, b.reducao_destino or ZERO)
     emit, dest = nota.emitente.uf, nota.destinatario.uf
-    regra = tabelas.regra(b, item.ncm, emit, dest, aliquota, nota.data)
+    regra = tabelas_icms.regra(b, item.ncm, emit, dest, aliquota, nota.data)
     destino = ZERO
     if emit != dest:
         try:
             aliquota_dest = _interna(item, dest, nota)[0]
-            interna = tabelas.regra(b, item.ncm, dest, dest, aliquota_dest, nota.data)
+            interna = tabelas_icms.regra(b, item.ncm, dest, dest, aliquota_dest, nota.data)
             if interna.tratamento == Tratamento.REDUCAO_BASE:
                 destino = interna.percentual
         except ValueError:

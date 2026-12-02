@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import csv
 from datetime import date
+from functools import cache
 from importlib import resources
 
 
@@ -18,3 +19,9 @@ def vigente(linha: dict[str, str], data: date) -> bool:
     inicio = date.fromisoformat(linha["vigencia_inicio"])
     fim = linha.get("vigencia_fim") or ""
     return inicio <= data and (not fim or data <= date.fromisoformat(fim))
+
+
+@cache
+def lista_ncms(nome: str) -> tuple[str, ...]:
+    """NCMs de uma lista de comum/dados/listas (anexos da LC 214, convênios, leis), usadas por mais de um tributo."""
+    return tuple(linha["ncm"] for linha in ler("app.comum", f"listas/{nome}.csv"))

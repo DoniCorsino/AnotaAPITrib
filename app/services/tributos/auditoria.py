@@ -32,6 +32,7 @@ from app.comum.dominio import (
 )
 from app.models import tabelas
 from app.services.tributos.calculo import calcular
+from app.tributos.icms import tabelas as tabelas_icms
 
 TOLERANCIA = Decimal("0.01")  # a SEFAZ aceita ±0,01 nas validações de valor
 _SEM_PIS_COFINS = {"04": "monofasico", "06": "aliquota_zero", "07": "isenta", "09": "suspensao"}
@@ -344,7 +345,7 @@ class _Auditoria:
             informada, uf = _dec(imposto, "ICMSUFDest/pICMSUFDest"), self.uf_dest
         if informada is None or informada == 0:
             return None
-        produto = tabelas.aliquota_produto(uf, ncm, self.data, final=self.consumidor_final)
+        produto = tabelas_icms.aliquota_produto(uf, ncm, self.data, final=self.consumidor_final)
         esperada = produto.aliquota if produto else ufs.dados_uf(uf, self.data).aliquota_interna
         if informada == esperada:
             return None

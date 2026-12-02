@@ -27,8 +27,8 @@
 
 ## 5. Módulo `icms`
 
-- [ ] 5.1 Criar `tributos/icms/tabelas.py` com `aliquota_produto`, `AliquotaProduto`, `regra`, `Regra` e auxiliares, e mover `aliquotas_produto.csv` e `beneficios.csv` para `tributos/icms/dados/`; verificar que os testes `test_aliquotas_produto` e `test_regras` (movidos para `tests/tributos/icms/`) passam
-- [ ] 5.2 Mover `services/tributos/icms.py` para `tributos/icms/calculo.py` ainda inteiro (com DIFAL e ST dentro) e mover `test_interestadual.py`; verificar que `pytest` passa com a contagem da linha de base
+- [x] 5.1 Criar `tributos/icms/tabelas.py` com `aliquota_produto`, `AliquotaProduto`, `regra`, `Regra` e auxiliares, e mover `aliquotas_produto.csv` e `beneficios.csv` para `tributos/icms/dados/`; verificar que os testes `test_aliquotas_produto` e `test_regras` (movidos para `tests/tributos/icms/`) passam
+- [x] 5.2 Mover `services/tributos/icms.py` para `tributos/icms/calculo.py` ainda inteiro (com DIFAL e ST dentro) e mover `test_interestadual.py`; verificar que `pytest` passa com a contagem da linha de base
 
 ## 6. Módulos `st` e `difal`
 

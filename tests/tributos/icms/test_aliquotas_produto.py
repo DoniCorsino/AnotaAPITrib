@@ -6,8 +6,8 @@ from decimal import Decimal as D
 import pytest
 
 from app.comum.dominio import Item, Nota, Participante
-from app.models import tabelas
 from app.services.tributos.calculo import calcular
+from app.tributos.icms import tabelas as tabelas_icms
 from app.tributos.ipi import tabelas as tabelas_ipi
 
 HOJE = date(2026, 10, 23)
@@ -61,7 +61,7 @@ def test_perfume_em_mg_com_fem_ate_2026():
     final = icms("MG", "MG", "33049910", final=True)
     assert (final["ICMS"].aliquota, final["FCP"].aliquota) == (D(25), D(2))
     assert "FCP" not in icms("MG", "MG", "33049910")
-    depois = tabelas.aliquota_produto("MG", "33049910", date(2027, 1, 1), final=True)
+    depois = tabelas_icms.aliquota_produto("MG", "33049910", date(2027, 1, 1), final=True)
     assert (depois.aliquota, depois.fcp) == (D(25), None)
 
 
@@ -72,7 +72,7 @@ def test_xampu_em_mg_sem_fem():
 
 def test_tabela_sem_codigo_que_sumiu_da_ncm():
     tipi = {ncm for ncm, _ in tabelas_ipi._tipi()}
-    for linha in tabelas._aliquotas_produto():
+    for linha in tabelas_icms._aliquotas_produto():
         for codigo in filter(None, linha["ncm"].split("|") + linha["excecoes"].split("|")):
             assert any(n.startswith(codigo) for n in tipi), (linha["uf"], codigo)
         assert linha["destinatario"] in ("", "final", "nao_final")
