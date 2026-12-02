@@ -7,8 +7,8 @@ import pytest
 
 from app.comum import leitor
 from app.comum.dominio import Tratamento
-from app.models import tabelas
 from app.tributos.icms import tabelas as tabelas_icms
+from app.tributos.st import tabelas as tabelas_st
 
 HOJE = date(2026, 10, 23)
 MAQUINA = "84378010"  # Anexo I do Conv. 52/91 (máquinas para a indústria de moagem de grãos)
@@ -100,18 +100,18 @@ def test_listas_do_conv52_91_tem_ncm_valido():
     [("1000100", "25221000"), ("2100100", "73211100"), ("0100100", "38151210"), ("1300100", "30049099")],
 )
 def test_cest_compativel(cest, ncm):
-    tabelas.conferir_cest(cest, ncm)
+    tabelas_st.conferir_cest(cest, ncm)
 
 
 def test_cest_incompativel_ou_inexistente():
     with pytest.raises(ValueError, match="não pertence"):
-        tabelas.conferir_cest("2100100", "25221000")
+        tabelas_st.conferir_cest("2100100", "25221000")
     with pytest.raises(ValueError, match="não existe"):
-        tabelas.conferir_cest("9999999", "25221000")
+        tabelas_st.conferir_cest("9999999", "25221000")
 
 
 def test_tabela_cest_sem_redacao_antiga():
-    cests = tabelas._cest()
+    cests = tabelas_st._cest()
     assert 1000 <= len(cests) <= 1100
     assert all(len(c) == 7 and c.isdigit() for c in cests)
 
@@ -126,10 +126,10 @@ def test_tabela_cest_sem_redacao_antiga():
     ],
 )
 def test_mva_de_sp_por_vigencia(cest, data, esperado):
-    ncm = tabelas._cest()[cest][0].ljust(8, "0")
-    assert tabelas.mva("SP", ncm, cest, data)[0] == esperado
+    ncm = tabelas_st._cest()[cest][0].ljust(8, "0")
+    assert tabelas_st.mva("SP", ncm, cest, data)[0] == esperado
 
 
 def test_mva_inexistente_fora_da_vigencia_ou_da_uf():
-    assert tabelas.mva("SP", "73211100", "2100100", date(2026, 7, 31)) is None
-    assert tabelas.mva("RJ", "25221000", "1000100", date(2026, 10, 23)) is None
+    assert tabelas_st.mva("SP", "73211100", "2100100", date(2026, 7, 31)) is None
+    assert tabelas_st.mva("RJ", "25221000", "1000100", date(2026, 10, 23)) is None

@@ -32,7 +32,7 @@
 
 ## 6. Módulos `st` e `difal`
 
-- [ ] 6.1 Criar `tributos/st/` com `tabelas.py` (`mva`, `acordo_st`, `conferir_cest`, `AcordoST`) e `dados/{mva,st_acordos,cest}.csv`; mover `test_st_acordos.py` para `tests/tributos/st/`; verificar que o teste passa e que `scripts/atualizar_convenios.py` grava nos CSVs novos
+- [x] 6.1 Criar `tributos/st/` com `tabelas.py` (`mva`, `acordo_st`, `conferir_cest`, `AcordoST`) e `dados/{mva,st_acordos,cest}.csv`; mover `test_st_acordos.py` para `tests/tributos/st/`; verificar que o teste passa e que `scripts/atualizar_convenios.py` grava nos CSVs novos
 - [ ] 6.2 Extrair `_substituicao` de `icms/calculo.py` para `tributos/st/calculo.py` sem editar o corpo; verificar que os testes de ST e `pytest` passam com a contagem da linha de base
 - [ ] 6.3 Extrair `_difal` e `_cruzar_difal` para `tributos/difal/calculo.py`, importando só de `comum/` (nunca de `icms/`), e mover `test_difal_oficial.py` para `tests/tributos/difal/`; verificar que `pytest` passa e que não há import circular (`python -c "import app.main"`)
 

@@ -7,8 +7,8 @@ from decimal import Decimal
 
 from app.comum import ufs
 from app.comum.dominio import ZERO, Beneficio, Item, Nota, Regime, Tratamento, Tributo, centavos, pct
-from app.models import tabelas
 from app.tributos.icms import tabelas as tabelas_icms
+from app.tributos.st import tabelas as tabelas_st
 
 # Res. SF 22/1989: 7% saindo daqui para N/NE/CO/ES
 _SUL_SUDESTE_SEM_ES = frozenset(["MG", "PR", "RJ", "RS", "SC", "SP"])
@@ -84,7 +84,7 @@ def _beneficio(item: Item, nota: Nota, aliquota: Decimal) -> _Aplicado | None:
 def calcular(nota: Nota, item: Item, valor_ipi: Decimal) -> dict[str, Tributo]:
     emit, dest = nota.emitente, nota.destinatario
     if item.cest:
-        tabelas.conferir_cest(item.cest, item.ncm)
+        tabelas_st.conferir_cest(item.cest, item.ncm)
     # CF 155, §2º, XI: IPI fora da base só entre contribuintes, para revenda ou industrialização
     base_cheia = item.valor_operacao + (valor_ipi if nota.consumidor_final else ZERO)
     if nota.interestadual:
@@ -281,7 +281,7 @@ def _substituicao(
     acordo = None
     if nota.interestadual and item.cest:
         # Conv. 142/18, cl. 2ª: na interestadual, ST só entre signatárias do acordo do segmento
-        acordo = tabelas.acordo_st(item.cest, nota.emitente.uf, dest.uf, nota.data)
+        acordo = tabelas_st.acordo_st(item.cest, nota.emitente.uf, dest.uf, nota.data)
     extras: dict = {}
     if item.mva is not None:
         if not revenda:
@@ -292,7 +292,7 @@ def _substituicao(
     elif revenda and item.cest and (acordo or not nota.interestadual):
         if acordo and acordo.base != "mva":
             raise ValueError(f"ST pelo {acordo.ato} tem base por preço (PMPF ou preço sugerido): não calculada aqui")
-        achado = tabelas.mva(dest.uf, item.ncm, item.cest, nota.data)
+        achado = tabelas_st.mva(dest.uf, item.ncm, item.cest, nota.data)
         if achado is None and acordo and acordo.mva is not None:
             achado = acordo.mva, f"MVA do {acordo.ato}"
         if achado is None:

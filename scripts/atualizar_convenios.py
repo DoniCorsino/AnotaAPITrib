@@ -13,7 +13,8 @@ from html.parser import HTMLParser
 from pathlib import Path
 
 CONFAZ = "https://www.confaz.fazenda.gov.br/legislacao/convenios/"
-DADOS = Path(__file__).resolve().parent.parent / "app" / "dados"
+DADOS = Path(__file__).resolve().parent.parent / "app" / "tributos" / "st" / "dados"
+LISTAS = Path(__file__).resolve().parent.parent / "app" / "comum" / "dados" / "listas"
 NCM = re.compile(r"\b\d{4}(?:\.\d{1,2}(?:\.\d{1,2})?)?\b")
 
 
@@ -128,7 +129,7 @@ def _gravar(caminho: Path, cabecalho, linhas):
         escritor = csv.writer(f, lineterminator="\n")
         escritor.writerow(cabecalho)
         escritor.writerows(linhas)
-    print(f"{caminho.relative_to(DADOS)}: {len(linhas)} linhas")
+    print(f"{caminho.relative_to(DADOS.parents[3])}: {len(linhas)} linhas")
 
 
 def main():
@@ -136,7 +137,7 @@ def main():
     _gravar(DADOS / "cest.csv", ["cest", "ncm", "segmento", "descricao"], cest(_html("2018/CV142_18", pasta)))
     anexos = conv52(_html("1991/CV052_91", pasta))
     for anexo, linhas in anexos.items():
-        _gravar(DADOS / "listas" / f"conv52_91_anexo_{anexo.lower()}.csv", ["item", "ncm", "descricao"], linhas)
+        _gravar(LISTAS / f"conv52_91_anexo_{anexo.lower()}.csv", ["item", "ncm", "descricao"], linhas)
 
 
 if __name__ == "__main__":

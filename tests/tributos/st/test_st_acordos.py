@@ -6,9 +6,9 @@ from decimal import Decimal as D
 import pytest
 
 from app.comum.dominio import Item, Nota, Participante
-from app.models import tabelas
 from app.services.tributos.auditoria import auditar
 from app.services.tributos.calculo import calcular
+from app.tributos.st import tabelas as tabelas_st
 from tests.regras.nfe import item, nfe
 
 HOJE = date(2026, 10, 23)
@@ -41,19 +41,19 @@ def test_cimento_mva_do_protocolo():
 
 
 def test_agua_fora_para_sp_e_destino_pr_mas_refrigerante_nao():
-    assert tabelas.acordo_st("0300300", "SP", "RJ", HOJE) is None  # Prot. 42/26
-    assert tabelas.acordo_st("0300300", "RJ", "PR", HOJE) is None  # Prot. 3/25
-    assert tabelas.acordo_st("0300300", "RJ", "BA", HOJE).codigo == "prot11_91"
-    assert tabelas.acordo_st("0301000", "SP", "RJ", HOJE).codigo == "prot11_91"
+    assert tabelas_st.acordo_st("0300300", "SP", "RJ", HOJE) is None  # Prot. 42/26
+    assert tabelas_st.acordo_st("0300300", "RJ", "PR", HOJE) is None  # Prot. 3/25
+    assert tabelas_st.acordo_st("0300300", "RJ", "BA", HOJE).codigo == "prot11_91"
+    assert tabelas_st.acordo_st("0301000", "SP", "RJ", HOJE).codigo == "prot11_91"
 
 
 def test_pneus_rs_sai_em_2027():
-    assert tabelas.acordo_st("1600100", "RS", "PR", date(2026, 12, 31)).codigo == "conv102_17"
-    assert tabelas.acordo_st("1600100", "RS", "PR", date(2027, 1, 1)) is None
+    assert tabelas_st.acordo_st("1600100", "RS", "PR", date(2026, 12, 31)).codigo == "conv102_17"
+    assert tabelas_st.acordo_st("1600100", "RS", "PR", date(2027, 1, 1)) is None
 
 
 def test_cest_excluido_do_acordo():
-    assert tabelas.acordo_st("0101900", "MG", "RJ", HOJE) is None
+    assert tabelas_st.acordo_st("0101900", "MG", "RJ", HOJE) is None
 
 
 def test_base_por_preco_recusa():
@@ -96,7 +96,7 @@ def test_auditoria_avisa_st_sem_acordo():
 
 
 def test_tabela_de_acordos_bem_formada():
-    for linha in tabelas._acordos():
+    for linha in tabelas_st._acordos():
         assert None not in linha
         assert linha["base"] in ("mva", "preco")
         assert all(len(uf) == 2 for uf in linha["ufs"].split("|"))

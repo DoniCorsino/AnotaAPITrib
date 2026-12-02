@@ -30,9 +30,9 @@ from app.comum.dominio import (
     centavos,
     pct,
 )
-from app.models import tabelas
 from app.services.tributos.calculo import calcular
 from app.tributos.icms import tabelas as tabelas_icms
+from app.tributos.st import tabelas as tabelas_st
 
 TOLERANCIA = Decimal("0.01")  # a SEFAZ aceita ±0,01 nas validações de valor
 _SEM_PIS_COFINS = {"04": "monofasico", "06": "aliquota_zero", "07": "isenta", "09": "suspensao"}
@@ -285,7 +285,7 @@ class _Auditoria:
         revenda = self.destinatario.contribuinte_icms and not self.consumidor_final
         if self.uf_emit == self.uf_dest or not revenda:
             return
-        acordo = tabelas.acordo_st(cest, self.uf_emit, self.uf_dest, self.data)
+        acordo = tabelas_st.acordo_st(cest, self.uf_emit, self.uf_dest, self.data)
         tem_st = _dec(icms, "vICMSST") is not None
         if acordo and not tem_st:
             self.anotar(
@@ -314,7 +314,7 @@ class _Auditoria:
         ncm, cest = _txt(prod, "NCM"), _txt(prod, "CEST")
         if cest:
             try:
-                tabelas.conferir_cest(cest, ncm)
+                tabelas_st.conferir_cest(cest, ncm)
             except ValueError as erro:
                 self.anotar("regra", "CEST", cest, None, n, str(erro))
             self.st_interestadual(n, cest, icms)
