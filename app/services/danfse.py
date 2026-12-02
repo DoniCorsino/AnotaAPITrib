@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import httpx
 
-from .. import config
-from ..clients import http as clientes
+from app import config
+from app.comum import http as clientes
 
 
 async def gerar(xml: bytes, stc: str | None, canhoto: str | None) -> httpx.Response:

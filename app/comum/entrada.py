@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from .dominio import Beneficio, Item, Nota, Participante
+from app.comum.dominio import Beneficio, Item, Nota, Participante
 
 
 def nota_de_dict(dados: dict) -> Nota:

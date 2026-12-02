@@ -7,7 +7,7 @@ from decimal import Decimal as D
 import pytest
 
 from app.controllers.cli import main
-from app.models.dominio import Beneficio, Item, Nota, Participante, Regime
+from app.comum.dominio import Beneficio, Item, Nota, Participante, Regime
 from app.services.tributos import ipi
 from app.services.tributos.calculo import calcular
 

@@ -15,7 +15,7 @@ import uuid
 from datetime import date
 from decimal import Decimal
 
-from .erros import CODIGOS, EntradaInvalida
+from app.comum.erros import CODIGOS, EntradaInvalida
 
 ZERO = Decimal(0)
 _CENTAVOS = Decimal("0.01")

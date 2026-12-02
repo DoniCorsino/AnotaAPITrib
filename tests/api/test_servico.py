@@ -4,7 +4,8 @@ from decimal import Decimal
 
 import pytest
 
-from app.models import erros, payloads
+from app.comum import erros
+from app.models import payloads
 from app.models.regime import Regime, obter_regime
 from app.services.roteamento import rota_para
 

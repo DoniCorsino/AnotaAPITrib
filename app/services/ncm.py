@@ -7,9 +7,9 @@ from datetime import date
 
 import httpx
 
-from .. import config
-from ..clients import http as clientes
-from ..models.tabelas import sugerir_cclass_trib
+from app import config
+from app.comum import http as clientes
+from app.models.tabelas import sugerir_cclass_trib
 
 _HIERARQUIA = ("capitulo", "posicao", "subposicao", "item", "subitem")
 

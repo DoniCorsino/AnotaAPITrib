@@ -9,10 +9,10 @@ from functools import lru_cache
 
 from fastapi.concurrency import run_in_threadpool
 
-from ..models.entrada import nota_de_dict
-from ..models.erros import LegadoRecusou
-from ..models.tabelas import sugerir_cclass_trib
-from .tributos.calculo import calcular
+from app.comum.entrada import nota_de_dict
+from app.comum.erros import LegadoRecusou
+from app.models.tabelas import sugerir_cclass_trib
+from app.services.tributos.calculo import calcular
 
 
 @lru_cache(maxsize=8192)

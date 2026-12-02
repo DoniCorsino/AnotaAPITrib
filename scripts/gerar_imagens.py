@@ -11,7 +11,7 @@ from pathlib import Path
 from rich.console import Console
 from rich.table import Table
 
-from app.models.dominio import Item, Nota, Participante
+from app.comum.dominio import Item, Nota, Participante
 from app.services.tributos.auditoria import auditar
 from app.services.tributos.calculo import calcular
 

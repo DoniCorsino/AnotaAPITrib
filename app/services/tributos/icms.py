@@ -5,8 +5,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 from decimal import Decimal
 
-from ...models import tabelas
-from ...models.dominio import ZERO, Beneficio, Item, Nota, Regime, Tratamento, Tributo, centavos, pct
+from app.comum import ufs
+from app.models import tabelas
+from app.comum.dominio import ZERO, Beneficio, Item, Nota, Regime, Tratamento, Tributo, centavos, pct
 
 # Res. SF 22/1989: 7% saindo daqui para N/NE/CO/ES
 _SUL_SUDESTE_SEM_ES = frozenset(["MG", "PR", "RJ", "RS", "SC", "SP"])
@@ -36,7 +37,7 @@ class _Aplicado:
 
 def _interna(item: Item, uf: str, nota: Nota, st: bool = False) -> tuple[Decimal, Decimal, str, str]:
     """(alíquota interna, FCP, fundamento, conferir): a do item, a do produto na UF ou a modal."""
-    dados = tabelas.dados_uf(uf, nota.data)
+    dados = ufs.dados_uf(uf, nota.data)
     if item.aliquota_icms is not None:
         return item.aliquota_icms, dados.fcp, "alíquota interna informada para o produto", ""
     if produto := tabelas.aliquota_produto(uf, item.ncm, nota.data, final=nota.consumidor_final or st):
@@ -207,7 +208,7 @@ def _difal(
         return {}
     dest = nota.destinatario.uf
     aliquota_dest, fcp, fundamento, conferir = _interna(item, dest, nota)
-    dados = tabelas.dados_uf(dest, nota.data)
+    dados = ufs.dados_uf(dest, nota.data)
     metodo = nota.metodo_difal or dados.difal_base
     reducao = beneficio.reducao_destino if beneficio else ZERO
     v = base_cheia * (1 - pct(reducao))

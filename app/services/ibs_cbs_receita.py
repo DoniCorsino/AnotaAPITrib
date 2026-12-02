@@ -6,9 +6,9 @@ from datetime import date
 
 import httpx
 
-from ..clients import http as clientes
-from ..models.erros import EntradaInvalida
-from .roteamento import Rota
+from app.comum import http as clientes
+from app.comum.erros import EntradaInvalida
+from app.services.roteamento import Rota
 
 ANO_INICIO_IBS_CBS = 2026
 

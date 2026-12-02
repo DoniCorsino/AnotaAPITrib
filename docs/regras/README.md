@@ -35,7 +35,7 @@ Requer Python 3.12. As dependências estão em `requirements.txt`; as regras de 
 
 ```python
 from datetime import date
-from app.models.dominio import Item, Nota, Participante
+from app.comum.dominio import Item, Nota, Participante
 from app.services.tributos.calculo import calcular
 
 nota = Nota(

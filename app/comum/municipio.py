@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from .erros import CODIGOS, EntradaInvalida
+from app.comum.erros import CODIGOS, EntradaInvalida
 
 CODIGOS["municipio_uf"] = "SVC-108"
 

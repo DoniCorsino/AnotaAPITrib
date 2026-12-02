@@ -7,7 +7,7 @@ from decimal import Decimal
 
 import httpx
 
-from .. import config
+from app import config
 
 _http: httpx.AsyncClient | None = None
 

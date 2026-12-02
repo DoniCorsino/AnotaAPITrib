@@ -4,11 +4,11 @@ from __future__ import annotations
 
 import asyncio
 
-from ..models.regime import Regime, obter_regime
-from . import consolidacao, ibs_cbs_receita, tributos_legados
-from . import nota as entrada
-from .ncm import consultar_ncms_da_nota
-from .roteamento import rota_para
+from app.models.regime import Regime, obter_regime
+from app.services import consolidacao, ibs_cbs_receita, tributos_legados
+from app.services import nota as entrada
+from app.services.ncm import consultar_ncms_da_nota
+from app.services.roteamento import rota_para
 
 
 async def calcular(nota: dict) -> dict:

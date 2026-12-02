@@ -17,20 +17,10 @@ from datetime import date
 from decimal import Decimal
 from pathlib import Path
 
-from ...models import tabelas
-from ...models.dominio import (
-    ZERO,
-    Beneficio,
-    Item,
-    Nota,
-    Participante,
-    Regime,
-    ResultadoNota,
-    Tratamento,
-    centavos,
-    pct,
-)
-from .calculo import calcular
+from app.comum import ufs
+from app.models import tabelas
+from app.comum.dominio import ZERO, Beneficio, Item, Nota, Participante, Regime, ResultadoNota, Tratamento, centavos, pct
+from app.services.tributos.calculo import calcular
 
 TOLERANCIA = Decimal("0.01")  # a SEFAZ aceita ±0,01 nas validações de valor
 _SEM_PIS_COFINS = {"04": "monofasico", "06": "aliquota_zero", "07": "isenta", "09": "suspensao"}
@@ -206,7 +196,7 @@ class _Auditoria:
         if remet is not None and abs(remet - esperado_remet) > TOLERANCIA:
             self.anotar("conta", "vICMSUFRemet", remet, esperado_remet, n, "NA17-10: partilha da UF de origem")
         try:
-            if tabelas.dados_uf(self.uf_dest, self.data).difal_base != "unica_por_dentro":
+            if ufs.dados_uf(self.uf_dest, self.data).difal_base != "unica_por_dentro":
                 return
         except LookupError:
             return
@@ -344,7 +334,7 @@ class _Auditoria:
         if informada is None or informada == 0:
             return None
         produto = tabelas.aliquota_produto(uf, ncm, self.data, final=self.consumidor_final)
-        esperada = produto.aliquota if produto else tabelas.dados_uf(uf, self.data).aliquota_interna
+        esperada = produto.aliquota if produto else ufs.dados_uf(uf, self.data).aliquota_interna
         if informada == esperada:
             return None
         if produto:

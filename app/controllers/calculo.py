@@ -6,8 +6,8 @@ from typing import Annotated
 
 from fastapi import APIRouter, Body
 
-from ..models.exemplos import EXEMPLOS
-from ..services import calculo
+from app.models.exemplos import EXEMPLOS
+from app.services import calculo
 
 router = APIRouter()
 

@@ -5,7 +5,7 @@ from __future__ import annotations
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse
 
-from ..models.erros import EntradaInvalida, LegadoRecusou
+from app.comum.erros import EntradaInvalida, LegadoRecusou
 
 
 def registrar(app: FastAPI) -> None:

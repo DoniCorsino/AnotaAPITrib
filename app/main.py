@@ -6,8 +6,8 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
-from .clients import http as clientes
-from .controllers import auditoria, calculo, danfse, erros, saude
+from app.comum import http as clientes
+from app.controllers import auditoria, calculo, danfse, erros, saude
 
 
 @asynccontextmanager

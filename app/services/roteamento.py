@@ -5,9 +5,9 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from .. import config
-from ..models import payloads
-from ..models.regime import Regime
+from app import config
+from app.models import payloads
+from app.models.regime import Regime
 
 
 @dataclass(frozen=True)

@@ -2,8 +2,8 @@
 
 import pytest
 
-from app.models.erros import EntradaInvalida
-from app.models.municipio import validar_municipio
+from app.comum.erros import EntradaInvalida
+from app.comum.municipio import validar_municipio
 from app.models.regime import Regime
 from app.services.consolidacao import estado_geral as _estado_geral
 from app.services.nota import validar_municipio_da_nota as _validar_municipio

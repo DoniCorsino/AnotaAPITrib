@@ -6,7 +6,7 @@ from decimal import Decimal as D
 import pytest
 
 from app.models import tabelas
-from app.models.dominio import Item, Nota, Participante
+from app.comum.dominio import Item, Nota, Participante
 from app.services.tributos.calculo import calcular
 
 HOJE = date(2026, 10, 23)

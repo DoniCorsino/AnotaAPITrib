@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from fastapi.responses import JSONResponse
 
-from .. import config
+from app import config
 
 CORPO_XML = {
     "requestBody": {

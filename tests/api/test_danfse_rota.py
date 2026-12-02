@@ -8,7 +8,7 @@ pytest.importorskip("fastapi")
 from fastapi.testclient import TestClient
 
 from app import config
-from app.clients import http as clientes
+from app.comum import http as clientes
 from app.main import app
 
 XML = b"<NFSe><infNFSe/></NFSe>"

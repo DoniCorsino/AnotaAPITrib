@@ -12,10 +12,10 @@
 
 ## 2. Núcleo `comum/`
 
-- [ ] 2.1 Criar `app/comum/` e mover `models/dominio.py`, `models/entrada.py`, `models/erros.py`, `models/municipio.py`, `services/tributos/cnpj.py` e `clients/http.py`; atualizar os imports; verificar que `python -m pytest tests -q` passa com a contagem da linha de base
-- [ ] 2.2 Criar `comum/csv.py` com `_ler` e `_vigente` (hoje em `tabelas.py`), recebendo o pacote de dados como parâmetro, e mover `app/dados/listas/` para `app/comum/dados/listas/`; verificar com um teste de carga que `listas/lc214_anexo_1.csv` abre e que `pytest` passa
-- [ ] 2.3 Mover `ufs.csv` para `app/comum/dados/` e `dados_uf`/`DadosUF` para `comum/ufs.py`; atualizar quem importa (`icms`, auditoria, testes) e mover `test_tabelas_uf.py` para `tests/comum/`; verificar que `test_tabelas_uf`, as respostas salvas e `pytest` passam
-- [ ] 2.4 Ajustar `pyproject.toml` e `docker/app.Dockerfile` para incluir `app/**/dados/**/*.csv`; verificar que `pip install .` (ou o build da imagem) inclui os CSVs de `comum/dados/listas/`
+- [x] 2.1 Criar `app/comum/` e mover `models/dominio.py`, `models/entrada.py`, `models/erros.py`, `models/municipio.py`, `services/tributos/cnpj.py` e `clients/http.py`; atualizar os imports; verificar que `python -m pytest tests -q` passa com a contagem da linha de base
+- [x] 2.2 Criar `comum/csv.py` com `_ler` e `_vigente` (hoje em `tabelas.py`), recebendo o pacote de dados como parâmetro, e mover `app/dados/listas/` para `app/comum/dados/listas/`; verificar com um teste de carga que `listas/lc214_anexo_1.csv` abre e que `pytest` passa
+- [x] 2.3 Mover `ufs.csv` para `app/comum/dados/` e `dados_uf`/`DadosUF` para `comum/ufs.py`; atualizar quem importa (`icms`, auditoria, testes) e mover `test_tabelas_uf.py` para `tests/comum/`; verificar que `test_tabelas_uf`, as respostas salvas e `pytest` passam
+- [x] 2.4 Ajustar `pyproject.toml` e `docker/app.Dockerfile` para incluir `app/**/dados/**/*.csv`; verificar que `pip install .` (ou o build da imagem) inclui os CSVs de `comum/dados/listas/`
 
 ## 3. Módulo `ipi`
 

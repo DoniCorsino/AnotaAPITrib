@@ -5,9 +5,9 @@ from __future__ import annotations
 import copy
 from datetime import date
 
-from ..models.erros import EntradaInvalida
-from ..models.municipio import validar_municipio
-from ..models.regime import Regime
+from app.comum.erros import EntradaInvalida
+from app.comum.municipio import validar_municipio
+from app.models.regime import Regime
 
 
 def conferir_estrutura(nota: dict) -> None:

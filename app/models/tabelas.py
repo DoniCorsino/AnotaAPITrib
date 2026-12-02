@@ -2,57 +2,21 @@
 
 from __future__ import annotations
 
-import csv
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 from functools import cache, lru_cache
-from importlib import resources
 
-from .dominio import D, Tratamento
+from app.comum import leitor
+from app.comum.dominio import D, Tratamento
 
 
 def _ler(nome: str) -> list[dict[str, str]]:
-    with resources.files("app").joinpath("dados", *nome.split("/")).open(encoding="utf-8", newline="") as f:
-        return list(csv.DictReader(f))
+    # as listas de NCM são de mais de um tributo e moram em app/comum/dados/listas
+    return leitor.ler("app.comum" if nome.startswith("listas/") else "app", nome)
 
 
-def _vigente(linha: dict[str, str], data: date) -> bool:
-    inicio = date.fromisoformat(linha["vigencia_inicio"])
-    fim = linha.get("vigencia_fim") or ""
-    return inicio <= data and (not fim or data <= date.fromisoformat(fim))
-
-
-@dataclass(frozen=True)
-class DadosUF:
-    uf: str
-    aliquota_interna: Decimal
-    fcp: Decimal
-    difal_base: str  # unica | dupla | por_dentro | unica_por_dentro
-    difal_conferido: bool  # método confirmado em fonte oficial da UF
-    difal_fonte: str
-    fonte: str
-
-
-@lru_cache(maxsize=1)
-def _ufs() -> list[dict[str, str]]:
-    return _ler("ufs.csv")
-
-
-def dados_uf(uf: str, data: date) -> DadosUF:
-    vigentes = [linha for linha in _ufs() if linha["uf"] == uf and _vigente(linha, data)]
-    if not vigentes:
-        raise LookupError(f"sem alíquota de ICMS de {uf} vigente em {data:%d/%m/%Y}")
-    linha = max(vigentes, key=lambda x: x["vigencia_inicio"])
-    return DadosUF(
-        uf,
-        D(linha["aliquota_interna"]),
-        D(linha["fcp"]),
-        linha["difal_base"],
-        linha["difal_conferido"] == "sim",
-        linha["difal_fonte"],
-        linha["fonte"],
-    )
+_vigente = leitor.vigente
 
 
 @lru_cache(maxsize=1)

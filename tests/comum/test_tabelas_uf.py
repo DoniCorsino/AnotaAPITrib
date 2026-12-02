@@ -4,13 +4,13 @@ from itertools import pairwise
 
 import pytest
 
-from app.models import tabelas
-from app.models.dominio import UFS
+from app.comum import ufs
+from app.comum.dominio import UFS
 
 
 @pytest.mark.parametrize("uf", sorted(UFS))
 def test_uma_linha_vigente_por_dia_desde_2025(uf):
-    linhas = sorted((x for x in tabelas._ufs() if x["uf"] == uf), key=lambda x: x["vigencia_inicio"])
+    linhas = sorted((x for x in ufs._ufs() if x["uf"] == uf), key=lambda x: x["vigencia_inicio"])
     assert linhas, uf
     for anterior, seguinte in pairwise(linhas):
         # sem buraco nem sobreposição entre vigências
@@ -39,12 +39,12 @@ def test_uma_linha_vigente_por_dia_desde_2025(uf):
     ],
 )
 def test_mudancas_de_aliquota(uf, data, aliquota):
-    assert tabelas.dados_uf(uf, data).aliquota_interna == aliquota
+    assert ufs.dados_uf(uf, data).aliquota_interna == aliquota
 
 
 def test_fcp_geral():
     hoje = date(2026, 10, 23)
-    assert {uf: tabelas.dados_uf(uf, hoje).fcp for uf in UFS if tabelas.dados_uf(uf, hoje).fcp} == {
+    assert {uf: ufs.dados_uf(uf, hoje).fcp for uf in UFS if ufs.dados_uf(uf, hoje).fcp} == {
         "AL": 1,
         "RJ": 2,
         "SE": 1,
@@ -53,4 +53,4 @@ def test_fcp_geral():
 
 def test_data_fora_da_tabela():
     with pytest.raises(LookupError):
-        tabelas.dados_uf("SP", date(2000, 1, 1))
+        ufs.dados_uf("SP", date(2000, 1, 1))

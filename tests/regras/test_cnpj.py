@@ -1,6 +1,6 @@
 import pytest
 
-from app.services.tributos import cnpj
+from app.comum import cnpj
 
 
 @pytest.mark.parametrize(

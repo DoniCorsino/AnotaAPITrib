@@ -2,7 +2,7 @@
 
 import sys
 
-from .controllers.cli import main
+from app.controllers.cli import main
 
 if __name__ == "__main__":
     sys.exit(main())

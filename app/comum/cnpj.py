@@ -6,7 +6,7 @@ import json
 import re
 import urllib.request
 
-from ...models.dominio import Participante, Regime
+from app.comum.dominio import Participante, Regime
 
 _PESOS = [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]
 
