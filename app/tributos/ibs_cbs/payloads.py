@@ -22,6 +22,19 @@ from app.comum.erros import CODIGOS, EntradaInvalida
 ZERO = Decimal(0)
 _CENTAVOS = Decimal("0.01")
 
+# grupos da Receita que viram campo próprio quando existem: (nome na Receita, onde fica, nome no item)
+_EXTRAS_GRUPO = (
+    ("gTribRegular", "tributacao_regular"),
+    ("gTribCompraGov", "compra_governamental"),
+)
+_EXTRAS_IBSCBS = (
+    ("gIBSCBSMono", "monofasico"),
+    ("gCredPresOper", "credito_presumido"),
+    ("gEstornoCred", "estorno_credito"),
+    ("gAjusteCompet", "ajuste_competencia"),
+    ("gTransfCred", "transferencia_credito"),
+)
+
 
 def _dec(valor) -> Decimal:
     return Decimal(str(valor)) if valor not in (None, "") else ZERO
@@ -199,20 +212,6 @@ def montar_regular(nota: dict, locais: dict) -> dict:
     return operacao
 
 
-# grupos da Receita que viram campo próprio quando existem: (nome na Receita, onde fica, nome no item)
-_EXTRAS_GRUPO = (
-    ("gTribRegular", "tributacao_regular"),
-    ("gTribCompraGov", "compra_governamental"),
-)
-_EXTRAS_IBSCBS = (
-    ("gIBSCBSMono", "monofasico"),
-    ("gCredPresOper", "credito_presumido"),
-    ("gEstornoCred", "estorno_credito"),
-    ("gAjusteCompet", "ajuste_competencia"),
-    ("gTransfCred", "transferencia_credito"),
-)
-
-
 def _extras_regular(ibscbs: dict, grupo: dict) -> dict:
     extras = {
         novo: grupo[velho] for velho, novo in _EXTRAS_GRUPO if grupo.get(velho)
@@ -227,6 +226,14 @@ def _diferimento(componente: dict) -> dict:
     return {"diferimento": {"percentual": dif.get("pDif"), "valor": dif.get("vDif")}} if dif else {}
 
 
+def _motivo_estado(obj: dict) -> dict:
+    """Item que a Receita não calculou: `motivoEstado` (código e descrição) vira `motivo`."""
+    motivo = obj.get("motivoEstado") or {}
+    if not (motivo.get("codigo") or motivo.get("descricao")):
+        return {}
+    return {"motivo": f"{motivo.get('codigo')}: {motivo.get('descricao')}"}
+
+
 def ler_regular(resposta: dict) -> list[dict]:
     saida = []
     for obj in resposta.get("objetos", []):
@@ -236,7 +243,7 @@ def ler_regular(resposta: dict) -> list[dict]:
             "estado": obj.get("estadoItem"),
             "erros": obj.get("erros", []),
             "oficial": obj.get("tribCalc"),
-        }
+        } | _motivo_estado(obj)
         if not grupo and item["estado"] in ("CALCULADO", "CALCULO_SIMULADO"):
             # imunidade, não incidência, exportação: a Receita não devolve o grupo gIBSCBS
             item |= {
@@ -336,7 +343,7 @@ def ler_simples(resposta: dict) -> list[dict]:
             "estado": obj.get("estadoItem"),
             "erros": obj.get("erros", []),
             "oficial": t,
-        }
+        } | _motivo_estado(obj)
         if "vBC" in t:
             item |= {
                 "base_calculo": t.get("vBC"),

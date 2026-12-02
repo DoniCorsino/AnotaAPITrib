@@ -16,6 +16,15 @@ from app.comum import leitor, prefixos_ncm
 from app.comum.dominio import D
 
 
+@dataclass(frozen=True)
+class AcordoST:
+    codigo: str
+    ato: str
+    base: str  # mva | preco (PMPF, preço sugerido)
+    mva: Decimal | None  # a do próprio ato; None quando vale a legislação do destino
+    fundamento: str
+
+
 @lru_cache(maxsize=1)
 def _cest() -> dict[str, tuple[str, ...]]:
     tabela: dict[str, list[str]] = {}
@@ -53,15 +62,6 @@ def mva(uf_destino: str, ncm: str, cest: str | None, data: date) -> tuple[Decima
         return None
     linha = max(candidatas, key=lambda c: c[:2])[2]
     return D(linha["mva"]), linha["fundamento"]
-
-
-@dataclass(frozen=True)
-class AcordoST:
-    codigo: str
-    ato: str
-    base: str  # mva | preco (PMPF, preço sugerido)
-    mva: Decimal | None  # a do próprio ato; None quando vale a legislação do destino
-    fundamento: str
 
 
 @lru_cache(maxsize=1)

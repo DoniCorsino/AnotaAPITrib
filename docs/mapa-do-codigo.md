@@ -1,13 +1,14 @@
 # Mapa do código
 
-Este guia responde uma pergunta: **"quero mudar X, qual arquivo eu abro?"** O código de `app/` é organizado por assunto. Cada tributo tem uma pasta com a conta, a leitura das tabelas e os CSVs dele. Atualizar um tributo mexe em uma pasta só.
+Este guia responde uma pergunta: **"quero mudar X, qual arquivo eu abro?"** O código de `app/` é organizado por assunto. Cada tributo tem uma pasta com a conta, a leitura das tabelas e os CSVs dele. Atualizar um tributo mexe em uma pasta só. Como cada arquivo é escrito (ordem das seções e das funções): [padrao-de-codigo.md](padrao-de-codigo.md).
 
 ## Visão geral de `app/`
 
 ```
 app/
   main.py  __main__.py  config.py     monta o servidor, entrada de linha de comando, variáveis de ambiente
-  api/        rotas HTTP, erros, CLI, exemplos do /docs e o JSON de saída (resposta.py)
+  api/        rotas HTTP, erros, CLI, exemplos do /docs e o JSON de saída (resposta.py); interno.py é a rota do nginx
+  acesso/     chaves de API: geração, hash, armazenamento SQLite, limite de falhas por IP, CLI de chaves
   calculo/    a ordem do cálculo, o preparo da nota, a consulta de NCM
   tributos/
     icms/        calculo.py  tabelas.py  dados/beneficios.csv

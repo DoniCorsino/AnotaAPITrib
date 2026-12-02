@@ -10,16 +10,19 @@ flowchart LR
 
     subgraph compose["docker compose (rede interna)"]
         direction LR
-        service["app<br/>FastAPI :9000<br/>POST /v1/calcular<br/>ICMS, DIFAL, ST, IPI, PIS/COFINS"]
+        nginx["nginx<br/>HTTPS :443<br/>exige X-API-Key em toda rota"]
+        service["app<br/>FastAPI :8000 (interno)<br/>POST /v1/calcular<br/>ICMS, DIFAL, ST, IPI, PIS/COFINS"]
         regular["regime-regular<br/>Java :8080<br/>IBS/CBS - Lucro Real/Presumido"]
         simples["simples-nacional<br/>Java :8082<br/>IBS/CBS - Simples"]
-        danfse["gerador-danfse<br/>Go :9001<br/>fora do cálculo"]
+        danfse["gerador-danfse<br/>Go :8080 (interno)<br/>fora do cálculo"]
     end
 
-    cliente -- "única porta aberta: 9000" --> service
+    cliente -- "única porta aberta: 443, /v1/ e /danfse/" --> nginx
+    nginx -- "/v1/ (valida chave antes)" --> service
+    nginx -- "/danfse/ (valida chave antes)" --> danfse
     service -- "2º regime real/presumido" --> regular
     service -- "2º regime simples" --> simples
-    cliente -. "publicado à parte: 9001" .-> danfse
+    service -. "/_interno/validar-chave" .-> nginx
 ```
 
 ## Fluxo de uma chamada
@@ -54,7 +57,15 @@ sequenceDiagram
 - **Ordem fixa.** As regras de `app/tributos/` rodam primeiro, porque a base do IBS/CBS desconta ICMS, PIS e COFINS.
 - **Origem do IBS/CBS.** Vem só das calculadoras da Receita. O `app` traduz o formato e junta as respostas.
 - **Sucesso parcial.** Se a Receita falhar num item, os tributos atuais voltam normalmente. Só o `ibs_cbs` daquele item traz o erro.
-- **Exposição.** Só o `app` fica aberto ao cliente. O `gerador-danfse` é publicado à parte e não entra no cálculo.
+- **Exposição.** Só o nginx publica porta (443). Ele termina TLS e exige `X-API-Key` em toda rota pública, validando a chave no `app` por `auth_request`. `app` e `gerador-danfse` ficam só na rede interna. Detalhes em [acesso à API](#acesso-à-api).
+
+## Acesso à API
+
+- Cada chave pertence a um nome (ex.: `erp-principal`). Só o hash SHA-256 fica no SQLite (`CHAVES_DB_PATH`, volume `chaves`).
+- Criar: `make chave` (pede o nome). Listar: `make chaves`. Revogar: `make revogar NOME=<nome>`.
+- Rotas públicas: `https://<host>/v1/...` (cálculo e auditoria) e `https://<host>/danfse/...` (DANFSe, sem o prefixo `/danfse` no gerador).
+- Sem chave válida, `401`. IP com falhas demais na janela, `429` com `Retry-After`.
+- Backup: o arquivo `chaves.db` do volume `chaves` entra no backup da infraestrutura. Restaurar o backup mantém as chaves válidas.
 
 ## Camadas do código (`app/`)
 

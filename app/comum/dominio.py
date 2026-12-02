@@ -14,36 +14,6 @@ ZERO = Decimal(0)
 CEM = Decimal(100)
 
 
-def D(valor) -> Decimal:
-    """float passa por repr: 0.1 vira Decimal('0.1'), não 0.1000000000000000055."""
-    if isinstance(valor, Decimal):
-        return valor
-    if isinstance(valor, float):
-        return Decimal(repr(valor))
-    return Decimal(valor)
-
-
-def centavos(valor: Decimal) -> Decimal:
-    return valor.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-
-
-def pct(valor: Decimal) -> Decimal:
-    return valor / CEM
-
-
-class Regime(str, Enum):
-    SIMPLES = "simples"
-    PRESUMIDO = "presumido"
-    REAL = "real"
-
-
-class Tratamento(str, Enum):
-    REDUCAO_BASE = "reducao_base"
-    ISENCAO = "isencao"
-    NAO_TRIBUTADA = "nao_tributada"
-    DIFERIMENTO = "diferimento"
-
-
 UFS = frozenset(
     [
         "AC",
@@ -75,6 +45,19 @@ UFS = frozenset(
         "TO",
     ]
 )
+
+
+class Regime(str, Enum):
+    SIMPLES = "simples"
+    PRESUMIDO = "presumido"
+    REAL = "real"
+
+
+class Tratamento(str, Enum):
+    REDUCAO_BASE = "reducao_base"
+    ISENCAO = "isencao"
+    NAO_TRIBUTADA = "nao_tributada"
+    DIFERIMENTO = "diferimento"
 
 
 @dataclass(frozen=True)
@@ -260,3 +243,20 @@ class ResultadoNota:
                 "valor_nota": self.valor_nota,
             }
         )
+
+
+def D(valor) -> Decimal:
+    """float passa por repr: 0.1 vira Decimal('0.1'), não 0.1000000000000000055."""
+    if isinstance(valor, Decimal):
+        return valor
+    if isinstance(valor, float):
+        return Decimal(repr(valor))
+    return Decimal(valor)
+
+
+def centavos(valor: Decimal) -> Decimal:
+    return valor.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
+
+def pct(valor: Decimal) -> Decimal:
+    return valor / CEM

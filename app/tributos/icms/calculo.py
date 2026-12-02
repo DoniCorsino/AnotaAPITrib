@@ -22,14 +22,6 @@ _ORIGENS_4_PORCENTO = frozenset({1, 2, 3, 8})
 _FUNDAMENTO_ZFM = "venda para a Zona Franca de Manaus: isenção do Conv. ICM 65/88 (destinatário com SUFRAMA)"
 
 
-def aliquota_interestadual(uf_origem: str, uf_destino: str, origem: int) -> tuple[Decimal, str]:
-    if origem in _ORIGENS_4_PORCENTO:
-        return Decimal(4), f"Res. Senado 13/2012 (mercadoria importada, origem {origem})"
-    if uf_origem in _SUL_SUDESTE_SEM_ES and uf_destino not in _SUL_SUDESTE_SEM_ES:
-        return Decimal(7), "Res. Senado 22/1989 (S/SE para N/NE/CO/ES)"
-    return Decimal(12), "Res. Senado 22/1989"
-
-
 def _beneficio(item: Item, nota: Nota, aliquota: Decimal) -> Aplicado | None:
     b = item.beneficio
     if b is None and item.ncm.startswith("4901"):
@@ -57,53 +49,6 @@ def _beneficio(item: Item, nota: Nota, aliquota: Decimal) -> Aplicado | None:
     if regra.tratamento == Tratamento.REDUCAO_BASE and not regra.percentual:
         return None
     return Aplicado(regra.tratamento, regra.percentual, regra.cbenef, regra.fundamento, destino)
-
-
-def calcular(nota: Nota, item: Item, valor_ipi: Decimal) -> dict[str, Tributo]:
-    emit, dest = nota.emitente, nota.destinatario
-    if item.cest:
-        tabelas_st.conferir_cest(item.cest, item.ncm)
-    # CF 155, §2º, XI: IPI fora da base só entre contribuintes, para revenda ou industrialização
-    base_cheia = item.valor_operacao + (valor_ipi if nota.consumidor_final else ZERO)
-    if nota.interestadual:
-        aliquota, fundamento = aliquota_interestadual(emit.uf, dest.uf, item.origem)
-        fcp, conferir = ZERO, ""  # FCP de origem não vai na interestadual
-    else:
-        aliquota, fcp, fundamento, conferir = aliquota_interna(item, emit.uf, nota)
-
-    beneficio = _beneficio(item, nota, aliquota)
-    reducao = beneficio.percentual if beneficio and beneficio.tratamento == Tratamento.REDUCAO_BASE else ZERO
-    base = centavos(base_cheia * (1 - pct(reducao)))
-    icms_cheio = centavos(base * pct(aliquota))
-    sem_icms = beneficio is not None and beneficio.tratamento in (Tratamento.ISENCAO, Tratamento.NAO_TRIBUTADA)
-
-    tributos: dict[str, Tributo] = {}
-    if emit.regime == Regime.SIMPLES:
-        # Conv. 142/18, cl. 13ª, §1º: deduz o ICMS próprio como se fosse regime normal
-        st = calcular_st(nota, item, valor_ipi, aliquota, ZERO if sem_icms else icms_cheio, ZERO, beneficio)
-        tributos["ICMS"] = _simples(item, nota, beneficio, st is not None)
-    elif item.icms_retido:
-        # CST 60: ICMS próprio e ST já recolhidos antes; a nota não destaca ICMS da operação
-        tributos["ICMS"] = Tributo(
-            ZERO, ZERO, ZERO, "60", "ICMS próprio e ST já recolhidos anteriormente (CST 60): sem ICMS destacado na operação"
-        )
-        st = None
-    else:
-        tributos["ICMS"] = _proprio(base, base_cheia, aliquota, icms_cheio, beneficio, fundamento)
-        avisar(tributos["ICMS"].extras, conferir)
-        valor_fcp = ZERO
-        if fcp and tributos["ICMS"].valor:
-            valor_fcp = centavos(base * pct(fcp))
-            tributos["FCP"] = Tributo(base, fcp, valor_fcp, fundamento=f"FCP de {emit.uf}")
-        st = calcular_st(nota, item, valor_ipi, aliquota, tributos["ICMS"].valor, valor_fcp, beneficio)
-        if st:
-            tributos["ICMS"].cst = {"00": "10", "20": "70", "40": "30", "41": "30"}.get(tributos["ICMS"].cst, "90")
-    if st:
-        tributos.update(st)
-
-    if nota.interestadual and nota.consumidor_final and not dest.contribuinte_icms:
-        tributos.update(calcular_difal(nota, item, base_cheia, aliquota, ZERO if sem_icms else icms_cheio, beneficio))
-    return tributos
 
 
 def _proprio(base, base_cheia, aliquota, icms_cheio, beneficio: Aplicado | None, fundamento: str) -> Tributo:
@@ -152,3 +97,56 @@ def _simples(item: Item, nota: Nota, beneficio: Aplicado | None, com_st: bool) -
     return Tributo(ZERO, ZERO, ZERO, "202" if com_st else "102", "Simples Nacional sem permissão de crédito")
 
 
+def aliquota_interestadual(uf_origem: str, uf_destino: str, origem: int) -> tuple[Decimal, str]:
+    if origem in _ORIGENS_4_PORCENTO:
+        return Decimal(4), f"Res. Senado 13/2012 (mercadoria importada, origem {origem})"
+    if uf_origem in _SUL_SUDESTE_SEM_ES and uf_destino not in _SUL_SUDESTE_SEM_ES:
+        return Decimal(7), "Res. Senado 22/1989 (S/SE para N/NE/CO/ES)"
+    return Decimal(12), "Res. Senado 22/1989"
+
+
+def calcular(nota: Nota, item: Item, valor_ipi: Decimal) -> dict[str, Tributo]:
+    emit, dest = nota.emitente, nota.destinatario
+    if item.cest:
+        tabelas_st.conferir_cest(item.cest, item.ncm)
+    # CF 155, §2º, XI: IPI fora da base só entre contribuintes, para revenda ou industrialização
+    base_cheia = item.valor_operacao + (valor_ipi if nota.consumidor_final else ZERO)
+    if nota.interestadual:
+        aliquota, fundamento = aliquota_interestadual(emit.uf, dest.uf, item.origem)
+        fcp, conferir = ZERO, ""  # FCP de origem não vai na interestadual
+    else:
+        aliquota, fcp, fundamento, conferir = aliquota_interna(item, emit.uf, nota)
+
+    beneficio = _beneficio(item, nota, aliquota)
+    reducao = beneficio.percentual if beneficio and beneficio.tratamento == Tratamento.REDUCAO_BASE else ZERO
+    base = centavos(base_cheia * (1 - pct(reducao)))
+    icms_cheio = centavos(base * pct(aliquota))
+    sem_icms = beneficio is not None and beneficio.tratamento in (Tratamento.ISENCAO, Tratamento.NAO_TRIBUTADA)
+
+    tributos: dict[str, Tributo] = {}
+    if emit.regime == Regime.SIMPLES:
+        # Conv. 142/18, cl. 13ª, §1º: deduz o ICMS próprio como se fosse regime normal
+        st = calcular_st(nota, item, valor_ipi, aliquota, ZERO if sem_icms else icms_cheio, ZERO, beneficio)
+        tributos["ICMS"] = _simples(item, nota, beneficio, st is not None)
+    elif item.icms_retido:
+        # CST 60: ICMS próprio e ST já recolhidos antes; a nota não destaca ICMS da operação
+        tributos["ICMS"] = Tributo(
+            ZERO, ZERO, ZERO, "60", "ICMS próprio e ST já recolhidos anteriormente (CST 60): sem ICMS destacado na operação"
+        )
+        st = None
+    else:
+        tributos["ICMS"] = _proprio(base, base_cheia, aliquota, icms_cheio, beneficio, fundamento)
+        avisar(tributos["ICMS"].extras, conferir)
+        valor_fcp = ZERO
+        if fcp and tributos["ICMS"].valor:
+            valor_fcp = centavos(base * pct(fcp))
+            tributos["FCP"] = Tributo(base, fcp, valor_fcp, fundamento=f"FCP de {emit.uf}")
+        st = calcular_st(nota, item, valor_ipi, aliquota, tributos["ICMS"].valor, valor_fcp, beneficio)
+        if st:
+            tributos["ICMS"].cst = {"00": "10", "20": "70", "40": "30", "41": "30"}.get(tributos["ICMS"].cst, "90")
+    if st:
+        tributos.update(st)
+
+    if nota.interestadual and nota.consumidor_final and not dest.contribuinte_icms:
+        tributos.update(calcular_difal(nota, item, base_cheia, aliquota, ZERO if sem_icms else icms_cheio, beneficio))
+    return tributos

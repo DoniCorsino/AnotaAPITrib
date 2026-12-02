@@ -154,7 +154,7 @@ def juntar(nota: dict, locais: dict, ibs: list[dict], calculadora: str | None, n
         info_ncm = (ncms or {}).get(str(nota["itens"][n - 1].get("ncm", "")).replace(".", "").strip())
         _avisar_cclass(nota, n, item, _codigos_sugeridos(info_ncm))
         _avisar_ncm(nota, n, item, info_ncm)
-        if calculo.get("estado") == "NAO_CALCULADO" and not calculo.get("erros"):
+        if calculo.get("estado") == "NAO_CALCULADO" and not calculo.get("erros") and not calculo.get("motivo"):
             item.setdefault("avisos", []).append(
                 {
                     "tributo": "IBS_CBS",

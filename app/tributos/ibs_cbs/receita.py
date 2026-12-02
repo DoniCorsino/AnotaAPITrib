@@ -13,8 +13,6 @@ from app.comum import http as clientes
 from app.comum.erros import EntradaInvalida
 from app.tributos.ibs_cbs.roteamento import Rota
 
-ANO_INICIO_IBS_CBS = 2026
-
 
 def falha(n: int, estado: str, codigo: str, detalhe) -> list[dict]:
     return [
@@ -26,12 +24,12 @@ def falha(n: int, estado: str, codigo: str, detalhe) -> list[dict]:
 async def calcular_ibs_cbs(nota: dict, locais: dict, rota: Rota) -> list[dict]:
     """Nunca levanta: se o IBS/CBS falhar, os tributos locais já calculados continuam valendo."""
     n = len(nota["itens"])
-    if date.fromisoformat(nota["data"]).year < ANO_INICIO_IBS_CBS:
+    if date.fromisoformat(nota["data"]).year < rota.ano_inicio:
         return [
             {
                 "estado": "NAO_APLICAVEL",
                 "erros": [],
-                "motivo": f"IBS e CBS só existem a partir de {ANO_INICIO_IBS_CBS}",
+                "motivo": rota.motivo_antes_do_ano,
             }
             for _ in range(n)
         ]
