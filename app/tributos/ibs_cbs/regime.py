@@ -1,11 +1,11 @@
-"""Lê o regime do emitente (real, presumido, simples ou mei) e o reduz a regular, simples ou mei."""
+"""Regime do emitente para o IBS/CBS: reduz real, presumido, simples ou mei a regular, simples ou mei, que decide a calculadora da Receita."""
 
 from __future__ import annotations
 
 from enum import StrEnum
 
 
-class Regime(StrEnum):
+class RegimeCalculadora(StrEnum):
     REGULAR = "regular"  # lucro real ou presumido: calculadora do regime geral
     SIMPLES = "simples"  # Simples Nacional: calculadora própria
     MEI = "mei"  # CRT 4: não informa IBS/CBS (NT 2026.005), nenhuma calculadora é chamada
@@ -13,14 +13,14 @@ class Regime(StrEnum):
 
 # valores aceitos hoje pelo tributos-br no campo emitente.regime
 _REGIMES = {
-    "real": Regime.REGULAR,
-    "presumido": Regime.REGULAR,
-    "simples": Regime.SIMPLES,
-    "mei": Regime.MEI,
+    "real": RegimeCalculadora.REGULAR,
+    "presumido": RegimeCalculadora.REGULAR,
+    "simples": RegimeCalculadora.SIMPLES,
+    "mei": RegimeCalculadora.MEI,
 }
 
 
-def obter_regime(nota: dict) -> Regime:
+def obter_regime(nota: dict) -> RegimeCalculadora:
     """`emitente.regime`; sem ele vale o padrão do tributos-br (lucro real)."""
     emitente = nota.get("emitente")
     if not isinstance(emitente, dict):

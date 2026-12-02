@@ -6,8 +6,8 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from app import config
-from app.models import payloads
-from app.models.regime import Regime
+from app.tributos.ibs_cbs import payloads
+from app.tributos.ibs_cbs.regime import RegimeCalculadora
 
 
 @dataclass(frozen=True)
@@ -20,8 +20,8 @@ class Rota:
     ler: Callable[[dict], list[dict]]  # resposta da calculadora -> IBS/CBS por item
 
 
-def rota_para(regime: Regime) -> Rota:
-    if regime is Regime.SIMPLES:
+def rota_para(regime: RegimeCalculadora) -> Rota:
+    if regime is RegimeCalculadora.SIMPLES:
         return Rota(
             "simples-nacional",
             f"{config.SIMPLES_NACIONAL_URL}/calculadora/observabilidade/simples-nacional",

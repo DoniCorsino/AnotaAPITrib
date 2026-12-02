@@ -1,13 +1,13 @@
-"""Regime, roteamento e payloads: lógica pura, sem rede."""
+"""RegimeCalculadora, roteamento e payloads: lógica pura, sem rede."""
 
 from decimal import Decimal
 
 import pytest
 
 from app.comum import erros
-from app.models import payloads
-from app.models.regime import Regime, obter_regime
-from app.services.roteamento import rota_para
+from app.tributos.ibs_cbs import payloads
+from app.tributos.ibs_cbs.regime import RegimeCalculadora, obter_regime
+from app.tributos.ibs_cbs.roteamento import rota_para
 
 NOTA = {
     "emitente": {"uf": "SP", "regime": "real"},
@@ -41,10 +41,10 @@ LEGADO = {
 @pytest.mark.parametrize(
     "regime,esperado",
     [
-        ("real", Regime.REGULAR),
-        ("presumido", Regime.REGULAR),
-        ("simples", Regime.SIMPLES),
-        ("mei", Regime.MEI),
+        ("real", RegimeCalculadora.REGULAR),
+        ("presumido", RegimeCalculadora.REGULAR),
+        ("simples", RegimeCalculadora.SIMPLES),
+        ("mei", RegimeCalculadora.MEI),
     ],
 )
 def test_regime_do_emitente(regime, esperado):
@@ -52,7 +52,7 @@ def test_regime_do_emitente(regime, esperado):
 
 
 def test_regime_padrao_e_lucro_real():
-    assert obter_regime({"emitente": {"uf": "SP"}}) is Regime.REGULAR
+    assert obter_regime({"emitente": {"uf": "SP"}}) is RegimeCalculadora.REGULAR
 
 
 def test_regime_invalido():
@@ -63,12 +63,12 @@ def test_regime_invalido():
 
 
 def test_roteamento_por_regime():
-    assert rota_para(Regime.REGULAR).nome == "regime-regular"
-    assert rota_para(Regime.REGULAR).url.endswith(
+    assert rota_para(RegimeCalculadora.REGULAR).nome == "regime-regular"
+    assert rota_para(RegimeCalculadora.REGULAR).url.endswith(
         "/calculadora/observabilidade/regime-geral"
     )
-    assert rota_para(Regime.SIMPLES).nome == "simples-nacional"
-    assert rota_para(Regime.SIMPLES).url.endswith(
+    assert rota_para(RegimeCalculadora.SIMPLES).nome == "simples-nacional"
+    assert rota_para(RegimeCalculadora.SIMPLES).url.endswith(
         "/calculadora/observabilidade/simples-nacional"
     )
 
@@ -223,10 +223,10 @@ def test_aliquota_nominal_incompleta_nao_vira_500():
 def test_antes_de_2026_nao_se_aplica():
     import asyncio
 
-    from app.services.ibs_cbs_receita import calcular_ibs_cbs as _ibs_cbs
+    from app.tributos.ibs_cbs.receita import calcular_ibs_cbs as _ibs_cbs
 
     nota = {**NOTA, "data": "2025-12-31"}
-    [item] = asyncio.run(_ibs_cbs(nota, LEGADO, rota_para(Regime.REGULAR)))
+    [item] = asyncio.run(_ibs_cbs(nota, LEGADO, rota_para(RegimeCalculadora.REGULAR)))
     assert item["estado"] == "NAO_APLICAVEL" and item["erros"] == []
 
 
@@ -236,7 +236,7 @@ NOTA2 = {"itens": [NOTA["itens"][0], NOTA["itens"][0]]}
 def test_totais_null_se_algum_item_nao_foi_calculado():
     from app.services.consolidacao import juntar as _juntar
 
-    rota = rota_para(Regime.REGULAR)
+    rota = rota_para(RegimeCalculadora.REGULAR)
     ok = {"estado": "CALCULADO", "cbs": {"valor": "6.48"}, "ibs": {"valor": "0.72"}}
     erro = {"estado": "INCONSISTENCIA_ENTRADA", "erros": []}
     todos = _juntar(NOTA2, {"itens": [{}, {}]}, [ok, ok], rota)["totais"]
@@ -248,7 +248,7 @@ def test_totais_null_se_algum_item_nao_foi_calculado():
 def test_avisa_quando_o_cclass_trib_nao_esta_entre_os_sugeridos_do_ncm():
     from app.services.consolidacao import juntar as _juntar
 
-    rota = rota_para(Regime.REGULAR)
+    rota = rota_para(RegimeCalculadora.REGULAR)
     ok = {"estado": "CALCULADO", "cbs": {"valor": "1"}, "ibs": {"valor": "1"}}
     nota = {
         "itens": [
@@ -275,7 +275,7 @@ def test_avisa_quando_o_cclass_trib_nao_esta_entre_os_sugeridos_do_ncm():
 def test_simples_nao_calculado_sem_motivo_avisa():
     from app.services.consolidacao import juntar as _juntar
 
-    rota = rota_para(Regime.SIMPLES)
+    rota = rota_para(RegimeCalculadora.SIMPLES)
     nota = {"itens": [{"ncm": "84713012", "valor": "100"}]}
     sem_motivo = {"estado": "NAO_CALCULADO", "erros": []}
     item = _juntar(nota, {"itens": [{}]}, [sem_motivo], rota)["itens"][0]

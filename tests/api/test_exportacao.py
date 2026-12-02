@@ -1,10 +1,10 @@
 """Exportação (destinatário EX) no service: classificação assumida, UF do emitente e item sem grupo gIBSCBS."""
 
-from app.models import payloads
-from app.models.regime import Regime
 from app.services.consolidacao import juntar as _juntar
 from app.services.nota import normalizar as _normalizar
-from app.services.roteamento import rota_para
+from app.tributos.ibs_cbs import payloads
+from app.tributos.ibs_cbs.regime import RegimeCalculadora
+from app.tributos.ibs_cbs.roteamento import rota_para
 
 EXPORTACAO = {
     "emitente": {"uf": "SP", "regime": "real"},
@@ -67,7 +67,7 @@ def test_totais_e_aviso_da_classificacao_assumida():
         "erros": [],
     }
     saida = _juntar(
-        nota, {"itens": [{"avisos": []}]}, [calculo], rota_para(Regime.REGULAR)
+        nota, {"itens": [{"avisos": []}]}, [calculo], rota_para(RegimeCalculadora.REGULAR)
     )
     assert saida["totais"]["CBS"] == "0.00" and saida["totais"]["IBS"] == "0.00"
     assert "410004" in saida["itens"][0]["avisos"][0]["aviso"]

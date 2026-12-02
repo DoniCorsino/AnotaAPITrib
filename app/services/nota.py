@@ -7,7 +7,7 @@ from datetime import date
 
 from app.comum.erros import EntradaInvalida
 from app.comum.municipio import validar_municipio
-from app.models.regime import Regime
+from app.tributos.ibs_cbs.regime import RegimeCalculadora
 
 
 def conferir_estrutura(nota: dict) -> None:
@@ -49,9 +49,9 @@ def _classificar_exportacao(nota: dict) -> None:
     nota["_cclass_assumido"] = assumidos
 
 
-def validar_municipio_da_nota(nota: dict, regime: Regime) -> None:
+def validar_municipio_da_nota(nota: dict, regime: RegimeCalculadora) -> None:
     """O IBS é do destino; na exportação vale a UF do emitente. O Simples não usa o município."""
-    if regime is Regime.SIMPLES or not nota.get("municipio"):
+    if regime is RegimeCalculadora.SIMPLES or not nota.get("municipio"):
         return
     exportacao = str(nota["destinatario"].get("uf", "")).upper() == "EX"
     uf = nota["emitente" if exportacao else "destinatario"].get("uf", "")

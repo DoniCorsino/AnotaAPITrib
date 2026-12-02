@@ -8,7 +8,7 @@ import httpx
 
 from app.comum import http as clientes
 from app.comum.erros import EntradaInvalida
-from app.services.roteamento import Rota
+from app.tributos.ibs_cbs.roteamento import Rota
 
 ANO_INICIO_IBS_CBS = 2026
 

@@ -4,9 +4,9 @@ import pytest
 
 from app.comum.erros import EntradaInvalida
 from app.comum.municipio import validar_municipio
-from app.models.regime import Regime
 from app.services.consolidacao import estado_geral as _estado_geral
 from app.services.nota import validar_municipio_da_nota as _validar_municipio
+from app.tributos.ibs_cbs.regime import RegimeCalculadora
 
 NOTA = {
     "emitente": {"uf": "SP"},
@@ -34,20 +34,20 @@ def test_municipio_malformado_falha(ruim):
 
 
 def test_regime_regular_valida_contra_a_uf_do_destinatario():
-    _validar_municipio(NOTA, Regime.REGULAR)
+    _validar_municipio(NOTA, RegimeCalculadora.REGULAR)
     with pytest.raises(EntradaInvalida, match="não pertence"):
-        _validar_municipio({**NOTA, "municipio": 3304557}, Regime.REGULAR)
+        _validar_municipio({**NOTA, "municipio": 3304557}, RegimeCalculadora.REGULAR)
 
 
 def test_exportacao_valida_contra_a_uf_do_emitente():
     exportacao = {**NOTA, "destinatario": {"uf": "EX"}, "municipio": 3550308}
-    _validar_municipio(exportacao, Regime.REGULAR)
+    _validar_municipio(exportacao, RegimeCalculadora.REGULAR)
     with pytest.raises(EntradaInvalida):
-        _validar_municipio({**exportacao, "municipio": 3106200}, Regime.REGULAR)
+        _validar_municipio({**exportacao, "municipio": 3106200}, RegimeCalculadora.REGULAR)
 
 
 def test_simples_nao_usa_municipio():
-    _validar_municipio({**NOTA, "municipio": 3304557}, Regime.SIMPLES)
+    _validar_municipio({**NOTA, "municipio": 3304557}, RegimeCalculadora.SIMPLES)
 
 
 def test_estado_geral():
