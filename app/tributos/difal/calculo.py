@@ -10,7 +10,7 @@ from __future__ import annotations
 from decimal import Decimal
 
 from app.comum import ufs
-from app.comum.dominio import ZERO, Item, Nota, Regime, Tributo, centavos, pct
+from app.comum.dominio import ZERO, Item, Nota, Tributo, centavos, pct
 from app.comum.icms_comum import Aplicado, aliquota_interna, avisar
 
 
@@ -44,7 +44,7 @@ def calcular(
     beneficio: Aplicado | None,
 ) -> dict[str, Tributo]:
     """Venda a não contribuinte de outra UF (EC 87/2015)."""
-    if nota.emitente.regime == Regime.SIMPLES:
+    if nota.emitente.regime.no_das:
         # STF, ADI 5.464
         return {}
     dest = nota.destinatario.uf

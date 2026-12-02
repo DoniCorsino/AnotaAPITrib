@@ -20,6 +20,10 @@ def calcular(nota: Nota) -> ResultadoNota:
         valor_ipi = t_ipi.valor if t_ipi else ZERO
         tributos |= icms.calcular(nota, item, valor_ipi)
         valor_icms = tributos["ICMS"].valor
+        previsto = valor_icms if nota.icms_previsto else None  # ICMS próprio; 0 quando não há
+        if nota.so_ibs_cbs:  # crédito e débito: só IBS/CBS
+            resultados.append(ResultadoItem(item, {}, previsto))
+            continue
         tributos |= pis_cofins.calcular(nota, item, valor_icms)
-        resultados.append(ResultadoItem(item, tributos))
-    return ResultadoNota(resultados)
+        resultados.append(ResultadoItem(item, tributos, previsto))
+    return ResultadoNota(resultados, nota.finalidade)

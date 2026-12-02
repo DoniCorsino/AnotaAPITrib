@@ -44,7 +44,7 @@ def calcular(nota: Nota, item: Item, valor_icms: Decimal) -> dict[str, Tributo]:
     if nota.data.year >= 2027:
         return {}  # extintos pela EC 132/2023 (ADCT, art. 126, II): a CBS assume
     regime = nota.emitente.regime
-    if regime == Regime.SIMPLES:
+    if regime.no_das:
         nada = "recolhido no DAS (LC 123/2006, art. 13)"
         return {"PIS": Tributo(ZERO, ZERO, ZERO, "49", nada), "COFINS": Tributo(ZERO, ZERO, ZERO, "49", nada)}
     if not item.pis_cofins and item.ncm.startswith("4901"):

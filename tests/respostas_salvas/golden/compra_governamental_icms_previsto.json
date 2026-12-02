@@ -40,6 +40,7 @@
     },
     "calculadora_ibs_cbs": "regime-regular",
     "estado_ibs_cbs": "COMPLETO",
+    "finalidade": "normal",
     "itens": [
       {
         "cclass_trib_sugeridos": [],
@@ -85,6 +86,7 @@
             }
           }
         },
+        "icms_previsto": "180.00",
         "ncm": "84713012",
         "numero": 1,
         "tributos": {

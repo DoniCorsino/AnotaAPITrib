@@ -5,7 +5,7 @@ Camada: Tributo IPI. Responde: qual é a conta do IPI.
 
 from __future__ import annotations
 
-from app.comum.dominio import ZERO, Item, Nota, Regime, Tributo, centavos, pct
+from app.comum.dominio import ZERO, Item, Nota, Tributo, centavos, pct
 from app.tributos.ipi import tabelas
 
 
@@ -13,7 +13,7 @@ def calcular(nota: Nota, item: Item) -> Tributo | None:
     emit = nota.emitente
     if not emit.industria:
         return None
-    if emit.regime == Regime.SIMPLES:
+    if emit.regime.no_das:
         return Tributo(ZERO, ZERO, ZERO, "99", "IPI recolhido no DAS, sem destaque (LC 123/2006, art. 13)")
     if item.aliquota_ipi is not None:
         aliquota, fundamento = item.aliquota_ipi, "alíquota de IPI informada"

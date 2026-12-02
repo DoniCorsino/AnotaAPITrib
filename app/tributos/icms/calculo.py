@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from decimal import Decimal
 
-from app.comum.dominio import ZERO, Beneficio, Item, Nota, Regime, Tratamento, Tributo, centavos, pct
+from app.comum.dominio import ZERO, Beneficio, Item, Nota, Tratamento, Tributo, centavos, pct
 from app.comum.icms_comum import Aplicado, aliquota_interna, avisar
 from app.tributos.difal.calculo import calcular as calcular_difal
 from app.tributos.icms import tabelas as tabelas_icms
@@ -84,7 +84,7 @@ def _simples(item: Item, nota: Nota, beneficio: Aplicado | None, com_st: bool) -
         return Tributo(ZERO, ZERO, ZERO, "400", "não tributada pelo Simples Nacional; " + beneficio.fundamento)
     emit, dest = nota.emitente, nota.destinatario
     # LC 123, art. 23, §1º
-    if emit.aliquota_credito_sn and dest.regime != Regime.SIMPLES and not nota.consumidor_final:
+    if emit.aliquota_credito_sn and not dest.regime.no_das and not nota.consumidor_final:
         credito = centavos(item.valor_operacao * pct(emit.aliquota_credito_sn))
         return Tributo(
             ZERO,
@@ -124,7 +124,7 @@ def calcular(nota: Nota, item: Item, valor_ipi: Decimal) -> dict[str, Tributo]:
     sem_icms = beneficio is not None and beneficio.tratamento in (Tratamento.ISENCAO, Tratamento.NAO_TRIBUTADA)
 
     tributos: dict[str, Tributo] = {}
-    if emit.regime == Regime.SIMPLES:
+    if emit.regime.no_das:
         # Conv. 142/18, cl. 13ª, §1º: deduz o ICMS próprio como se fosse regime normal
         st = calcular_st(nota, item, valor_ipi, aliquota, ZERO if sem_icms else icms_cheio, ZERO, beneficio)
         tributos["ICMS"] = _simples(item, nota, beneficio, st is not None)

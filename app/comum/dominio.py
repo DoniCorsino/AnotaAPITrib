@@ -10,6 +10,8 @@ from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 from enum import Enum
 
+from app.comum.erros import EntradaInvalida
+
 ZERO = Decimal(0)
 CEM = Decimal(100)
 
@@ -49,8 +51,26 @@ UFS = frozenset(
 
 class Regime(str, Enum):
     SIMPLES = "simples"
+    MEI = "mei"
     PRESUMIDO = "presumido"
     REAL = "real"
+
+    @property
+    def no_das(self) -> bool:
+        """Simples e MEI recolhem ICMS, IPI, PIS e COFINS no DAS, sem destaque (LC 123/2006, art. 13)."""
+        return self in (Regime.SIMPLES, Regime.MEI)
+
+
+# finNFe da NF-e
+FINALIDADES = frozenset(["normal", "complementar", "ajuste", "devolucao", "credito", "debito"])
+_AVISO_FINALIDADE = {
+    "devolucao": "devolução (finNFe=4): os valores devem repetir os da nota de origem; informe os mesmos itens, CST e "
+    "alíquotas e confira o resultado contra a nota referenciada",
+    "complementar": "nota complementar (finNFe=2): calculada como nota normal; confira se a base é só a diferença a complementar",
+    "ajuste": "nota de ajuste (finNFe=3): calculada como nota normal; confira o valor ajustado",
+    "credito": "nota de crédito (finNFe=5): leva só IBS/CBS, sem ICMS, IPI, PIS e COFINS (NT 2025.002)",
+    "debito": "nota de débito (finNFe=6): leva só IBS/CBS, sem ICMS, IPI, PIS e COFINS (NT 2025.002)",
+}
 
 
 class Tratamento(str, Enum):
@@ -127,6 +147,8 @@ class Item:
     beneficio: Beneficio | str | None = None
     # monofasico (CST 04) | aliquota_zero (06) | isenta (07) | suspensao (09)
     pis_cofins: str | None = None
+    # informativa: volta na resposta e não multiplica `valor`
+    quantidade: Decimal | None = None
 
     def __post_init__(self):
         if self.pis_cofins not in (None, "monofasico", "aliquota_zero", "isenta", "suspensao"):
@@ -137,12 +159,14 @@ class Item:
         object.__setattr__(self, "ncm", ncm)
         if self.origem not in range(9):
             raise ValueError(f"origem deve ser de 0 a 8: {self.origem!r}")
-        for nome in ("valor", "frete", "seguro", "outras", "desconto", "aliquota_ipi", "aliquota_icms", "mva"):
+        for nome in ("valor", "frete", "seguro", "outras", "desconto", "aliquota_ipi", "aliquota_icms", "mva", "quantidade"):
             if (v := getattr(self, nome)) is not None:
                 v = D(v)
                 if v < 0:
-                    raise ValueError(f"{nome} não pode ser negativo")
+                    raise EntradaInvalida(f"{nome} não pode ser negativo", "ENT-006", f"#/itens/{nome}")
                 object.__setattr__(self, nome, v)
+        if self.quantidade is not None and self.quantidade == 0:
+            raise EntradaInvalida("quantidade deve ser maior que zero", "ENT-006", "#/itens/quantidade")
         if self.desconto > self.valor:
             raise ValueError("desconto maior que o valor do item")
 
@@ -161,8 +185,23 @@ class Nota:
     consumidor_final: bool | None = None
     # sobrescreve o método da UF: unica | dupla | por_dentro | unica_por_dentro
     metodo_difal: str | None = None
+    # finNFe: normal | complementar | ajuste | devolucao | credito | debito
+    finalidade: str = "normal"
+    # vICMSPrevisto (NT 2026.008): ICMS do fornecimento futuro, em nota de débito tipo 06 ou com tpOperGov=4
+    icms_previsto: bool = False
+
+    @property
+    def so_ibs_cbs(self) -> bool:
+        """Nota de crédito e de débito levam só IBS/CBS."""
+        return self.finalidade in ("credito", "debito")
 
     def __post_init__(self):
+        if self.finalidade not in FINALIDADES:
+            raise EntradaInvalida(
+                f"finalidade inválida: {self.finalidade!r} (use {', '.join(sorted(FINALIDADES))})",
+                "ENT-012",
+                "#/finalidade",
+            )
         if not self.itens:
             raise ValueError("a nota precisa de ao menos um item")
         if self.metodo_difal not in (None, "unica", "dupla", "por_dentro", "unica_por_dentro"):
@@ -189,6 +228,7 @@ class Tributo:
 class ResultadoItem:
     item: Item
     tributos: dict[str, Tributo]
+    icms_previsto: Decimal | None = None
 
     @property
     def valor_total(self) -> Decimal:
@@ -201,6 +241,7 @@ class ResultadoItem:
 @dataclass
 class ResultadoNota:
     itens: list[ResultadoItem]
+    finalidade: str = "normal"
 
     @property
     def totais(self) -> dict[str, Decimal]:
@@ -228,17 +269,22 @@ class ResultadoNota:
                 return [limpar(v) for v in obj]
             return obj
 
+        aviso = _AVISO_FINALIDADE.get(self.finalidade)
         return limpar(
             {
                 "itens": [
                     {
                         "ncm": r.item.ncm,
+                        **({"quantidade": r.item.quantidade} if r.item.quantidade is not None else {}),
                         "valor_operacao": r.item.valor_operacao,
                         "valor_total": r.valor_total,
                         "tributos": {n: asdict(t) for n, t in r.tributos.items()},
                     }
+                    | ({"icms_previsto": centavos(r.icms_previsto)} if r.icms_previsto is not None else {})
+                    | ({"avisos": [{"tributo": "NOTA", "aviso": aviso}]} if aviso else {})
                     for r in self.itens
                 ],
+                "finalidade": self.finalidade,
                 "totais": self.totais,
                 "valor_nota": self.valor_nota,
             }

@@ -13,7 +13,7 @@ from functools import lru_cache
 from fastapi.concurrency import run_in_threadpool
 
 from app.comum.entrada import nota_de_dict
-from app.comum.erros import CalculoLocalRecusou
+from app.comum.erros import CalculoLocalRecusou, EntradaInvalida
 from app.tributos.calculo import calcular
 from app.tributos.ibs_cbs.tabelas import sugerir_cclass_trib
 
@@ -49,5 +49,7 @@ async def calcular_locais(nota: dict) -> dict:
     """IPI, ICMS, FCP, DIFAL, ST e PIS/COFINS, calculados aqui mesmo. Cada item traz os cClassTrib sugeridos pelo NCM."""
     try:
         return await run_in_threadpool(_calcular, para_locais(nota))
+    except EntradaInvalida:
+        raise  # 422 com code e pointer (ENT-xxx)
     except (LookupError, TypeError, ValueError, ET.ParseError) as erro:
         raise CalculoLocalRecusou(422, {"erro": str(erro)}) from erro

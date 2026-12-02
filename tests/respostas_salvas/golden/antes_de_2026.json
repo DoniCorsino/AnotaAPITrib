@@ -3,6 +3,7 @@
   "resposta": {
     "calculadora_ibs_cbs": "regime-regular",
     "estado_ibs_cbs": "NAO_APLICAVEL",
+    "finalidade": "normal",
     "itens": [
       {
         "cclass_trib_sugeridos": [],

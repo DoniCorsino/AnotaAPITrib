@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from decimal import Decimal
 
-from app.comum.dominio import ZERO, Item, Nota, Regime, Tratamento, Tributo, centavos, pct
+from app.comum.dominio import ZERO, Item, Nota, Tratamento, Tributo, centavos, pct
 from app.comum.icms_comum import Aplicado, aliquota_interna, avisar
 from app.tributos.st import tabelas as tabelas_st
 
@@ -58,7 +58,7 @@ def calcular(
     # sem ajuste para o Simples (Conv. 142/18, cl. 11ª, §1º) nem com interna ≤ inter (Prot. 41/08, §7º)
     # ALQ intra da fórmula inclui o FECP (RJ: 20% + 2% = 22%, Consulta SEFAZ-RJ 58/2024)
     aliquota_intra = aliquota_dest + fcp
-    ajusta = not item.mva_ajustada and nota.emitente.regime != Regime.SIMPLES
+    ajusta = not item.mva_ajustada and not nota.emitente.regime.no_das
     if nota.interestadual and aliquota_intra > aliquota_propria and ajusta:
         mva_aplicada = ((1 + pct(mva)) * (1 - pct(aliquota_propria)) / (1 - pct(aliquota_intra)) - 1) * 100
         mva_aplicada = mva_aplicada.quantize(Decimal("0.0001"))
