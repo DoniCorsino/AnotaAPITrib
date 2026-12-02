@@ -33,24 +33,29 @@ Acoplamentos observados que a divisão precisa respeitar:
      api/        rotas, erros, xml, exemplos, cli, resposta.py (JSON de saída)
      calculo/    calculo.py (ordem), nota.py, tributos_locais.py, ncm.py
      tributos/
-       icms/       calculo.py  tabelas.py  dados/{aliquotas_produto,beneficios}.csv
+       icms/       calculo.py  tabelas.py  dados/beneficios.csv
        difal/      calculo.py
        st/         calculo.py  tabelas.py  dados/{mva,st_acordos,cest}.csv
        ipi/        calculo.py  tabelas.py  dados/tipi.csv
        pis_cofins/ calculo.py  tabelas.py  dados/pis_cofins_monofasico.csv
+       calculo.py  (roda IPI, ICMS com ST e DIFAL, PIS/COFINS na ordem)
        ibs_cbs/    regime.py  roteamento.py  receita.py  payloads.py
                    tabelas.py  dados/cclass_trib.csv
      auditoria/  conferência do XML
-     comum/      csv.py (leitor + vigência), ufs.py (dados_uf), dominio.py, entrada.py,
-                 erros.py, municipio.py, cnpj.py, http.py,
-                 dados/ufs.csv, dados/listas/*.csv
+     danfse/     repasse do XML da NFS-e ao gerador de PDF
+     comum/      leitor.py (leitor de CSV + vigência), ufs.py (dados_uf), aliquotas_produto.py,
+                 icms_comum.py (alíquota interna, benefício aplicado, aviso), prefixos_ncm.py,
+                 dominio.py, entrada.py, erros.py, municipio.py, cnpj.py, http.py,
+                 dados/{ufs,aliquotas_produto}.csv, dados/listas/*.csv
    ```
 
    Alternativa: manter camadas e só criar o guia. Rejeitada: o usuário quer um módulo isolado por assunto para corrigir ou atualizar sem caçar em várias pastas.
 
-2. **Núcleo `comum/`.** Recebe `_ler`/`_vigente` (hoje em `tabelas.py`), `models/dominio.py`, `entrada.py`, `erros.py`, `municipio.py`, `tributos/cnpj.py` e `clients/http.py`. Regra: tributo importa de `comum/`, nunca de outro tributo. O leitor ganha o pacote de dados como parâmetro (hoje fixo em `resources.files("app")/dados`), para cada tributo ler a própria pasta `dados/`.
+2. **Núcleo `comum/`.** Recebe `_ler`/`_vigente` (hoje em `tabelas.py`), `models/dominio.py`, `entrada.py`, `erros.py`, `municipio.py`, `tributos/cnpj.py` e `clients/http.py`. Regra: `st/` e `difal/` importam só de `comum/`. `icms/calculo.py` chama `st/calculo.py` e `difal/calculo.py` (o ICMS próprio entra na conta dos dois), e `tributos/calculo.py` chama `ipi`, `icms` e `pis_cofins`; fora esses dois orquestradores, um tributo não importa de outro. Nome do leitor: `leitor.py`, porque `csv.py` esconderia o módulo `csv` da biblioteca padrão. O leitor ganha o pacote de dados como parâmetro (hoje fixo em `resources.files("app")/dados`), para cada tributo ler a própria pasta `dados/`.
 
 3. **Tabela de UF compartilhada.** `ufs.csv` e `dados_uf`/`DadosUF` vão para `comum/ufs.py`, porque ICMS, DIFAL e auditoria os usam. Isso elimina a dependência `difal/` → `icms/` e o risco de import circular. Alterar alíquota interna de UF = editar `comum/dados/ufs.csv`.
+
+   **Alíquota por produto e peças compartilhadas.** Na implementação apareceu o mesmo acoplamento: ST e DIFAL usam a alíquota interna do item (`aliquota_interna`, que lê `aliquotas_produto`), o benefício já aplicado (`Aplicado`) e o aviso "conferir" (`avisar`), antes privados do `icms.py`. Se ficassem no ICMS, `icms` importaria `st` e `st` importaria `icms`. Foram para `comum/` (`aliquotas_produto.py` com `dados/aliquotas_produto.csv`, e `icms_comum.py`). O helper de prefixo de NCM (`prefixos_ncm.cobre`) e a leitura das listas (`leitor.lista_ncms`) também são compartilhados.
 
    **Listas compartilhadas** (`conv52_*`, `lc214_anexo_*`, `lei10485_*`) ficam em `comum/dados/listas/`, porque mais de um tributo as usa. Mover para um tributo só criaria dependência cruzada.
 
