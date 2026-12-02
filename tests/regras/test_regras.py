@@ -5,8 +5,8 @@ from decimal import Decimal
 
 import pytest
 
-from app.models import tabelas
 from app.comum.dominio import Tratamento
+from app.models import tabelas
 
 HOJE = date(2026, 10, 23)
 MAQUINA = "84378010"  # Anexo I do Conv. 52/91 (máquinas para a indústria de moagem de grãos)

@@ -6,8 +6,8 @@ from dataclasses import dataclass
 from decimal import Decimal
 
 from app.comum import ufs
-from app.models import tabelas
 from app.comum.dominio import ZERO, Beneficio, Item, Nota, Regime, Tratamento, Tributo, centavos, pct
+from app.models import tabelas
 
 # Res. SF 22/1989: 7% saindo daqui para N/NE/CO/ES
 _SUL_SUDESTE_SEM_ES = frozenset(["MG", "PR", "RJ", "RS", "SC", "SP"])

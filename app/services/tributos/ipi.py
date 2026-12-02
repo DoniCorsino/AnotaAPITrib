@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from app.models import tabelas
 from app.comum.dominio import ZERO, Item, Nota, Regime, Tributo, centavos, pct
+from app.models import tabelas
 
 
 def calcular(nota: Nota, item: Item) -> Tributo | None:

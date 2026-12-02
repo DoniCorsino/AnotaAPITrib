@@ -5,8 +5,8 @@ from decimal import Decimal as D
 
 import pytest
 
-from app.models import tabelas
 from app.comum.dominio import Item, Nota, Participante
+from app.models import tabelas
 from app.services.tributos.auditoria import auditar
 from app.services.tributos.calculo import calcular
 from tests.regras.nfe import item, nfe

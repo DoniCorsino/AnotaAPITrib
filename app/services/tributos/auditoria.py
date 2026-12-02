@@ -18,8 +18,19 @@ from decimal import Decimal
 from pathlib import Path
 
 from app.comum import ufs
+from app.comum.dominio import (
+    ZERO,
+    Beneficio,
+    Item,
+    Nota,
+    Participante,
+    Regime,
+    ResultadoNota,
+    Tratamento,
+    centavos,
+    pct,
+)
 from app.models import tabelas
-from app.comum.dominio import ZERO, Beneficio, Item, Nota, Participante, Regime, ResultadoNota, Tratamento, centavos, pct
 from app.services.tributos.calculo import calcular
 
 TOLERANCIA = Decimal("0.01")  # a SEFAZ aceita ±0,01 nas validações de valor

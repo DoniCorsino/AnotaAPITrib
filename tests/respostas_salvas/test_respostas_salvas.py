@@ -16,7 +16,6 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.main import app
-
 from tests.respostas_salvas.casos import CASOS
 
 GOLDEN = Path(__file__).parent / "golden"
