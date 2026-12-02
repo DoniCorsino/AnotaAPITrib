@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 from app.comum.dominio import ZERO, Nota, ResultadoItem, ResultadoNota
-from app.services.tributos import icms, pis_cofins
+from app.services.tributos import icms
 from app.tributos.ipi import calculo as ipi
+from app.tributos.pis_cofins import calculo as pis_cofins
 
 
 def calcular(nota: Nota) -> ResultadoNota:

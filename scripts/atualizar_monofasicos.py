@@ -2,7 +2,7 @@
 
     python scripts/atualizar_monofasicos.py [L10485compilado.htm]
 
-Saída: app/dados/listas/lei10485_anexo_i.csv e _anexo_ii.csv. O Anexo I é tabela de duas colunas lida
+Saída: app/comum/dados/listas/lei10485_anexo_i.csv e _anexo_ii.csv. O Anexo I é tabela de duas colunas lida
 em ordem; o Anexo II é texto numerado, cada item com o NCM e a destinação que o condiciona.
 """
 
@@ -13,7 +13,7 @@ import urllib.request
 from pathlib import Path
 
 URL = "https://www.planalto.gov.br/ccivil_03/leis/2002/L10485compilado.htm"
-LISTAS = Path(__file__).resolve().parent.parent / "app" / "dados" / "listas"
+LISTAS = Path(__file__).resolve().parent.parent / "app" / "comum" / "dados" / "listas"
 # a lei cita a TIPI de 2012: códigos desdobrados ou absorvidos na NCM 2022 (desdobramento mantém o regime,
 # SC Cosit 62/2018)
 CORRELACAO_2022 = {"85071000": "850710", "84139100": "841391", "90303921": "90303990"}

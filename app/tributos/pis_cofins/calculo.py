@@ -5,7 +5,7 @@ from __future__ import annotations
 from decimal import Decimal
 
 from app.comum.dominio import ZERO, Item, Nota, Regime, Tributo, centavos, pct
-from app.models import tabelas
+from app.tributos.pis_cofins import tabelas
 
 # grupo PISNT/COFINSNT
 _SEM_INCIDENCIA = {

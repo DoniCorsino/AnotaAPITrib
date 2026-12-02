@@ -23,7 +23,7 @@
 
 ## 4. Módulo `pis_cofins`
 
-- [ ] 4.1 Criar `tributos/pis_cofins/` com `calculo.py`, `tabelas.py` (`monofasico`, `_casa_monofasico`, `_ex_da_lista`) e `dados/pis_cofins_monofasico.csv`; mover `test_monofasico.py` para `tests/tributos/pis_cofins/`; verificar que `pytest` passa e que `scripts/atualizar_monofasicos.py` grava no CSV novo
+- [x] 4.1 Criar `tributos/pis_cofins/` com `calculo.py`, `tabelas.py` (`monofasico`, `_casa_monofasico`, `_ex_da_lista`) e `dados/pis_cofins_monofasico.csv`; mover `test_monofasico.py` para `tests/tributos/pis_cofins/`; verificar que `pytest` passa e que `scripts/atualizar_monofasicos.py` grava no CSV novo
 
 ## 5. Módulo `icms`
 

@@ -6,10 +6,10 @@ from decimal import Decimal as D
 import pytest
 
 from app.comum.dominio import Item, Nota, Participante
-from app.models import tabelas
-from app.services.tributos import pis_cofins
 from app.services.tributos.calculo import calcular
 from app.tributos.ipi import tabelas as tabelas_ipi
+from app.tributos.pis_cofins import calculo as pis_cofins
+from app.tributos.pis_cofins import tabelas as tabelas_pc
 
 HOJE = date(2026, 10, 23)
 FABRICANTE, COMERCIO = Participante("SP", industria=True), Participante("SP")
@@ -98,19 +98,19 @@ def test_pis_cofins_extintos_em_2027():
 
 
 def test_monofasico_termina_com_o_pis_em_2026():
-    assert tabelas.monofasico("30049099", date(2026, 12, 31)) is not None
-    assert tabelas.monofasico("30049099", date(2027, 1, 1)) is None
+    assert tabelas_pc.monofasico("30049099", date(2026, 12, 31)) is not None
+    assert tabelas_pc.monofasico("30049099", date(2027, 1, 1)) is None
 
 
 def test_todo_ncm_das_tabelas_existe_na_tipi_vigente():
     # a lei cita a TIPI de 2012; código que sumiu da NCM tem que ter sido correlacionado
     tipi = {ncm for ncm, _ in tabelas_ipi._tipi()}
-    codigos = [linha["ncm"] for linha in tabelas._monofasicos() if not linha["ncm"].startswith("@")]
-    codigos += list(tabelas._ex_da_lista("lei10485_anexo_i")) + list(tabelas._ex_da_lista("lei10485_anexo_ii"))
+    codigos = [linha["ncm"] for linha in tabelas_pc._monofasicos() if not linha["ncm"].startswith("@")]
+    codigos += list(tabelas_pc._ex_da_lista("lei10485_anexo_i")) + list(tabelas_pc._ex_da_lista("lei10485_anexo_ii"))
     sumidos = [c for c in codigos if not any(n.startswith(c) for n in tipi)]
     assert sumidos == []
 
 
 @pytest.mark.parametrize("anexo,quantidade", [("lei10485_anexo_i", 51), ("lei10485_anexo_ii", 15)])
 def test_anexos_da_lei_10485_completos(anexo, quantidade):
-    assert len(tabelas._ex_da_lista(anexo)) == quantidade
+    assert len(tabelas_pc._ex_da_lista(anexo)) == quantidade
