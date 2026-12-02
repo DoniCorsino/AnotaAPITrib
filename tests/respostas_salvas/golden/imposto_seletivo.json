@@ -1,0 +1,158 @@
+{
+  "chamadas_receita": [
+    {
+      "corpo": {
+        "dhFatoGerador": "2027-03-15T00:00:00-03:00",
+        "id": "<id>",
+        "itens": [
+          {
+            "aliquotasNominais": {
+              "cbs": 8.8,
+              "ibsEstadual": 0.1,
+              "ibsMunicipal": 0.0,
+              "impostoSeletivo": {
+                "adRem": 0.0,
+                "adValorem": 10.0
+              }
+            },
+            "cClassTrib": "000001",
+            "cst": "000",
+            "impostoSeletivo": {
+              "baseCalculo": 700.0,
+              "cClassTrib": "000001",
+              "cst": "000",
+              "quantidade": 1.0,
+              "unidade": "UN"
+            },
+            "ncm": "24022000",
+            "numero": 1
+          }
+        ],
+        "municipio": 3550308,
+        "tpDoc": 55,
+        "uf": "SP",
+        "versao": "1.0.0"
+      },
+      "url": "http://regime-regular:8080/api/calculadora/observabilidade/regime-geral"
+    }
+  ],
+  "resposta": {
+    "bases": {
+      "IBS_CBS": "100.00"
+    },
+    "calculadora_ibs_cbs": "regime-regular",
+    "estado_ibs_cbs": "COMPLETO",
+    "itens": [
+      {
+        "avisos": [
+          {
+            "aviso": "com Imposto Seletivo a base de IBS/CBS é a base do IS mais o IS; sem base_calculo informada, a base do IS é o valor da operação sem ICMS, PIS e COFINS (LC 214/2025, arts. 415 e 417)",
+            "tributo": "IBS_CBS"
+          }
+        ],
+        "cclass_trib_sugeridos": [],
+        "ibs_cbs": {
+          "base_calculo": "100.00",
+          "cbs": {
+            "aliquota": "0.9000",
+            "valor": "0.90"
+          },
+          "erros": [],
+          "estado": "CALCULADO",
+          "ibs": {
+            "valor": "0.10"
+          },
+          "ibs_mun": {
+            "aliquota": "0.0000",
+            "valor": "0.00"
+          },
+          "ibs_uf": {
+            "aliquota": "0.1000",
+            "valor": "0.10"
+          },
+          "oficial": {
+            "IBSCBS": {
+              "CST": "000",
+              "cClassTrib": "000001",
+              "gIBSCBS": {
+                "gCBS": {
+                  "pCBS": "0.9000",
+                  "vCBS": "0.90"
+                },
+                "gIBSMun": {
+                  "pIBSMun": "0.0000",
+                  "vIBSMun": "0.00"
+                },
+                "gIBSUF": {
+                  "pIBSUF": "0.1000",
+                  "vIBSUF": "0.10"
+                },
+                "vBC": "100.00",
+                "vIBS": "0.10"
+              }
+            }
+          }
+        },
+        "ncm": "24022000",
+        "numero": 1,
+        "tributos": {
+          "FCP": {
+            "aliquota": "2",
+            "base": "1000.00",
+            "cst": null,
+            "extras": {},
+            "fundamento": "FCP de SP",
+            "valor": "20.00"
+          },
+          "ICMS": {
+            "aliquota": "30",
+            "base": "1000.00",
+            "cst": "00",
+            "extras": {},
+            "fundamento": "alíquota de SP para o produto (RICMS/SP, art. 55-A; FECOEP: art. 56-C, II (Lei 16.006/2015))",
+            "valor": "300.00"
+          }
+        },
+        "valor_operacao": "1000",
+        "valor_total": "1001.00"
+      }
+    ],
+    "totais": {
+      "CBS": "0.90",
+      "FCP": "20.00",
+      "IBS": "0.10",
+      "ICMS": "300.00"
+    },
+    "valor_nota": "1001.00",
+    "valor_nota_inclui_ibs_cbs": true,
+    "w03": {
+      "IBSCBSTot": {
+        "gCBS": {
+          "vCBS": "0.90",
+          "vCredPres": "0.00",
+          "vCredPresCondSus": "0.00",
+          "vDevTrib": "0.00",
+          "vDif": "0.00"
+        },
+        "gIBS": {
+          "gIBSMun": {
+            "vDevTrib": "0.00",
+            "vDif": "0.00",
+            "vIBSMun": "0.00"
+          },
+          "gIBSUF": {
+            "vDevTrib": "0.00",
+            "vDif": "0.00",
+            "vIBSUF": "0.10"
+          },
+          "vCredPres": "0.00",
+          "vCredPresCondSus": "0.00",
+          "vIBS": "0.10"
+        },
+        "vBCIBSCBS": "100.00"
+      },
+      "vNFTot": "1001.00"
+    }
+  },
+  "status": 200
+}

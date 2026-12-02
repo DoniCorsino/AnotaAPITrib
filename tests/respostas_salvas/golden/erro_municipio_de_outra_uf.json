@@ -1,0 +1,9 @@
+{
+  "chamadas_receita": [],
+  "resposta": {
+    "code": "SVC-108",
+    "erro": "município 3304557 não pertence à UF MG",
+    "pointer": "#/municipio"
+  },
+  "status": 422
+}

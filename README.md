@@ -59,7 +59,7 @@ Calcula os seguintes tributos por produto:
 flowchart TD
     A["SISTEMA CLIENTE"] --> B["APP - PYTHON / FASTAPI"]
     
-    B --> C["REGRAS DE TRIBUTOS (app/services/tributos)"]
+    B --> C["REGRAS DE TRIBUTOS (app/tributos)"]
     C --> D["Cálculo de ICMS, DIFAL, ST, FCP, IPI e PIS/COFINS"]
     
     D --> E{"REGIME TRIBUTÁRIO"}
@@ -86,7 +86,7 @@ flowchart TD
     A["SISTEMA CLIENTE"] --> B["APP"]
     
     B --> C["POST /v1/auditar"]
-    C --> D["REGRAS DE AUDITORIA (app/services/tributos)"]
+    C --> D["REGRAS DE AUDITORIA (app/auditoria)"]
     D --> E["Conferência e recálculo do XML"]
     E --> F["Relatório de divergências"]
     
@@ -99,7 +99,7 @@ flowchart TD
 
 | Serviço | Tecnologia | Responsabilidade |
 |---|---|---|
-| app | Python / FastAPI | Recebe requisições, valida, calcula os tributos atuais (`app/services/tributos`) e direciona o IBS/CBS |
+| app | Python / FastAPI | Recebe requisições, valida, calcula os tributos atuais (`app/tributos`) e direciona o IBS/CBS |
 | regime-regular | Java | Calcula IBS/CBS para Lucro Real e Presumido |
 | simples-nacional | Java | Calcula IBS/CBS para o Simples |
 | gerador-danfse | Go | Gera o PDF da NFS-e |
@@ -112,12 +112,12 @@ flowchart TD
 
 | Pasta ou arquivo | O que é |
 |---|---|
-| `app/` | A API (Python / FastAPI) em MVC: `controllers/`, `services/`, `models/`, `clients/` e `dados/` (CSVs) |
-| `tests/` | Testes: `api/` (rotas e orquestração) e `regras/` (cálculo e auditoria) |
+| `app/` | A API (Python / FastAPI), organizada por tributo: `tributos/` (um módulo por tributo, com a conta, as tabelas e os CSVs), `api/`, `calculo/`, `auditoria/` e `comum/`. Guias: [docs/mapa-do-codigo.md](docs/mapa-do-codigo.md) (qual arquivo abrir) e [docs/padrao-de-codigo.md](docs/padrao-de-codigo.md) (como cada arquivo é escrito) |
+| `tests/` | Testes: `api/`, `auditoria/`, `comum/`, `tributos/` (um por tributo), `regras/` (cálculo ponta a ponta), `test_csvs.py` e `test_padrao_arquivo.py` (confere o padrão de código) |
 | `calculadora-rtc-*` | Calculadoras oficiais da Receita (Java e Go). São clones: só leitura |
 | `docker/` | `app.Dockerfile`, `calculadoras.Dockerfile` e `docker-compose.teste.yml` |
 | `docker-compose.yml` | Sobe a stack (`make up`) |
-| `docs/` | Arquitetura, contrato do JSON e `regras/` (como cada tributo é calculado) |
+| `docs/` | Arquitetura, contrato do JSON, mapa e padrão de código e `regras/` (como cada tributo é calculado) |
 | `exemplos/` | XMLs de NF-e usados nos testes e na auditoria |
 | `scripts/` | `testar.ps1`, atualização das tabelas (`atualizar_*.py`) e `teste_front/` |
 | `openspec/` | Especificações e mudanças |
@@ -152,6 +152,7 @@ O comando constrói as imagens e inicia todos os serviços.
 | `make up` | Constrói e inicia os serviços |
 | `make update` | Atualiza os três repositórios das calculadoras oficiais e reconstrói a stack |
 | `make down` | Encerra os serviços |
+| `make logs` | Segue os logs de todos os serviços (`make logs S=app` para um só) |
 
 ### Sem Makefile
 
@@ -163,8 +164,22 @@ docker compose up -d --build
 
 | Recurso | Endereço |
 |---|---|
-| Swagger | http://localhost:9000/docs |
-| Saúde | http://localhost:9000/saude |
+| Swagger | https://localhost/docs (com `X-API-Key`; o nginx valida a chave em toda rota) |
+| Saúde | https://localhost/saude (com `X-API-Key`) |
+
+Cálculo: `https://localhost/v1/calcular`. DANFSe: `https://localhost/danfse/api/danfse`. Ambos pedem `X-API-Key`.
+
+### Chaves de API
+
+```bash
+make chave            # pede o nome do cliente (ex.: erp-principal) e mostra o valor uma única vez
+make chaves           # lista nome, prefixo, situação e data de criação (sem o valor)
+make revogar NOME=erp-principal
+```
+
+Os alvos chamam `app.acesso.cli` dentro do container `app`. Requer `make` instalado no terminal. Sem `make`, use `docker compose exec app python -m app.acesso.cli criar-chave <nome>`.
+
+Certificados do nginx ficam em `docker/nginx/certs/` (`fullchain.pem` e `privkey.pem`), fora do git.
 
 A primeira inicialização pode demorar devido à compilação das calculadoras Java.
 
@@ -192,7 +207,7 @@ O cálculo é separado em duas etapas:
 
 **Primeira etapa — Tributos atuais**
 
-As regras de tributos (`app/services/tributos`) calculam:
+As regras de tributos (`app/tributos`) calculam:
 
 - ICMS
 - DIFAL
@@ -206,12 +221,12 @@ PIS e COFINS utilizam a base sem ICMS, conforme STF Tema 69.
 
 **Segunda etapa — IBS/CBS**
 
-O Service encaminha os dados para a calculadora oficial do regime regular.
+O app encaminha os dados para a calculadora oficial do regime regular.
 
 Fluxo:
 
 ```text
-TRIBUTOS-BR
+REGRAS DE TRIBUTOS (app/tributos)
     |
     v
 Calcula tributos atuais
@@ -220,7 +235,7 @@ Calcula tributos atuais
 Calcula a base do IBS/CBS
     |
     v
-SERVICE
+APP
     |
     v
 CALCULADORA OFICIAL - REGIME REGULAR
@@ -231,7 +246,7 @@ Calcula IBS municipal
 Calcula CBS
     |
     v
-Retorna resultado ao SERVICE
+Retorna resultado ao APP
 ```
 
 Base do IBS/CBS:
@@ -254,7 +269,7 @@ Em 2027, o payload precisa informar as alíquotas nominais de CBS, IBS estadual 
 
 **Primeira etapa — Tributos atuais**
 
-As regras de tributos (`app/services/tributos`) calculam:
+As regras de tributos (`app/tributos`) calculam:
 
 - ICMS
 - DIFAL
@@ -273,7 +288,7 @@ Utiliza a mesma calculadora oficial do Lucro Real: `regime-regular`.
 Fluxo:
 
 ```text
-TRIBUTOS-BR
+REGRAS DE TRIBUTOS (app/tributos)
     |
     v
 Calcula tributos atuais
@@ -282,7 +297,7 @@ Calcula tributos atuais
 Calcula a base do IBS/CBS
     |
     v
-SERVICE
+APP
     |
     v
 CALCULADORA OFICIAL - REGIME REGULAR
@@ -293,7 +308,7 @@ Calcula IBS municipal
 Calcula CBS
     |
     v
-Retorna resultado ao SERVICE
+Retorna resultado ao APP
 ```
 
 A base segue a mesma estrutura do Lucro Real.
@@ -314,18 +329,18 @@ As regras de tributos aplicam as do Simples Nacional:
 
 **Segunda etapa — IBS/CBS**
 
-O Service direciona os dados para a calculadora oficial do Simples Nacional.
+O app direciona os dados para a calculadora oficial do Simples Nacional.
 
 Fluxo:
 
 ```text
-TRIBUTOS-BR
+REGRAS DE TRIBUTOS (app/tributos)
     |
     v
 Calcula tributos do Simples
     |
     v
-SERVICE
+APP
     |
     v
 CALCULADORA OFICIAL - SIMPLES NACIONAL
@@ -337,7 +352,7 @@ Recebe dados específicos do Simples
 Calcula IBS/CBS conforme regras do regime
     |
     v
-Retorna resultado ao SERVICE
+Retorna resultado ao APP
 ```
 
 Campos específicos:
@@ -360,7 +375,7 @@ Produtos
 
 Não utiliza a dedução de ICMS, PIS e COFINS aplicada ao regime regular.
 
-**Disponibilidade:** a integração atual da calculadora do Simples aceita NF-e a partir de 2027. Em 2026, retorna `VSN-015`.
+**Disponibilidade:** a integração atual da calculadora do Simples aceita NF-e a partir de 2027. Em 2026 a API não chama a calculadora: o IBS/CBS de cada item volta `NAO_APLICAVEL`, com o motivo explicado.
 
 ## 5.4 MEI
 
@@ -375,16 +390,16 @@ As regras de tributos aplicam o tratamento do MEI:
 
 **IBS/CBS**
 
-Não é calculado nesta versão. O Service não direciona o MEI para nenhuma calculadora.
+Não é calculado nesta versão. O app não direciona o MEI para nenhuma calculadora.
 
 ## 5.5 Resumo dos regimes
 
 | Regime | Tributos atuais | Calculadora IBS/CBS |
 |---|---|---|
-| Lucro Real | tributos-br | regime-regular |
-| Lucro Presumido | tributos-br | regime-regular |
-| Simples Nacional | tributos-br | simples-nacional |
-| MEI | tributos-br | Não utiliza |
+| Lucro Real | app/tributos | regime-regular |
+| Lucro Presumido | app/tributos | regime-regular |
+| Simples Nacional | app/tributos | simples-nacional |
+| MEI | app/tributos | Não utiliza |
 
 ### Regras gerais da Reforma Tributária
 

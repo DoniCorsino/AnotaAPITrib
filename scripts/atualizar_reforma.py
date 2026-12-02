@@ -2,7 +2,7 @@
 
     python scripts/atualizar_reforma.py [cclass.xlsx] [lcp214.htm]
 
-Requer openpyxl. Saída: app/dados/cclass_trib.csv e dados/listas/lc214_anexo_<n>.csv.
+Requer openpyxl. Saída: app/tributos/ibs_cbs/dados/cclass_trib.csv e app/comum/dados/listas/lc214_anexo_<n>.csv.
 """
 
 import csv
@@ -20,7 +20,8 @@ from atualizar_convenios import _Tabelas, _vigentes
 
 CCLASS = "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=Cd5xq2ZVuEg="
 LC214 = "https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214.htm"
-DADOS = Path(__file__).resolve().parent.parent / "app" / "dados"
+DADOS = Path(__file__).resolve().parent.parent / "app" / "tributos" / "ibs_cbs" / "dados"
+LISTAS = Path(__file__).resolve().parent.parent / "app" / "comum" / "dados" / "listas"
 ROMANOS = {
     r: i
     for i, r in enumerate(
@@ -114,7 +115,7 @@ def _gravar(caminho: Path, cabecalho, linhas):
         escritor = csv.writer(f, lineterminator="\n")
         escritor.writerow(cabecalho)
         escritor.writerows(linhas)
-    print(f"{caminho.relative_to(DADOS)}: {len(linhas)} linhas")
+    print(f"{caminho.relative_to(DADOS.parents[3])}: {len(linhas)} linhas")
 
 
 def main():
@@ -138,7 +139,7 @@ def main():
         cclass(planilha),
     )
     for numero, itens in sorted(anexos(html).items()):
-        _gravar(DADOS / "listas" / f"lc214_anexo_{numero}.csv", ["item", "ncm", "descricao"], itens)
+        _gravar(LISTAS / f"lc214_anexo_{numero}.csv", ["item", "ncm", "descricao"], itens)
 
 
 if __name__ == "__main__":

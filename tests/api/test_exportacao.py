@@ -1,10 +1,10 @@
 """Exportação (destinatário EX) no service: classificação assumida, UF do emitente e item sem grupo gIBSCBS."""
 
-from app.models import payloads
-from app.models.regime import Regime
-from app.services.consolidacao import juntar as _juntar
-from app.services.nota import normalizar as _normalizar
-from app.services.roteamento import rota_para
+from app.api.resposta import juntar as _juntar
+from app.calculo.nota import normalizar as _normalizar
+from app.tributos.ibs_cbs import payloads
+from app.tributos.ibs_cbs.regime import RegimeCalculadora
+from app.tributos.ibs_cbs.roteamento import rota_para
 
 EXPORTACAO = {
     "emitente": {"uf": "SP", "regime": "real"},
@@ -13,7 +13,7 @@ EXPORTACAO = {
     "municipio": 3550308,
     "itens": [{"ncm": "84713012", "valor": "1000"}],
 }
-LEGADO = {"itens": [{"tributos": {"ICMS": {"valor": "0"}}}]}
+LOCAIS = {"itens": [{"tributos": {"ICMS": {"valor": "0"}}}]}
 
 
 def test_exportacao_sem_classificacao_assume_410004():
@@ -41,7 +41,7 @@ def test_exportacao_com_classificacao_informada_nao_e_sobrescrita():
 
 
 def test_exportacao_manda_a_uf_do_emitente_para_a_receita():
-    payload = payloads.montar_regular(_normalizar(EXPORTACAO), LEGADO)
+    payload = payloads.montar_regular(_normalizar(EXPORTACAO), LOCAIS)
     assert payload["uf"] == "SP" and payload["itens"][0]["cClassTrib"] == "410004"
 
 
@@ -67,7 +67,7 @@ def test_totais_e_aviso_da_classificacao_assumida():
         "erros": [],
     }
     saida = _juntar(
-        nota, {"itens": [{"avisos": []}]}, [calculo], rota_para(Regime.REGULAR)
+        nota, {"itens": [{"avisos": []}]}, [calculo], rota_para(RegimeCalculadora.REGULAR)
     )
     assert saida["totais"]["CBS"] == "0.00" and saida["totais"]["IBS"] == "0.00"
     assert "410004" in saida["itens"][0]["avisos"][0]["aviso"]

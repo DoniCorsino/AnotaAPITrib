@@ -35,8 +35,8 @@ Requer Python 3.12. As dependências estão em `requirements.txt`; as regras de 
 
 ```python
 from datetime import date
-from app.models.dominio import Item, Nota, Participante
-from app.services.tributos.calculo import calcular
+from app.comum.dominio import Item, Nota, Participante
+from app.tributos.calculo import calcular
 
 nota = Nota(
     emitente=Participante("SP", regime="real", industria=True),
@@ -76,7 +76,7 @@ Não há servidor HTTP. A API é a biblioteca Python. Para usar em outra linguag
 
 ### Funções públicas
 
-As funções de CNPJ ficam no módulo `cnpj`: `from app.services.tributos import cnpj`.
+As funções de CNPJ ficam no módulo `cnpj`: `from app.comum import cnpj`.
 
 | Função | Recebe | Devolve | O que faz |
 |---|---|---|---|
@@ -119,94 +119,95 @@ Visão em camadas. Cada seta é uma chamada.
 ```mermaid
 flowchart TB
     subgraph ENTRADAS["Entradas"]
-        PY["Python<br/>calcular(Nota)"]
-        CLI["CLI tributos-br<br/>JSON ou XML"]
-        ACAO["GitHub Action<br/>acao/auditar_pr.py"]
+        API["API HTTP<br/>POST /v1/calcular"]
+        CLI["CLI<br/>python -m app, JSON ou XML"]
     end
 
     subgraph NUCLEO["Núcleo"]
-        CALC["services/calculo.calcular<br/>orquestra item a item"]
-        AUD["services/auditoria.auditar<br/>conta do XML + recálculo"]
+        CALC["tributos/calculo.py<br/>orquestra item a item"]
+        AUD["auditoria/auditoria.py<br/>conta do XML + recálculo"]
     end
 
     subgraph TRIBUTOS["Um módulo por tributo, na ordem da base"]
-        IPI["services/ipi.py"]
-        ICMS["services/icms.py<br/>ICMS, FCP, DIFAL, ST, benefícios"]
-        PC["services/pis_cofins.py"]
-        IBS["services/ibs_cbs.py"]
+        IPI["tributos/ipi/"]
+        ICMS["tributos/icms/<br/>ICMS próprio e benefícios"]
+        ST["tributos/st/"]
+        DIFAL["tributos/difal/"]
+        PC["tributos/pis_cofins/"]
+        IBS["tributos/ibs_cbs/<br/>chama a Receita"]
     end
 
-    TAB["models/tabelas.py<br/>consulta com vigência"]
-    DADOS[("app/dados/*.csv<br/>tabelas oficiais e regras próprias")]
-    MOD["models/dominio.py<br/>Nota, Item, Participante,<br/>Beneficio, Tributo, Resultado"]
-    CNPJ["services/cnpj.py"]
-    BRASILAPI[("BrasilAPI")]
-    GITHUB[("API do GitHub")]
+    TAB["tabelas.py de cada módulo<br/>consulta com vigência"]
+    DADOS[("dados/*.csv<br/>em cada módulo e em comum/")]
+    MOD["comum/dominio.py<br/>Nota, Item, Participante,<br/>Beneficio, Tributo, Resultado"]
+    CNPJ["comum/cnpj.py"]
 
-    PY --> CALC
+    API --> CALC
     CLI --> CALC
     CLI --> AUD
-    ACAO --> AUD
-    ACAO --> GITHUB
     AUD --> CALC
-    CALC --> IPI --> ICMS --> PC --> IBS
-    IPI & ICMS & PC & IBS --> TAB
+    CALC --> IPI --> ICMS --> PC
+    ICMS --> ST
+    ICMS --> DIFAL
+    IPI & ICMS & ST & PC --> TAB
     TAB --> DADOS
     CALC -.-> MOD
     AUD -.-> MOD
-    CNPJ --> BRASILAPI
+    API --> IBS
 ```
 
-Regra de dependência: a entrada chama `calculo` ou `auditoria`; esses chamam os módulos de tributo; os módulos de tributo leem tudo por `tabelas`; ninguém lê um CSV direto, a não ser `tabelas`. `modelos` não depende de ninguém.
+Regra de dependência: a entrada chama `calculo` ou `auditoria`; esses chamam os módulos de tributo; os módulos de tributo leem os CSVs só pelo `tabelas.py` do próprio módulo (ou por `comum/` quando mais de um tributo usa a tabela). `st/` e `difal/` importam só de `comum/`; `icms/calculo.py` chama os dois. `comum/` não depende de ninguém. O mapa completo, com "quero mudar X, abra Y", está em [mapa-do-codigo.md](../mapa-do-codigo.md).
 
 ### Módulos
 
 | Módulo | O que faz |
 |---|---|
-| `models/dominio.py` | Define os tipos de entrada e saída. Tudo é `Decimal`. `centavos()` arredonda para 2 casas (meio para cima). `pct()` converte 18 em 0,18. `ResultadoNota.como_dict()` gera o JSON |
-| `services/calculo.py` | **Orquestrador.** Para cada item, chama IPI, ICMS, PIS/COFINS e IBS/CBS nessa ordem, passando a base já reduzida pelo tributo anterior |
-| `services/ipi.py` | `calcular`: decide se há IPI (indústria, fora do Simples), pega a alíquota na TIPI e marca CST 50, 51, 53 ou 99 |
-| `services/icms.py` | `calcular`: ICMS próprio (interestadual ou interno), FCP, benefício, ST e DIFAL. Internamente: `_proprio` (regime normal), `_simples` (CSOSN), `_substituicao` (ST), `_difal`, `_beneficio`, `_interna` (alíquota da UF ou do produto) |
-| `services/pis_cofins.py` | `calcular`: escolhe a alíquota pelo regime, trata monofásico e isenções, e tira o ICMS da base |
-| `services/ibs_cbs.py` | `calcular`: base do art. 12 da LC 214, alíquotas de 2026 e redução pelo cClassTrib |
-| `models/tabelas.py` | Único ponto de leitura dos CSVs. Cada função recebe a data e devolve só a linha vigente: `dados_uf`, `aliquota_tipi`, `regra`, `mva`, `acordo_st`, `monofasico`, `aliquota_produto`, `cclass_trib`, `no_anexo_lc214`, `conferir_cest` |
-| `services/auditoria.py` | `auditar`: lê o XML com ou sem `nfeProc` e namespace, roda a conta (`conta`), monta a nota equivalente e recalcula com `calcular` (`regra`), e gera avisos (`aviso`) |
-| `services/cnpj.py` | Validação dos dígitos (numérico e alfanumérico) e consulta à BrasilAPI |
-| `controllers/cli.py` | CLI (`__main__.py` só chama `main`). Decide se a entrada é XML (audita) ou JSON (calcula) |
-| `models/entrada.py` | `nota_de_dict` converte o JSON em `Nota` |
-| `api/` (fora do pacote) | API HTTP: `main.py` monta o app, `controllers/` tem as rotas e `erros.py` os erros de entrada |
-| `acao/auditar_pr.py` | Action: lista os XMLs do PR pela API do GitHub, chama `auditar` em cada um e publica o comentário |
+| `comum/dominio.py` | Define os tipos de entrada e saída. Tudo é `Decimal`. `centavos()` arredonda para 2 casas (meio para cima). `pct()` converte 18 em 0,18. `ResultadoNota.como_dict()` gera o JSON |
+| `tributos/calculo.py` | **Orquestrador local.** Para cada item, chama IPI, ICMS e PIS/COFINS nessa ordem, passando a base já reduzida pelo tributo anterior. O IBS/CBS vem da Receita (`tributos/ibs_cbs/`) |
+| `tributos/ipi/calculo.py` | `calcular`: decide se há IPI (indústria, fora do Simples), pega a alíquota na TIPI e marca CST 50, 51, 53 ou 99 |
+| `tributos/icms/calculo.py` | `calcular`: ICMS próprio (interestadual ou interno), FCP e benefício; chama `st/` e `difal/`. Internamente: `_proprio` (regime normal), `_simples` (CSOSN), `_beneficio` |
+| `tributos/st/calculo.py` | `calcular`: base com MVA, ICMS-ST e FCP-ST |
+| `tributos/difal/calculo.py` | `calcular`: DIFAL pelos métodos única, dupla, por dentro e única por dentro |
+| `comum/icms_comum.py` | `aliquota_interna` (alíquota da UF ou do produto), `Aplicado` e `avisar`, usados por ICMS, DIFAL e ST |
+| `tributos/pis_cofins/calculo.py` | `calcular`: escolhe a alíquota pelo regime, trata monofásico e isenções, e tira o ICMS da base |
+| `tributos/ibs_cbs/` | Fala com as calculadoras da Receita: `regime.py`, `roteamento.py`, `receita.py` e `payloads.py` |
+| `tributos/*/tabelas.py`, `comum/ufs.py`, `comum/aliquotas_produto.py` | Pontos de leitura dos CSVs. Cada função recebe a data e devolve só a linha vigente: `dados_uf`, `aliquota_tipi`, `regra`, `mva`, `acordo_st`, `monofasico`, `aliquota_produto`, `cclass_trib`, `no_anexo_lc214`, `conferir_cest` |
+| `auditoria/auditoria.py` | `auditar`: lê o XML com ou sem `nfeProc` e namespace, roda a conta (`conta`), monta a nota equivalente e recalcula com `calcular` (`regra`), e gera avisos (`aviso`) |
+| `comum/cnpj.py` | Validação dos dígitos (numérico e alfanumérico) e consulta à BrasilAPI |
+| `api/cli.py` | CLI (`__main__.py` só chama `main`). Decide se a entrada é XML (audita) ou JSON (calcula) |
+| `comum/entrada.py` | `nota_de_dict` converte o JSON em `Nota` |
+| `api/` | API HTTP: `main.py` monta o app, `api/` tem as rotas e `erros.py` os erros de entrada |
 
 ---
 
 ## Fontes dos dados
 
-Todo arquivo em `app/dados/` tem `vigencia_inicio` (e `vigencia_fim`, quando aplicável) e uma coluna de fonte. Há dois tipos de tabela:
+Todo CSV em `dados/` (de cada módulo e de `comum/`) tem `vigencia_inicio` (e `vigencia_fim`, quando aplicável) e uma coluna de fonte. Há dois tipos de tabela:
 
 - **Baixadas de fonte oficial por script.** Não se digita nada.
 - **Curadas à mão.** Cada linha cita o ato. Atualizar é acrescentar uma linha com nova vigência.
 
 | Arquivo | Conteúdo | Origem | Como atualiza |
 |---|---|---|---|
-| `tipi.csv` | NCM, EX e alíquota de IPI | TIPI da Receita Federal | `scripts/atualizar_tipi.py` |
-| `cest.csv` | CEST × NCM × segmento | Conv. ICMS 142/2018 (CONFAZ) | `scripts/atualizar_convenios.py` |
-| `listas/conv52_91_anexo_i.csv`, `..._ii.csv` | NCMs da carga reduzida | Conv. ICMS 52/1991 (CONFAZ) | `scripts/atualizar_convenios.py` |
-| `cclass_trib.csv` | 173 cClassTrib, redução de IBS e CBS | Portal da NF-e (planilha da NT 2025.002) | `scripts/atualizar_reforma.py` |
-| `listas/lc214_anexo_*.csv` | NCMs dos anexos da LC 214 | LC 214/2025 (Planalto) | `scripts/atualizar_reforma.py` |
-| `listas/lei10485_anexo_*.csv` | NCMs de autopeças (Lei 10.485) | Lei 10.485/2002 (Planalto) | `scripts/atualizar_monofasicos.py` |
-| `pis_cofins_monofasico.csv` | NCMs e alíquotas do monofásico | Leis 10.147, 10.485, 9.718 e outras | `scripts/atualizar_monofasicos.py` (autopeças) e manual (demais) |
-| `ufs.csv` | Alíquota modal, FCP e método do DIFAL por UF | Lei de ICMS, RICMS e normas estaduais | Manual |
-| `beneficios.csv` | Regras de benefício (redução, isenção, diferimento) | Convênios 52/91 e 100/97, manual para o resto | Manual |
-| `mva.csv` | MVA por UF de destino e CEST | Portarias estaduais (ex.: SP, Portarias SRE 88/2025 e 32/2026) | Manual |
-| `st_acordos.csv` | Signatários e exceções dos acordos de ST | Convênios e protocolos do CONFAZ | Manual |
-| `aliquotas_produto.csv` | Alíquota interna própria de produto (SP, MG, PR, RJ) | RICMS de cada UF, artigo por artigo | Manual |
+| `tributos/ipi/dados/tipi.csv` | NCM, EX e alíquota de IPI | TIPI da Receita Federal | `scripts/atualizar_tipi.py` |
+| `tributos/st/dados/cest.csv` | CEST × NCM × segmento | Conv. ICMS 142/2018 (CONFAZ) | `scripts/atualizar_convenios.py` |
+| `comum/dados/listas/conv52_91_anexo_i.csv`, `..._ii.csv` | NCMs da carga reduzida | Conv. ICMS 52/1991 (CONFAZ) | `scripts/atualizar_convenios.py` |
+| `tributos/ibs_cbs/dados/cclass_trib.csv` | 173 cClassTrib, redução de IBS e CBS | Portal da NF-e (planilha da NT 2025.002) | `scripts/atualizar_reforma.py` |
+| `comum/dados/listas/lc214_anexo_*.csv` | NCMs dos anexos da LC 214 | LC 214/2025 (Planalto) | `scripts/atualizar_reforma.py` |
+| `comum/dados/listas/lei10485_anexo_*.csv` | NCMs de autopeças (Lei 10.485) | Lei 10.485/2002 (Planalto) | `scripts/atualizar_monofasicos.py` |
+| `tributos/pis_cofins/dados/pis_cofins_monofasico.csv` | NCMs e alíquotas do monofásico | Leis 10.147, 10.485, 9.718 e outras | `scripts/atualizar_monofasicos.py` (autopeças) e manual (demais) |
+| `comum/dados/ufs.csv` | Alíquota modal, FCP e método do DIFAL por UF | Lei de ICMS, RICMS e normas estaduais | Manual |
+| `tributos/icms/dados/beneficios.csv` | Regras de benefício (redução, isenção, diferimento) | Convênios 52/91 e 100/97, manual para o resto | Manual |
+| `tributos/st/dados/mva.csv` | MVA por UF de destino e CEST | Portarias estaduais (ex.: SP, Portarias SRE 88/2025 e 32/2026) | Manual |
+| `tributos/st/dados/st_acordos.csv` | Signatários e exceções dos acordos de ST | Convênios e protocolos do CONFAZ | Manual |
+| `comum/dados/aliquotas_produto.csv` | Alíquota interna própria de produto (SP, MG, PR, RJ) | RICMS de cada UF, artigo por artigo | Manual |
 
 Mudança de alíquota é uma linha nova com `vigencia_inicio`. Não é alteração de código. Notas antigas continuam usando a regra da época.
 
 O que é "código da Receita" e o que é "código próprio" no repositório:
 
 - **Oficial (dados):** as tabelas acima, reproduzidas dos atos.
-- **Próprio (código):** as regras que combinam essas tabelas, em `services/` (`icms.py`, `ipi.py`, `pis_cofins.py`, `ibs_cbs.py`, `calculo.py` e `auditoria.py`). Cada regra cita o artigo no comentário.
+- **Próprio (código):** as regras que combinam essas tabelas, em `tributos/` (`icms/`, `st/`, `difal/`, `ipi/`, `pis_cofins/`, `ibs_cbs/` e `calculo.py`) e em `auditoria/`. Cada regra cita o artigo no comentário.
 
 ---
 
@@ -510,7 +511,7 @@ Todo valor vem como texto, para não perder casas no JSON. `extras` traz dados e
 Lê um XML de NF-e (com ou sem `nfeProc`, com ou sem namespace), confere a conta do próprio XML e recalcula cada item pela legislação.
 
 ```python
-from app.services.tributos.auditoria import auditar
+from app.auditoria.auditoria import auditar
 
 relatorio = auditar("35261011222333000181550010000000011000000010-nfe.xml")
 relatorio.ok  # False

@@ -1,15 +1,19 @@
 # API de cálculo: desenho do JSON de entrada e saída
 
-Os exemplos de entrada e saída abaixo são chamadas reais ao `app` (`POST /v1/calcular`). As seções finais descrevem o que já está implementado.
+Os exemplos de entrada e saída abaixo são chamadas reais ao `app` (`POST /v1/calcular`), feitas pelo nginx com o cabeçalho `X-API-Key` (ver [arquitetura.md](arquitetura.md#acesso-à-api)). Sem a chave, a resposta é `401` com `{"erro": "chave_ausente_ou_invalida", "mensagem": "..."}`; IP bloqueado por falhas recebe `429` com `Retry-After`.
+
+```bash
+curl -sS https://localhost/v1/calcular -H "X-API-Key: $CHAVE" -H "Content-Type: application/json" -d @nota.json
+``` As seções finais descrevem o que já está implementado.
 
 ## Objetivo
 
-Uma única chamada recebe a operação, calcula os tributos atuais com o `tributos-br` (IPI, ICMS, FCP, DIFAL, ST, PIS/COFINS) e depois calcula IBS/CBS na calculadora oficial da Receita, escolhida pelo regime do emitente. O resultado volta num JSON só.
+Uma única chamada recebe a operação, calcula os tributos atuais com o `app/tributos` (IPI, ICMS, FCP, DIFAL, ST, PIS/COFINS) e depois calcula IBS/CBS na calculadora oficial da Receita, escolhida pelo regime do emitente. O resultado volta num JSON só.
 
 A ordem importa: a base do IBS/CBS desconta ICMS, PIS, COFINS e outros valores, então os tributos atuais precisam estar prontos antes.
 
 ```
-cliente -> API -> tributos-br (tributos atuais, base do IBS/CBS)
+cliente -> API -> app/tributos (tributos atuais, base do IBS/CBS)
                     |
                     +-- regime real/presumido -> calculadora-rtc-regime-regular
                     +-- regime simples        -> calculadora-rtc-simples-nacional
@@ -19,7 +23,7 @@ cliente <- JSON único <-----------------------------+
 
 ## Entrada: `POST /v1/calcular`
 
-Payload real, aceito pelo `service` (resposta abaixo gerada com ele):
+Payload real, aceito pelo `app` (resposta abaixo gerada com ele):
 
 ```json
 {
@@ -55,7 +59,7 @@ Payload real, aceito pelo `service` (resposta abaixo gerada com ele):
 }
 ```
 
-- Os campos que já existem no `tributos-br` ficam como estão. Entram somente `municipio` (código IBGE) na nota e o bloco `ibs_cbs` em cada item, com `cst` e `cclass_trib`.
+- Os campos que já existem no `app/tributos` ficam como estão. Entram somente `municipio` (código IBGE) na nota e o bloco `ibs_cbs` em cada item, com `cst` e `cclass_trib`.
 - `itens[].quantidade` é opcional, deve ser maior que zero e volta na resposta. `itens[].valor` continua sendo o valor total do item (`vProd`); a quantidade é informativa e não multiplica `valor`.
 - O `regime` do emitente (`real`, `presumido` ou `simples`) decide qual calculadora da Receita é chamada.
 - O `numero` do item e o `id` da operação, que a Receita exige, são gerados pela API: a posição do item (começando em 1) e um UUID.
@@ -63,7 +67,7 @@ Payload real, aceito pelo `service` (resposta abaixo gerada com ele):
 
 ## Saída
 
-Resposta real do `service` para a entrada acima (HTTP 200, dois itens):
+Resposta real do `app` para a entrada acima (HTTP 200, dois itens):
 
 ```json
 {
@@ -314,31 +318,31 @@ Resposta real do `service` para a entrada acima (HTTP 200, dois itens):
 - **`oficial`** guarda a resposta da Receita sem alteração. Os campos resumidos (`cbs`, `ibs_uf`, `ibs_mun`) são atalhos. Assim nenhum dado se perde e o código de tradução fica pequeno.
 - **`base_calculo`** aparece na resposta para o cliente poder conferir a conta.
 - **Versionamento** pelo caminho (`/v1`).
-- **Entrada inválida** (UF inexistente, JSON malformado) devolve HTTP 422 com `{"erro": "..."}`, como o `tributos-br` já faz hoje.
+- **Entrada inválida** (UF inexistente, JSON malformado) devolve HTTP 422 com `{"erro": "..."}`, como a API já faz hoje.
 
 ## Decisões em aberto
 
 1. **Alíquotas nominais a partir de 2027.** O cliente informa, ou a API busca nas consultas de dados abertos da própria calculadora e guarda em cache? Recomendação: a API busca, para o cliente não precisar conhecer essas alíquotas.
-2. **`cst` e `cclass_trib` por item.** Obrigatórios do cliente? O `tributos-br` sugere o `cClassTrib` pelo NCM (`sugerir_cclass_trib`), mas é só sugestão. Recomendação: manter obrigatório, porque escolher a classificação é responsabilidade de quem emite.
-3. **`municipio`.** A Receita pede o município do fato gerador. O `service` usa a UF do destinatário (o IBS é do destino, LC 214) e o `municipio` informado na nota. Essa leitura da lei ainda não foi confirmada na documentação da calculadora.
-4. **Nomes dos campos.** `snake_case` em português, como o `tributos-br`, em vez de `camelCase` como a Receita. Proposta: manter `snake_case`.
+2. **`cst` e `cclass_trib` por item.** Obrigatórios do cliente? O `app/tributos` sugere o `cClassTrib` pelo NCM (`sugerir_cclass_trib`), mas é só sugestão. Recomendação: manter obrigatório, porque escolher a classificação é responsabilidade de quem emite.
+3. **`municipio`.** A Receita pede o município do fato gerador. O `app` usa a UF do destinatário (o IBS é do destino, LC 214) e o `municipio` informado na nota. Essa leitura da lei ainda não foi confirmada na documentação da calculadora.
+4. **Nomes dos campos.** `snake_case` em português, como o `app/tributos`, em vez de `camelCase` como a Receita. Proposta: manter `snake_case`.
 
 ## Pontos ainda não verificados
 
 - O endpoint `/simples-nacional` aceita a base de cálculo pronta ou espera outros dados? O exemplo da documentação dele não foi lido em detalhe.
-- O `Item.cclass_trib` foi removido do `tributos-br` num commit anterior e precisa voltar (ou o bloco `ibs_cbs` o substitui).
+- O `Item.cclass_trib` foi removido do `app/tributos` num commit anterior e precisa voltar (ou o bloco `ibs_cbs` o substitui).
 - Os limites de carga das calculadoras não foram medidos.
 
 ## Implementado em `app/`
 
-O código de `app/` está separado em camadas. `controllers/` tem as rotas HTTP (`calculo.py`, `auditoria.py`, `danfse.py`, `saude.py`) e a tradução de erros. `services/` tem as regras: `calculo.py` chama o cálculo na ordem certa (legado, depois IBS/CBS), `nota.py` valida a entrada, `tributos_legados.py` chama o tributos-br, `ibs_cbs.py` chama a Receita, `consolidacao.py` junta os resultados e `roteamento.py` escolhe a calculadora. `models/` tem os dados: `regime.py`, `payloads.py` (formato de cada calculadora), `erros.py` e `municipio.py`. `clients/http.py` é o pool HTTP. `main.py` só monta o app.
+O código de `app/` é organizado por tributo. `api/` tem as rotas HTTP (`calculo.py`, `auditoria.py`, `danfse.py`, `saude.py`), a tradução de erros e `resposta.py`, que monta o JSON de saída. `calculo/` tem a ordem do cálculo (`calculo.py`), o preparo da nota (`nota.py`) e a chamada aos tributos locais (`tributos_locais.py`). `tributos/` tem um módulo por tributo (`icms/`, `difal/`, `st/`, `ipi/`, `pis_cofins/`, `ibs_cbs/`), cada um com a conta, as tabelas e os CSVs. `tributos/ibs_cbs/` tem `regime.py`, `roteamento.py` (escolhe a calculadora), `receita.py` (chama a Receita) e `payloads.py` (formato de cada calculadora). `comum/` tem o que mais de um tributo usa (tipos, erros, município, HTTP, alíquotas de UF). `main.py` só monta o app. Ver [mapa-do-codigo.md](mapa-do-codigo.md).
 
 Campos do bloco `ibs_cbs` de cada item, conforme o regime:
 
 - **Regime regular:** `cst`, `cclass_trib` e, a partir de 2027, `aliquotas_nominais` (`cbs`, `ibs_estadual`, `ibs_municipal`). A base de cálculo vai como `gComponentesBC` e a calculadora aplica a vigência de cada componente.
 - **Simples Nacional:** `cclass_trib`, `c_ativ_sn`, `p_ibs_sn` e `p_cbs_sn`. A base é produtos + frete + seguro + outras − desconto, sem subtrair ICMS, PIS e COFINS. O emitente pode informar `crt` (padrão `1`) e, para CRT 3 que optou pelo Simples, `tp_regime_ibs_cbs` (`2`); só é enviado quando informado. Sem ele, CRT 3 volta VSN-019 da Receita. MEI (CRT 4) também volta VSN-019.
 
-Limitação observada: a calculadora do Simples só aceita NF-e a partir de 2027. Antes disso responde VSN-015 (tpDoc não suportado), e o item volta com `estado` igual a `INCONSISTENCIA_ENTRADA`.
+Limitação observada: a calculadora do Simples só aceita NF-e a partir de 2027. Antes disso (nota de 2026) a API não chama a Receita, que recusaria com VSN-015 (tpDoc não suportado): cada item volta `NAO_APLICAVEL` com `motivo` citando 2027.
 
 ## Compra governamental e campos extras do IBS/CBS
 
@@ -356,16 +360,15 @@ Limitação observada: a calculadora do Simples só aceita NF-e a partir de 2027
 
 ## Consulta de NCM (interna, sem rota pública)
 
-`app/services/ncm.py` (`consultar(ncm, data)`) junta fontes para uso interno. Não há mais `GET /v1/ncm/{ncm}`:
-- **Tabela de NCM do Siscomex** (`tributos-br/tributos_br/dados/ncm.csv`, API pública do Portal Único): `existe` e `descricao`. Para atualizar a tabela: `python scripts/atualizar_ncm.py` dentro de `tributos-br/`. A tabela é a vigente em 30/11/2026 (Res. Gecex 926/2026) e só valida notas até 2026.
-- **`tributos-br`:** `cclass_trib_sugeridos`, os cClassTrib dos anexos da LC 214 que listam o NCM (vazio se o NCM não consta em nenhum anexo).
+`app/calculo/ncm.py` (`consultar(ncm, data)`) junta fontes para uso interno. Não há mais `GET /v1/ncm/{ncm}`:
+- **Tabelas locais (`app/tributos/ibs_cbs`):** `cclass_trib_sugeridos`, os cClassTrib dos anexos da LC 214 que listam o NCM (vazio se o NCM não consta em nenhum anexo).
 - **Calculadora da Receita** (`/dados-abertos/ncm`): `classificacao` (capítulo, posição, subposição, item, subitem) e `imposto_seletivo` (`sujeito`, `ad_valorem`, `ad_rem`, `unidade`). A API não devolve as alíquotas do IS, só se elas existem.
 
 Se uma das duas fontes falhar, a resposta traz um aviso em `avisos` e continua com a outra. NCM com formato inválido volta 422 (SVC-116).
 
 ## Auditoria de NF-e
 
-`POST /v1/auditar` recebe o XML de uma NF-e (`Content-Type: application/xml`) e devolve o relatório do `tributos-br`: confere as contas da nota, recalcula os tributos pela legislação e compara com o que veio no XML.
+`POST /v1/auditar` recebe o XML de uma NF-e (`Content-Type: application/xml`) e devolve o relatório de `app/auditoria`: confere as contas da nota, recalcula os tributos pela legislação e compara com o que veio no XML.
 
 - **Parâmetro `regime`** (`real` ou `presumido`): só vale quando o CRT é 3 e o PIS da nota não revela o regime.
 - **Resposta:** `{chave, ok, achados[]}`. Cada achado tem `tipo` (`conta`, `regra` ou `aviso`), `item`, `campo`, `nota` (o que veio), `esperado` e `detalhe`. `ok` é `false` se houver achado de `conta` ou de `regra`.
@@ -381,7 +384,7 @@ Se uma das duas fontes falhar, a resposta traz um aviso em `avisos` e continua c
 Regra da NT 2025.002 v1.53 (VB01-10 e W60-10): em 2025 e 2026 o `vItem` não soma IBS, CBS e IS; de 2027 em diante soma, e o `vNFTot` é a soma dos `vItem`. A NT marca essas regras como "implementação futura", sem data, e a NT 2026.008 v1.00 diz o contrário (IBS e CBS dentro do `vProd`); seguimos a 2025.002 v1.53.
 
 - **Regime regular, data a partir de 2027, todos os itens calculados:** `valor_nota` e `itens[].valor_total` somam CBS, IBS e IS, e `valor_nota_inclui_ibs_cbs` é `true`.
-- **Em qualquer outro caso** (2026, Simples, MEI, ou algum item sem cálculo) os valores ficam como vêm do `tributos-br` e o campo é `false`. No Simples o IBS/CBS fica em `gTribSN`, que a regra não soma.
+- **Em qualquer outro caso** (2026, Simples, MEI, ou algum item sem cálculo) os valores ficam como vêm do `app/tributos` e o campo é `false`. No Simples o IBS/CBS fica em `gTribSN`, que a regra não soma.
 
 ## Grupo W03 (totais do IBS/CBS/IS)
 
@@ -389,7 +392,7 @@ No regime regular, com todos os itens calculados, a resposta traz `w03` com as t
 
 ## ICMS monofásico de combustíveis
 
-No `tributos-br`, `itens[].icms_monofasico` (`quantidade`, `ad_rem`, `cst`) troca o ICMS ad valorem pelo ad rem (LC 192/2022, Conv. ICMS 199/2022):
+No `app/tributos`, `itens[].icms_monofasico` (`quantidade`, `ad_rem`, `cst`) troca o ICMS ad valorem pelo ad rem (LC 192/2022, Conv. ICMS 199/2022):
 - `cst` `02` (padrão): `ICMS_MONO` = `quantidade` × `ad_rem` (R$ por unidade, ex.: litro). O `ICMS` do item sai zerado com CST 02.
 - `cst` `61` (cobrado anteriormente): nada a recolher; o valor aparece em `ICMS.extras.valor_retido_anteriormente`.
 - **Combustíveis no PIS/COFINS (até 2026):** NCM de gasolina, diesel, GLP, GN liquefeito e etanol, sem `pis_cofins` declarado, sai com a tributação geral e um aviso em `extras.conferir`: o PIS/COFINS desses produtos é monofásico, concentrado no produtor ou importador (Lei 9.718/1998, arts. 4º e 5º; Decreto 5.059/2004, cujas alíquotas mudam por decreto). Na revenda, informe `pis_cofins: "monofasico"` (CST 04) e confirme o CST com o contador: as fontes oficiais que li não fecham se é 04 ou 06.
@@ -414,8 +417,8 @@ O topo da resposta traz o que o emissor precisa para o total da NF-e:
 
 A calculadora da Receita calcula o IS a partir de 2027 (em 2026 não há classificação de IS). Um NCM sujeito ao IS sem o grupo volta REG-013.
 
-- **Entrada, regime regular**, em `ibs_cbs` do item: `imposto_seletivo: {cst, cclass_trib, base_calculo, quantidade, unidade, imposto_informado}`. `cst` e `cclass_trib` são obrigatórios (SVC-110 e SVC-111); sem `base_calculo` vale o `valor_operacao` do `tributos-br`. As alíquotas vão em `aliquotas_nominais.imposto_seletivo: {ad_valorem, ad_rem}`.
-- **Base do IS.** Sem `base_calculo`, vale o `valor_operacao` menos ICMS, PIS e COFINS do `tributos-br` (LC 214/2025, arts. 415 e 417 e art. 12, § 2º). O IPI não está no `valor_operacao`. Informar `base_calculo` substitui esse padrão.
+- **Entrada, regime regular**, em `ibs_cbs` do item: `imposto_seletivo: {cst, cclass_trib, base_calculo, quantidade, unidade, imposto_informado}`. `cst` e `cclass_trib` são obrigatórios (SVC-110 e SVC-111); sem `base_calculo` vale o `valor_operacao` do `app/tributos`. As alíquotas vão em `aliquotas_nominais.imposto_seletivo: {ad_valorem, ad_rem}`.
+- **Base do IS.** Sem `base_calculo`, vale o `valor_operacao` menos ICMS, PIS e COFINS do `app/tributos` (LC 214/2025, arts. 415 e 417 e art. 12, § 2º). O IPI não está no `valor_operacao`. Informar `base_calculo` substitui esse padrão.
 - **Base do IBS/CBS com IS.** É a base do IS mais o IS (o IS não está entre as exclusões do art. 12, § 2º). A API envia o IS no lugar dos componentes da base, e o item traz um aviso.
 - **Saída:** `itens[].ibs_cbs.imposto_seletivo` (`base_calculo`, `aliquota_ad_valorem`, `aliquota_ad_rem`, `valor`) e `totais.IS`, que só existe quando algum item tem IS e vira `null` se algum item não foi calculado.
 - **Simples:** `imposto_seletivo.valor` é o IS já calculado, repassado como `valorImpostoSeletivo`. A base do Simples não inclui o IS.
@@ -429,10 +432,10 @@ A calculadora da Receita calcula o IS a partir de 2027 (em 2026 não há classif
 
 `ibs_cbs.estado`: `CALCULADO`, `CALCULO_SIMULADO`, `INCONSISTENCIA_ENTRADA`, `NAO_APLICAVEL`, `NAO_IMPLEMENTADO` ou `FALHA_TECNICA`.
 
-- `NAO_APLICAVEL`: data do fato gerador anterior a 2026. O `service` responde sem chamar a Receita.
+- `NAO_APLICAVEL`: data do fato gerador anterior a 2026 (anterior a 2027 no Simples Nacional), ou MEI. O `app` responde sem chamar a Receita.
 - `totais.CBS` e `totais.IBS` são `null` quando algum item não foi calculado. Nunca `"0"`, que pareceria um cálculo de valor zero.
 
-Erros do próprio `service` (a Receita traz os seus, como `REG-011` e `VSN-015`):
+Erros do próprio `app` (a Receita traz os seus, como `REG-011` e `VSN-019`):
 
 | Código | Campo |
 |---|---|
@@ -451,7 +454,7 @@ Cada erro traz `pointer` com o caminho do campo (`#/itens/0/ibs_cbs/cst`).
 
 O `municipio` precisa pertencer à UF do destinatário. A Receita recusa com `REG-018` ("Município não pertencente à UF") se não pertencer.
 
-## Campos novos no resultado dos tributos legados
+## Campos novos no resultado dos tributos locais
 
 - `itens[].avisos`: lista `{tributo, aviso}` com tudo o que o emissor deve conferir, sem abrir cada tributo. O `extras.conferir` continua onde estava.
 - `DIFAL.extras.aliquota_diferenca`: alíquota interna do destino menos a interestadual. A `aliquota` do DIFAL continua sendo a interna do destino.
@@ -462,9 +465,9 @@ O `municipio` precisa pertencer à UF do destinatário. A Receita recusa com `RE
 
 Destinatário com `uf: "EX"` é exportação (vale só como destino; emitente `EX` é recusado).
 
-- **tributos-br:** ICMS sem incidência (CST 41; CSOSN 400 no Simples), sem DIFAL, FCP nem ST; PIS/COFINS CST 08 (49 no Simples); IPI imune, CST 54. O valor da nota é só a operação.
-- **service:** sem `ibs_cbs` no item, assume `cst` 410 e `cclass_trib` 410004 (Exportações de bens e serviços) e avisa. Outro código (por exemplo 410013, combustíveis) deve ser informado no item.
-- **Receita:** a calculadora aceita a UF e o município do emitente numa exportação; com UF `EX` ela recusa (`REG-018`). O `service` envia a UF do emitente, então `municipio` deve ser o do emitente.
+- **app/tributos:** ICMS sem incidência (CST 41; CSOSN 400 no Simples), sem DIFAL, FCP nem ST; PIS/COFINS CST 08 (49 no Simples); IPI imune, CST 54. O valor da nota é só a operação.
+- **app:** sem `ibs_cbs` no item, assume `cst` 410 e `cclass_trib` 410004 (Exportações de bens e serviços) e avisa. Outro código (por exemplo 410013, combustíveis) deve ser informado no item.
+- **Receita:** a calculadora aceita a UF e o município do emitente numa exportação; com UF `EX` ela recusa (`REG-018`). O `app` envia a UF do emitente, então `municipio` deve ser o do emitente.
 - Item sem alíquota (imunidade, não incidência, exportação) volta `CALCULADO` com CBS e IBS em `0.00`: a Receita não devolve o grupo `gIBSCBS` nesses casos.
 
 ## Validações e erros de entrada
@@ -473,20 +476,19 @@ Erros de entrada voltam com HTTP 422 e `{ "erro", "code", "pointer" }`.
 
 | Código | Quem emite | Significado |
 |---|---|---|
-| ENT-001 | tributos-br | UF inválida (`EX` vale só como destino) |
-| ENT-002 | tributos-br | percentual fora de 0 a 100 |
-| ENT-003 | tributos-br | `pis_cofins` inválido |
-| ENT-004 | tributos-br | NCM sem 8 dígitos |
-| ENT-005 | tributos-br | origem fora de 0 a 8 |
-| ENT-006 | tributos-br | valor negativo |
-| ENT-007 | tributos-br | desconto maior que o valor do item |
-| ENT-008 | tributos-br | nota sem itens |
-| ENT-009 | tributos-br | emitente no exterior |
-| ENT-010 | tributos-br | `metodo_difal` inválido |
-| ENT-011 | tributos-br | NCM que não existe na tabela vigente do Siscomex (`dados/ncm.csv`, atualizada por `scripts/atualizar_ncm.py`) ou que ainda não existia na data da nota; só até 2026 |
-| ENT-012 | tributos-br | `finalidade` inválida |
-| ENT-016 | tributos-br | `icms_monofasico` inválido (CST fora de 02 e 61, ou valor negativo) |
-| ENT-017 | tributos-br | `st_anterior` combinado com `mva` ou `icms_monofasico` |
+| ENT-001 | app/tributos | UF inválida (`EX` vale só como destino) |
+| ENT-002 | app/tributos | percentual fora de 0 a 100 |
+| ENT-003 | app/tributos | `pis_cofins` inválido |
+| ENT-004 | app/tributos | NCM sem 8 dígitos |
+| ENT-005 | app/tributos | origem fora de 0 a 8 |
+| ENT-006 | app/tributos | valor negativo |
+| ENT-007 | app/tributos | desconto maior que o valor do item |
+| ENT-008 | app/tributos | nota sem itens |
+| ENT-009 | app/tributos | emitente no exterior |
+| ENT-010 | app/tributos | `metodo_difal` inválido |
+| ENT-012 | app/tributos | `finalidade` inválida |
+| ENT-016 | app/tributos | `icms_monofasico` inválido (CST fora de 02 e 61, ou valor negativo) |
+| ENT-017 | app/tributos | `st_anterior` combinado com `mva` ou `icms_monofasico` |
 | SVC-108 | service | município não pertence à UF (regime regular: UF do destinatário; exportação: UF do emitente) |
 | SVC-005 | service | `gerador-danfse` fora do ar (HTTP 503) |
 | SVC-109 | service | `compra_governamental` inválida |
@@ -497,7 +499,7 @@ Erros de entrada voltam com HTTP 422 e `{ "erro", "code", "pointer" }`.
 | SVC-116 | service | NCM da consulta sem 8 dígitos |
 | SVC-117 | service | `emitente` ou `destinatario` ausente ou fora de objeto; `itens` fora de lista; item fora de objeto |
 
-O município x UF é validado pelos dois primeiros dígitos do código IBGE, antes de chamar o `tributos-br` ou a Receita. O Simples não usa o município e não é validado.
+O município x UF é validado pelos dois primeiros dígitos do código IBGE, antes de chamar o `app/tributos` ou a Receita. O Simples não usa o município e não é validado.
 
 ## Topo da resposta
 

@@ -5,3 +5,6 @@ __pycache__/
 target/
 .vscode/
 bkp/
+docker/nginx/certs/
+chaves.db
+chaves.db-*

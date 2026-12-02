@@ -1,4 +1,4 @@
-"""TIPI da Receita (xlsx) -> app/dados/tipi.csv. Requer openpyxl.
+"""TIPI da Receita (xlsx) -> app/tributos/ipi/dados/tipi.csv. Requer openpyxl.
 
     python scripts/atualizar_tipi.py [tipi.xlsx]
 
@@ -15,7 +15,7 @@ from pathlib import Path
 from openpyxl import load_workbook
 
 URL = "https://www.gov.br/receitafederal/pt-br/acesso-a-informacao/legislacao/documentos-e-arquivos/tipi.xlsx"
-DESTINO = Path(__file__).resolve().parent.parent / "app" / "dados" / "tipi.csv"
+DESTINO = Path(__file__).resolve().parent.parent / "app" / "tributos" / "ipi" / "dados" / "tipi.csv"
 
 
 def baixar() -> bytes:

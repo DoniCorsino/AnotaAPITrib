@@ -1,11 +1,14 @@
 # docker compose up --build
 #
-# Única porta aberta para o cliente:
-#   app  http://localhost:9000/docs
+# Única porta aberta para o cliente: nginx, https://localhost:9443 (host 9443 -> container 443). Toda rota exige X-API-Key:
+#   https://localhost/v1/...        -> app (cálculo e auditoria)
+#   https://localhost/danfse/...    -> gerador-danfse (sem o prefixo /danfse)
+# app e gerador-danfse não publicam porta no host; só a rede interna do compose os alcança.
+# Certificados em docker/nginx/certs/ (fullchain.pem, privkey.pem), fora do git.
 #
 # regime-regular e simples-nacional ficam só na rede interna do compose:
 # o app os chama pelo nome (regime-regular:8080, simples-nacional:8082). As regras de ICMS, IPI, PIS/COFINS e a auditoria rodam dentro do app.
-# gerador-danfse não faz parte do cálculo e segue publicado em http://localhost:9001.
+# gerador-danfse não faz parte do cálculo; só é acessado pelo nginx, em /danfse/.
 services:
   regime-regular:
     build:
@@ -43,20 +46,48 @@ services:
 
   gerador-danfse:
     build: ./calculadora-rtc-gerador-danfse
-    ports: ["127.0.0.1:9001:8080"]
+    expose: ["8080"]
     restart: unless-stopped
 
   app:
     build:
       context: .
       dockerfile: docker/app.Dockerfile
-    ports: ["127.0.0.1:9000:8000"]
+    expose: ["8000"]
     restart: unless-stopped
     environment:
       REGIME_REGULAR_URL: http://regime-regular:8080/api
       SIMPLES_NACIONAL_URL: http://simples-nacional:8082/api
       GERADOR_DANFSE_URL: http://gerador-danfse:8080
       WORKERS: 4
+      AUTENTICACAO_OBRIGATORIA: "true"
+      CHAVES_DB_PATH: /dados/chaves.db
+      IPS_PROXY_CONFIAVEIS: 172.28.0.10
+    volumes:
+      - chaves:/dados
     depends_on:
       regime-regular: { condition: service_healthy }
       simples-nacional: { condition: service_healthy }
+
+  nginx:
+    image: nginx:1.27-alpine
+    ports: ["9443:443"]
+    volumes:
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./docker/nginx/certs:/etc/nginx/certs:ro
+    networks:
+      default:
+        ipv4_address: 172.28.0.10
+    depends_on:
+      - app
+      - gerador-danfse
+    restart: unless-stopped
+
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 172.28.0.0/24
+
+volumes:
+  chaves:

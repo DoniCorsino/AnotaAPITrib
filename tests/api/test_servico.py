@@ -1,12 +1,13 @@
-"""Regime, roteamento e payloads: lógica pura, sem rede."""
+"""RegimeCalculadora, roteamento e payloads: lógica pura, sem rede."""
 
 from decimal import Decimal
 
 import pytest
 
-from app.models import erros, payloads
-from app.models.regime import Regime, obter_regime
-from app.services.roteamento import rota_para
+from app.comum import erros
+from app.tributos.ibs_cbs import payloads
+from app.tributos.ibs_cbs.regime import RegimeCalculadora, obter_regime
+from app.tributos.ibs_cbs.roteamento import rota_para
 
 NOTA = {
     "emitente": {"uf": "SP", "regime": "real"},
@@ -23,7 +24,7 @@ NOTA = {
         }
     ],
 }
-LEGADO = {
+LOCAIS = {
     "itens": [
         {
             "tributos": {
@@ -40,10 +41,10 @@ LEGADO = {
 @pytest.mark.parametrize(
     "regime,esperado",
     [
-        ("real", Regime.REGULAR),
-        ("presumido", Regime.REGULAR),
-        ("simples", Regime.SIMPLES),
-        ("mei", Regime.MEI),
+        ("real", RegimeCalculadora.REGULAR),
+        ("presumido", RegimeCalculadora.REGULAR),
+        ("simples", RegimeCalculadora.SIMPLES),
+        ("mei", RegimeCalculadora.MEI),
     ],
 )
 def test_regime_do_emitente(regime, esperado):
@@ -51,7 +52,7 @@ def test_regime_do_emitente(regime, esperado):
 
 
 def test_regime_padrao_e_lucro_real():
-    assert obter_regime({"emitente": {"uf": "SP"}}) is Regime.REGULAR
+    assert obter_regime({"emitente": {"uf": "SP"}}) is RegimeCalculadora.REGULAR
 
 
 def test_regime_invalido():
@@ -62,18 +63,18 @@ def test_regime_invalido():
 
 
 def test_roteamento_por_regime():
-    assert rota_para(Regime.REGULAR).nome == "regime-regular"
-    assert rota_para(Regime.REGULAR).url.endswith(
+    assert rota_para(RegimeCalculadora.REGULAR).nome == "regime-regular"
+    assert rota_para(RegimeCalculadora.REGULAR).url.endswith(
         "/calculadora/observabilidade/regime-geral"
     )
-    assert rota_para(Regime.SIMPLES).nome == "simples-nacional"
-    assert rota_para(Regime.SIMPLES).url.endswith(
+    assert rota_para(RegimeCalculadora.SIMPLES).nome == "simples-nacional"
+    assert rota_para(RegimeCalculadora.SIMPLES).url.endswith(
         "/calculadora/observabilidade/simples-nacional"
     )
 
 
 def test_regular_manda_componentes_da_base():
-    p = payloads.montar_regular(NOTA, LEGADO)
+    p = payloads.montar_regular(NOTA, LOCAIS)
     item = p["itens"][0]
     assert p["uf"] == "RJ" and p["municipio"] == 3304557 and p["tpDoc"] == 55
     assert p["dhFatoGerador"] == "2026-10-23T00:00:00-03:00"
@@ -93,23 +94,23 @@ def test_regular_manda_componentes_da_base():
 def test_regular_exige_aliquotas_nominais_em_2027():
     nota = {**NOTA, "data": "2027-03-15"}
     with pytest.raises(erros.EntradaInvalida, match="aliquotas_nominais"):
-        payloads.montar_regular(nota, LEGADO)
+        payloads.montar_regular(nota, LOCAIS)
     nota["itens"][0]["ibs_cbs"]["aliquotas_nominais"] = {
         "cbs": "8.8",
         "ibs_estadual": "0.05",
         "ibs_municipal": "0.05",
     }
-    assert payloads.montar_regular(nota, LEGADO)["itens"][0]["aliquotasNominais"][
+    assert payloads.montar_regular(nota, LOCAIS)["itens"][0]["aliquotasNominais"][
         "cbs"
     ] == payloads._dec("8.8")
 
 
 def test_regular_exige_municipio_e_classificacao():
     with pytest.raises(erros.EntradaInvalida, match="municipio"):
-        payloads.montar_regular({**NOTA, "municipio": None}, LEGADO)
+        payloads.montar_regular({**NOTA, "municipio": None}, LOCAIS)
     sem = {**NOTA, "itens": [{**NOTA["itens"][0], "ibs_cbs": {"cst": "000"}}]}
     with pytest.raises(erros.EntradaInvalida, match="cclass_trib"):
-        payloads.montar_regular(sem, LEGADO)
+        payloads.montar_regular(sem, LOCAIS)
 
 
 def test_simples_base_sem_subtrair_icms():
@@ -131,8 +132,8 @@ def test_simples_base_sem_subtrair_icms():
             }
         ],
     }
-    legado = {"itens": [{"valor_operacao": "1030.00", "tributos": {}}]}
-    p = payloads.montar_simples(nota, legado)
+    locais = {"itens": [{"valor_operacao": "1030.00", "tributos": {}}]}
+    p = payloads.montar_simples(nota, locais)
     item = p["itens"][0]
     assert p["CRT"] == "1" and p["tpDoc"] == "55"
     assert (
@@ -158,10 +159,10 @@ def test_simples_envia_tp_regime_ibs_cbs_so_quando_informado():
             }
         ],
     }
-    legado = {"itens": [{"valor_operacao": "1000.00", "tributos": {}}]}
-    assert "tpRegimeIBSCBS" not in payloads.montar_simples(nota, legado)
+    locais = {"itens": [{"valor_operacao": "1000.00", "tributos": {}}]}
+    assert "tpRegimeIBSCBS" not in payloads.montar_simples(nota, locais)
     nota["emitente"]["tp_regime_ibs_cbs"] = 2
-    p = payloads.montar_simples(nota, legado)
+    p = payloads.montar_simples(nota, locais)
     assert p["CRT"] == "3" and p["tpRegimeIBSCBS"] == "2"
 
 
@@ -201,11 +202,11 @@ def test_um_codigo_por_campo():
         del ibs[campo]
         nota = {**NOTA, "itens": [{**NOTA["itens"][0], "ibs_cbs": ibs}]}
         with pytest.raises(erros.EntradaInvalida) as erro:
-            payloads.montar_regular(nota, LEGADO)
+            payloads.montar_regular(nota, LOCAIS)
         assert erro.value.codigo == codigo
         assert erro.value.pointer == f"#/itens/0/ibs_cbs/{campo}"
     with pytest.raises(erros.EntradaInvalida) as erro:
-        payloads.montar_regular({**NOTA, "municipio": None}, LEGADO)
+        payloads.montar_regular({**NOTA, "municipio": None}, LOCAIS)
     assert (erro.value.codigo, erro.value.pointer) == ("SVC-101", "#/municipio")
 
 
@@ -213,7 +214,7 @@ def test_aliquota_nominal_incompleta_nao_vira_500():
     nota = {**NOTA, "data": "2027-03-15"}
     nota["itens"][0]["ibs_cbs"]["aliquotas_nominais"] = {"cbs": "8.8"}
     with pytest.raises(erros.EntradaInvalida) as erro:
-        payloads.montar_regular(nota, LEGADO)
+        payloads.montar_regular(nota, LOCAIS)
     assert erro.value.codigo == "SVC-104" and erro.value.pointer.endswith(
         "/aliquotas_nominais/ibs_estadual"
     )
@@ -222,10 +223,10 @@ def test_aliquota_nominal_incompleta_nao_vira_500():
 def test_antes_de_2026_nao_se_aplica():
     import asyncio
 
-    from app.services.ibs_cbs_receita import calcular_ibs_cbs as _ibs_cbs
+    from app.tributos.ibs_cbs.receita import calcular_ibs_cbs as _ibs_cbs
 
     nota = {**NOTA, "data": "2025-12-31"}
-    [item] = asyncio.run(_ibs_cbs(nota, LEGADO, rota_para(Regime.REGULAR)))
+    [item] = asyncio.run(_ibs_cbs(nota, LOCAIS, rota_para(RegimeCalculadora.REGULAR)))
     assert item["estado"] == "NAO_APLICAVEL" and item["erros"] == []
 
 
@@ -233,9 +234,9 @@ NOTA2 = {"itens": [NOTA["itens"][0], NOTA["itens"][0]]}
 
 
 def test_totais_null_se_algum_item_nao_foi_calculado():
-    from app.services.consolidacao import juntar as _juntar
+    from app.api.resposta import juntar as _juntar
 
-    rota = rota_para(Regime.REGULAR)
+    rota = rota_para(RegimeCalculadora.REGULAR)
     ok = {"estado": "CALCULADO", "cbs": {"valor": "6.48"}, "ibs": {"valor": "0.72"}}
     erro = {"estado": "INCONSISTENCIA_ENTRADA", "erros": []}
     todos = _juntar(NOTA2, {"itens": [{}, {}]}, [ok, ok], rota)["totais"]
@@ -245,9 +246,9 @@ def test_totais_null_se_algum_item_nao_foi_calculado():
 
 
 def test_avisa_quando_o_cclass_trib_nao_esta_entre_os_sugeridos_do_ncm():
-    from app.services.consolidacao import juntar as _juntar
+    from app.api.resposta import juntar as _juntar
 
-    rota = rota_para(Regime.REGULAR)
+    rota = rota_para(RegimeCalculadora.REGULAR)
     ok = {"estado": "CALCULADO", "cbs": {"valor": "1"}, "ibs": {"valor": "1"}}
     nota = {
         "itens": [
@@ -260,8 +261,8 @@ def test_avisa_quando_o_cclass_trib_nao_esta_entre_os_sugeridos_do_ncm():
     }
     # a consulta de NCM devolve objetos {codigo, nome} (ncm.py)
     ncms = {"10063021": {"cclass_trib_sugeridos": [{"codigo": "200003", "nome": "x"}, {"codigo": "200034", "nome": "y"}]}}
-    legado = {"itens": [{}]}
-    item = _juntar(nota, legado, [ok], rota, ncms)["itens"][0]
+    locais = {"itens": [{}]}
+    item = _juntar(nota, locais, [ok], rota, ncms)["itens"][0]
     assert (
         item["avisos"][0]["tributo"] == "IBS_CBS"
         and "200003" in item["avisos"][0]["aviso"]
@@ -272,9 +273,9 @@ def test_avisa_quando_o_cclass_trib_nao_esta_entre_os_sugeridos_do_ncm():
 
 
 def test_simples_nao_calculado_sem_motivo_avisa():
-    from app.services.consolidacao import juntar as _juntar
+    from app.api.resposta import juntar as _juntar
 
-    rota = rota_para(Regime.SIMPLES)
+    rota = rota_para(RegimeCalculadora.SIMPLES)
     nota = {"itens": [{"ncm": "84713012", "valor": "100"}]}
     sem_motivo = {"estado": "NAO_CALCULADO", "erros": []}
     item = _juntar(nota, {"itens": [{}]}, [sem_motivo], rota)["itens"][0]
@@ -286,18 +287,18 @@ def test_simples_nao_calculado_sem_motivo_avisa():
 def test_2027_sem_aliquotas_nominais_explica_o_motivo():
     nota = {**NOTA, "data": "2027-03-15"}
     with pytest.raises(erros.EntradaInvalida, match="ainda não publica") as erro:
-        payloads.montar_regular(nota, LEGADO)
+        payloads.montar_regular(nota, LOCAIS)
     assert erro.value.codigo == "SVC-104"
     assert erro.value.pointer.startswith("#/itens/0/ibs_cbs/aliquotas_nominais/")
 
 
-def test_tp_oper_gov_4_pede_icms_previsto_ao_legado():
-    from app.services import tributos_legados
+def test_tp_oper_gov_4_pede_icms_previsto_aos_locais():
+    from app.calculo import tributos_locais as tributos_locais
 
     nota = {**NOTA, "compra_governamental": {"tp_ente_gov": 1, "tp_oper_gov": 4}}
-    legado = tributos_legados.para_legado(nota)
-    assert legado["icms_previsto"] is True and "compra_governamental" not in legado
-    assert "icms_previsto" not in tributos_legados.para_legado(NOTA)
+    locais = tributos_locais.para_locais(nota)
+    assert locais["icms_previsto"] is True and "compra_governamental" not in locais
+    assert "icms_previsto" not in tributos_locais.para_locais(NOTA)
 
 
 def _nota_is(**is_extra):
@@ -320,8 +321,8 @@ def _nota_is(**is_extra):
 
 
 def test_regular_com_imposto_seletivo_manda_o_grupo_sem_componentes():
-    legado = {"itens": [{"valor_operacao": "1000.00", "tributos": {}}]}
-    item = payloads.montar_regular(_nota_is(quantidade="1", unidade="UN"), legado)["itens"][0]
+    locais = {"itens": [{"valor_operacao": "1000.00", "tributos": {}}]}
+    item = payloads.montar_regular(_nota_is(quantidade="1", unidade="UN"), locais)["itens"][0]
     assert "gComponentesBC" not in item
     assert item["impostoSeletivo"] == {
         "cst": "000",
@@ -334,11 +335,11 @@ def test_regular_com_imposto_seletivo_manda_o_grupo_sem_componentes():
 
 
 def test_imposto_seletivo_exige_cst_e_cclass_trib():
-    legado = {"itens": [{"valor_operacao": "1000.00", "tributos": {}}]}
+    locais = {"itens": [{"valor_operacao": "1000.00", "tributos": {}}]}
     nota = _nota_is()
     nota["itens"][0]["ibs_cbs"]["imposto_seletivo"].pop("cst")
     with pytest.raises(erros.EntradaInvalida) as erro:
-        payloads.montar_regular(nota, legado)
+        payloads.montar_regular(nota, locais)
     assert erro.value.codigo == "SVC-110"
 
 
@@ -353,13 +354,13 @@ def test_ler_regular_imposto_seletivo():
 
 
 def test_simples_manda_is_ja_calculado():
-    legado = {"itens": [{"valor_operacao": "1000.00", "tributos": {}}]}
+    locais = {"itens": [{"valor_operacao": "1000.00", "tributos": {}}]}
     nota = {**NOTA, "emitente": {"uf": "SP", "regime": "simples"}, "itens": [{
         "ncm": "24022000", "valor": "1000",
         "ibs_cbs": {"cclass_trib": "000001", "c_ativ_sn": "01", "p_ibs_sn": "1", "p_cbs_sn": "2",
                     "imposto_seletivo": {"valor": "100"}},
     }]}
-    assert payloads.montar_simples(nota, legado)["itens"][0]["valorImpostoSeletivo"] == "100.00"
+    assert payloads.montar_simples(nota, locais)["itens"][0]["valorImpostoSeletivo"] == "100.00"
 
 
 
@@ -390,11 +391,11 @@ def test_base_do_is_em_2027_sem_pis_e_cofins():
 
 
 def _juntar_com(data, calculadora, calculo, estado_extra=None):
-    from app.services.consolidacao import juntar as _juntar
+    from app.api.resposta import juntar as _juntar
 
-    legado = {"itens": [{"valor_total": "1000.00"}], "valor_nota": "1000.00"}
+    locais = {"itens": [{"valor_total": "1000.00"}], "valor_nota": "1000.00"}
     nota = {"data": data, "itens": [{"ncm": "84713012", "valor": "1000", "ibs_cbs": {"cst": "000", "cclass_trib": "000001"}}]}
-    return _juntar(nota, legado, [calculo], calculadora)
+    return _juntar(nota, locais, [calculo], calculadora)
 
 
 _CALCULADO = {"estado": "CALCULADO", "cbs": {"valor": "9.00"}, "ibs": {"valor": "1.00"}, "imposto_seletivo": {"valor": "100.00"}}
@@ -422,7 +423,7 @@ def test_valor_da_nota_nao_soma_se_algum_item_falhou():
 
 
 def test_w03_soma_os_itens_com_as_tags_do_xml():
-    from app.services.consolidacao import juntar as _juntar
+    from app.api.resposta import juntar as _juntar
 
     def item(cbs, ibs_uf, ibs_mun, base, dif=None):
         return {
@@ -436,9 +437,9 @@ def test_w03_soma_os_itens_com_as_tags_do_xml():
             "oficial": {"IBSCBS": {"gIBSCBS": {"gIBSUF": {"gDevTrib": {"vDevTrib": "0.05"}}}}},
         }
 
-    legado = {"itens": [{"valor_total": "1000.00"}, {"valor_total": "500.00"}], "valor_nota": "1500.00"}
+    locais = {"itens": [{"valor_total": "1000.00"}, {"valor_total": "500.00"}], "valor_nota": "1500.00"}
     nota = {"data": "2027-03-15", "itens": [{"ibs_cbs": {"imposto_seletivo": {}}}, {"ibs_cbs": {}}]}
-    r = _juntar(nota, legado, [item("9.00", "0.10", "0.20", "1000.00", "1.50"), item("4.50", "0.05", "0.10", "500.00")], "regime-regular")
+    r = _juntar(nota, locais, [item("9.00", "0.10", "0.20", "1000.00", "1.50"), item("4.50", "0.05", "0.10", "500.00")], "regime-regular")
     tot = r["w03"]["IBSCBSTot"]
     assert tot["vBCIBSCBS"] == "1500.00"
     assert tot["gCBS"]["vCBS"] == "13.50" and tot["gCBS"]["vDif"] == "1.50"
@@ -449,21 +450,21 @@ def test_w03_soma_os_itens_com_as_tags_do_xml():
 
 
 def test_w03_so_no_regime_regular_com_todos_os_itens_calculados():
-    from app.services.consolidacao import juntar as _juntar
+    from app.api.resposta import juntar as _juntar
 
     ok = {"estado": "CALCULADO", "base_calculo": "100.00", "cbs": {"valor": "1"}, "ibs": {"valor": "1"}}
     nota = {"data": "2026-10-23", "itens": [{"ibs_cbs": {}}]}
-    legado = {"itens": [{"valor_total": "100.00"}], "valor_nota": "100.00"}
-    assert "w03" not in _juntar(nota, dict(legado, itens=[{"valor_total": "100.00"}]), [ok], "simples-nacional")
-    assert "w03" not in _juntar(nota, dict(legado, itens=[{"valor_total": "100.00"}]), [{"estado": "FALHA_TECNICA", "erros": []}], "regime-regular")
-    r = _juntar(nota, dict(legado, itens=[{"valor_total": "100.00"}]), [ok], "regime-regular")
+    locais = {"itens": [{"valor_total": "100.00"}], "valor_nota": "100.00"}
+    assert "w03" not in _juntar(nota, dict(locais, itens=[{"valor_total": "100.00"}]), [ok], "simples-nacional")
+    assert "w03" not in _juntar(nota, dict(locais, itens=[{"valor_total": "100.00"}]), [{"estado": "FALHA_TECNICA", "erros": []}], "regime-regular")
+    r = _juntar(nota, dict(locais, itens=[{"valor_total": "100.00"}]), [ok], "regime-regular")
     assert "w03" in r and "vNFTot" not in r["w03"] and "ISTot" not in r["w03"]  # 2026: sem soma e sem IS
 
 
 def test_consulta_de_ncm_junta_siscomex_cclass_trib_e_imposto_seletivo():
-    from app.services.ncm import montar_ncm
+    from app.calculo.ncm import montar_ncm
 
-    legado = {"existe": True, "descricao": "Cigarros", "cclass_trib_sugeridos": [{"codigo": "200003", "nome": "x"}]}
+    locais = {"existe": True, "descricao": "Cigarros", "cclass_trib_sugeridos": [{"codigo": "200003", "nome": "x"}]}
     receita = {
         "capitulo": "Fumo",
         "posicao": "Cigarros",
@@ -472,7 +473,7 @@ def test_consulta_de_ncm_junta_siscomex_cclass_trib_e_imposto_seletivo():
         "temAliquotaAdRem": True,
         "unidade": "VN",
     }
-    r = montar_ncm("24022000", "2027-03-15", legado, receita)
+    r = montar_ncm("24022000", "2027-03-15", locais, receita)
     assert r["existe"] is True and r["descricao"] == "Cigarros" and r["avisos"] == []
     assert r["imposto_seletivo"] == {"sujeito": True, "ad_valorem": True, "ad_rem": True, "unidade": "VN"}
     assert r["classificacao"] == {"capitulo": "Fumo", "posicao": "Cigarros"}
@@ -480,18 +481,18 @@ def test_consulta_de_ncm_junta_siscomex_cclass_trib_e_imposto_seletivo():
 
 
 def test_consulta_de_ncm_com_uma_fonte_fora_do_ar_avisa_e_segue():
-    from app.services.ncm import montar_ncm
+    from app.calculo.ncm import montar_ncm
 
     sem_receita = montar_ncm("84713012", "2026-11-30", {"existe": True, "descricao": "x"}, None)
     assert sem_receita["imposto_seletivo"] is None and sem_receita["existe"] is True
     assert "Imposto Seletivo" in sem_receita["avisos"][0]
-    sem_legado = montar_ncm("84713012", "2026-11-30", None, {"tributadoPeloImpostoSeletivo": False})
-    assert sem_legado["existe"] is None and sem_legado["imposto_seletivo"]["sujeito"] is False
-    assert "tributos-br indisponível" in sem_legado["avisos"][0]
+    sem_locais = montar_ncm("84713012", "2026-11-30", None, {"tributadoPeloImpostoSeletivo": False})
+    assert sem_locais["existe"] is None and sem_locais["imposto_seletivo"]["sujeito"] is False
+    assert "tributos-br indisponível" in sem_locais["avisos"][0]
 
 
 def test_estrutura_da_nota_antes_de_calcular():
-    from app.services.nota import conferir_estrutura as _conferir_estrutura
+    from app.calculo.nota import conferir_estrutura as _conferir_estrutura
 
     ok = {"emitente": {}, "destinatario": {}, "itens": [{}]}
     _conferir_estrutura(ok)
