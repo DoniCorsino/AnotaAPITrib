@@ -11,8 +11,8 @@ from fastapi.concurrency import run_in_threadpool
 
 from app.comum.entrada import nota_de_dict
 from app.comum.erros import LegadoRecusou
-from app.models.tabelas import sugerir_cclass_trib
 from app.services.tributos.calculo import calcular
+from app.tributos.ibs_cbs.tabelas import sugerir_cclass_trib
 
 
 @lru_cache(maxsize=8192)

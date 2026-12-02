@@ -1,4 +1,7 @@
-"""Lê os CSVs de app/dados por data de vigência: alíquotas, benefícios, MVA, ST, monofásico e cClassTrib."""
+"""cClassTrib do IBS/CBS (classificação tributária, reduções e anexos da LC 214) e os cClassTrib sugeridos por NCM.
+
+Para atualizar: `python scripts/atualizar_reforma.py` regrava dados/cclass_trib.csv e as listas de NCM em comum/dados/listas/.
+"""
 
 from __future__ import annotations
 
@@ -9,14 +12,6 @@ from functools import lru_cache
 
 from app.comum import leitor
 from app.comum.dominio import D
-
-
-def _ler(nome: str) -> list[dict[str, str]]:
-    # as listas de NCM são de mais de um tributo e moram em app/comum/dados/listas
-    return leitor.ler("app.comum" if nome.startswith("listas/") else "app", nome)
-
-
-_vigente = leitor.vigente
 
 
 @dataclass(frozen=True)
@@ -34,7 +29,7 @@ class ClassTrib:
 @lru_cache(maxsize=1)
 def _cclass() -> dict[str, list[dict[str, str]]]:
     tabela: dict[str, list[dict[str, str]]] = {}
-    for linha in _ler("cclass_trib.csv"):
+    for linha in leitor.ler("app.tributos.ibs_cbs", "cclass_trib.csv"):
         tabela.setdefault(linha["cclass_trib"], []).append(linha)
     return tabela
 
@@ -44,7 +39,7 @@ def cclass_trib(codigo: str, data: date) -> ClassTrib:
     linhas = _cclass().get(codigo)
     if not linhas:
         raise ValueError(f"cClassTrib {codigo} não existe")
-    linha = next((x for x in linhas if _vigente(x, data)), None)
+    linha = next((x for x in linhas if leitor.vigente(x, data)), None)
     if linha is None:
         raise ValueError(f"cClassTrib {codigo} sem vigência em {data:%d/%m/%Y}")
     if linha["nfe"] != "1":
@@ -74,7 +69,7 @@ def sugerir_cclass_trib(ncm: str, data: date) -> list[tuple[str, str]]:
     """cClassTrib de NF-e cujo anexo da LC 214 lista o NCM."""
     saida = []
     for codigo, linhas in _cclass().items():
-        linha = next((x for x in linhas if _vigente(x, data)), None)
+        linha = next((x for x in linhas if leitor.vigente(x, data)), None)
         if linha and linha["nfe"] == "1" and linha["anexo"] and no_anexo_lc214(int(linha["anexo"]), ncm):
             saida.append((codigo, linha["nome"]))
     return saida

@@ -9,7 +9,7 @@ import httpx
 
 from app import config
 from app.comum import http as clientes
-from app.models.tabelas import sugerir_cclass_trib
+from app.tributos.ibs_cbs.tabelas import sugerir_cclass_trib
 
 _HIERARQUIA = ("capitulo", "posicao", "subposicao", "item", "subitem")
 

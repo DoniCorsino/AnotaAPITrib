@@ -38,9 +38,9 @@
 
 ## 7. Módulo `ibs_cbs`
 
-- [ ] 7.1 Criar `tributos/ibs_cbs/` com `tabelas.py` (`cclass_trib`, `sugerir_cclass_trib`, `no_anexo_lc214`, `ClassTrib`) e `dados/cclass_trib.csv`; mover `test_reforma.py` para `tests/tributos/ibs_cbs/`; verificar que o teste passa e que `scripts/atualizar_reforma.py` grava no CSV novo
+- [x] 7.1 Criar `tributos/ibs_cbs/` com `tabelas.py` (`cclass_trib`, `sugerir_cclass_trib`, `no_anexo_lc214`, `ClassTrib`) e `dados/cclass_trib.csv`; mover `test_reforma.py` para `tests/tributos/ibs_cbs/`; verificar que o teste passa e que `scripts/atualizar_reforma.py` grava no CSV novo
 - [ ] 7.2 Mover `models/regime.py` (enum renomeado para `RegimeCalculadora`), `services/roteamento.py`, `services/ibs_cbs_receita.py` (como `receita.py`) e `models/payloads.py` para `tributos/ibs_cbs/`; atualizar `services/calculo.py`, `nota.py` e testes de `tests/api/`; verificar que `pytest` passa e que a busca por `models.payloads`, `models.regime` e `ibs_cbs_receita` não acha nada em `app/` e `tests/`
-- [ ] 7.3 Apagar `models/tabelas.py` (já vazio de funções) e confirmar que nada o importa; verificar que a busca por `models.tabelas` e `models import tabelas` retorna vazio
+- [x] 7.3 Apagar `models/tabelas.py` (já vazio de funções) e confirmar que nada o importa; verificar que a busca por `models.tabelas` e `models import tabelas` retorna vazio
 
 ## 8. Auditoria e `api/`
 

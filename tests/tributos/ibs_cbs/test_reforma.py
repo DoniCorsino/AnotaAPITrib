@@ -4,8 +4,8 @@ from datetime import date
 
 import pytest
 
-from app.models import tabelas
-from app.models.tabelas import sugerir_cclass_trib
+from app.tributos.ibs_cbs import tabelas
+from app.tributos.ibs_cbs.tabelas import sugerir_cclass_trib
 
 HOJE = date(2026, 10, 23)
 ARROZ = "10063021"  # Anexo I: cesta básica, redução de 100%
