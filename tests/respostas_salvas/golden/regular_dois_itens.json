@@ -138,8 +138,8 @@
             "valor": "7.26"
           }
         },
-        "valor_operacao": "500",
-        "valor_total": "500"
+        "valor_operacao": "500.00",
+        "valor_total": "500.00"
       },
       {
         "avisos": [],
@@ -214,8 +214,8 @@
             "valor": "4.36"
           }
         },
-        "valor_operacao": "300",
-        "valor_total": "300"
+        "valor_operacao": "300.00",
+        "valor_total": "300.00"
       }
     ],
     "totais": {
@@ -225,7 +225,7 @@
       "ICMS": "96.00",
       "PIS": "11.62"
     },
-    "valor_nota": "800",
+    "valor_nota": "800.00",
     "valor_nota_inclui_ibs_cbs": false,
     "w03": {
       "IBSCBSTot": {

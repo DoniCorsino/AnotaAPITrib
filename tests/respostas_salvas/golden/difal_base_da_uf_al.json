@@ -147,8 +147,8 @@
             "valor": "12.28"
           }
         },
-        "valor_operacao": "800",
-        "valor_total": "800"
+        "valor_operacao": "800.00",
+        "valor_total": "800.00"
       }
     ],
     "totais": {
@@ -160,7 +160,7 @@
       "ICMS": "56.00",
       "PIS": "12.28"
     },
-    "valor_nota": "800",
+    "valor_nota": "800.00",
     "valor_nota_inclui_ibs_cbs": false,
     "w03": {
       "IBSCBSTot": {

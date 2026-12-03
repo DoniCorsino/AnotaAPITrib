@@ -88,8 +88,8 @@
             "valor": "13.53"
           }
         },
-        "valor_operacao": "1000",
-        "valor_total": "1000"
+        "valor_operacao": "1000.00",
+        "valor_total": "1000.00"
       }
     ],
     "totais": {
@@ -99,7 +99,7 @@
       "ICMS": "180.00",
       "PIS": "13.53"
     },
-    "valor_nota": "1000",
+    "valor_nota": "1000.00",
     "valor_nota_inclui_ibs_cbs": false
   },
   "status": 200

@@ -306,8 +306,8 @@ class ResultadoNota:
                     {
                         "ncm": r.item.ncm,
                         **({"quantidade": r.item.quantidade} if r.item.quantidade is not None else {}),
-                        "valor_operacao": r.item.valor_operacao,
-                        "valor_total": r.valor_total,
+                        "valor_operacao": centavos(r.item.valor_operacao),
+                        "valor_total": centavos(r.valor_total),
                         "tributos": {n: _tributo_como_dict(t) for n, t in r.tributos.items()},
                     }
                     | ({"icms_previsto": centavos(r.icms_previsto)} if r.icms_previsto is not None else {})
@@ -318,7 +318,7 @@ class ResultadoNota:
                 "totais": {n: centavos(v) for n, v in self.totais.items()},
                 "bases": {n: centavos(v) for n, v in self.bases.items()},
                 "componentes": self.componentes,
-                "valor_nota": self.valor_nota,
+                "valor_nota": centavos(self.valor_nota),
             }
         )
 
@@ -326,6 +326,10 @@ class ResultadoNota:
 def _tributo_como_dict(t: Tributo) -> dict:
     """Base e valor são dinheiro: sempre com duas casas. Alíquota zero sai `0.00`; as demais seguem como foram calculadas."""
     saida = asdict(t)
+    # extras em dinheiro; os demais (percentuais, textos) ficam como foram calculados
+    for chave in ("valor_operacao", "valor_desonerado", "valor_diferido", "valor_credito", "valor_icms_origem", "icms_proprio_deduzido"):
+        if isinstance(saida["extras"].get(chave), Decimal):
+            saida["extras"][chave] = centavos(saida["extras"][chave])
     saida["base"], saida["valor"] = centavos(t.base), centavos(t.valor)
     if t.aliquota == 0:
         saida["aliquota"] = centavos(t.aliquota)

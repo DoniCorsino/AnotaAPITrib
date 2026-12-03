@@ -469,3 +469,15 @@ def test_zfm_respeita_beneficio_e_pis_cofins_informados():
 def test_zfm_so_no_amazonas():
     with pytest.raises(ValueError, match="zfm"):
         Participante("SP", zfm=True)
+
+
+def test_valor_operacao_e_icms_proprio_deduzido_com_duas_casas():
+    # SP→SP, isento com ST (CST 30): icms_proprio_deduzido zero
+    r = nota(
+        Participante("SP", "real"),
+        Participante("SP"),
+        Item("94036000", 1000, mva=D("40"), beneficio=Beneficio("isencao", fundamento="x", cbenef="SP010840")),
+    )
+    item = r.como_dict()["itens"][0]
+    assert item["valor_operacao"] == "1000.00" and item["valor_total"].count(".") == 1 and len(item["valor_total"].split(".")[1]) == 2
+    assert item["tributos"]["ICMS_ST"]["extras"]["icms_proprio_deduzido"] == "0.00"

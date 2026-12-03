@@ -61,7 +61,7 @@ def test_quantidade_volta_e_nao_multiplica_valor():
     dados = _dados(regime="real")
     dados["itens"][0]["quantidade"] = "2"
     item = calcular(nota_de_dict(dados)).como_dict()["itens"][0]
-    assert item["quantidade"] == "2" and item["valor_operacao"] == "1000"
+    assert item["quantidade"] == "2" and item["valor_operacao"] == "1000.00"
 
 
 @pytest.mark.parametrize("ruim", ["0", "-1"])
