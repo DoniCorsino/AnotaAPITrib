@@ -373,6 +373,15 @@ def test_bases_somam_a_base_de_cada_tributo():
     assert r.como_dict()["bases"]["ICMS"] == "1500.00"
 
 
+def test_beneficio_sem_cbenef_avisa_e_com_cbenef_nao():
+    sem = nota(Participante("SP", "real"), Participante("AM", zfm=True), Item("22021000", 1000))
+    assert "cBenef" in tributos(sem)["ICMS"].extras["conferir"]
+    ben = Beneficio("isencao", fundamento="x", cbenef="SP999999")
+    com = nota(Participante("SP", "real"), Participante("SP"), Item("22021000", 1000, beneficio=ben))
+    assert "conferir" not in tributos(com)["ICMS"].extras
+    assert tributos(com)["ICMS"].extras["cbenef"] == "SP999999"
+
+
 def test_isencao_devolve_motivo_da_desoneracao():
     r = nota(
         Participante("SP", "real"),

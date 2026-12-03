@@ -103,6 +103,7 @@
             "base": "0",
             "cst": "40",
             "extras": {
+              "conferir": "CST 40 com benefício e sem cBenef conhecido: informe o código de benefício fiscal de SP (itens[].beneficio.cbenef); sem ele a SEFAZ pode rejeitar a nota",
               "motivo_desoneracao": "7",
               "valor_desonerado": "70.00"
             },

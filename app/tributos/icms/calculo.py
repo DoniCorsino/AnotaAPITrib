@@ -19,6 +19,12 @@ _SUL_SUDESTE_SEM_ES = frozenset(["MG", "PR", "RJ", "RS", "SC", "SP"])
 # Res. SF 13/2012: importado ou conteúdo de importação > 40%
 _ORIGENS_4_PORCENTO = frozenset({1, 2, 3, 8})
 # venda interestadual para a ZFM (Conv. ICM 65/88); confirme o texto do convênio com o contador
+# CST com benefício fiscal: algumas UFs (SP, por exemplo) rejeitam a nota sem o cBenef
+_CST_COM_CBENEF = frozenset(["20", "30", "40", "51", "70", "90"])
+_AVISO_CBENEF = (
+    "CST {cst} com benefício e sem cBenef conhecido: informe o código de benefício fiscal de {uf} "
+    "(itens[].beneficio.cbenef); sem ele a SEFAZ pode rejeitar a nota"
+)
 # o cálculo não conhece o que foi retido na etapa anterior: o emitente informa na nota
 _AVISO_ST_ANTERIOR = "informe na nota os valores retidos anteriormente: vBCSTRet, pST, vICMSSubstituto e vICMSSTRet"
 _FUNDAMENTO_ZFM = "venda para a Zona Franca de Manaus: isenção do Conv. ICM 65/88 (destinatário com SUFRAMA)"
@@ -165,6 +171,8 @@ def calcular(nota: Nota, item: Item, valor_ipi: Decimal) -> dict[str, Tributo]:
         st = calcular_st(nota, item, valor_ipi, aliquota, tributos["ICMS"].valor, valor_fcp, beneficio)
         if st:
             tributos["ICMS"].cst = {"00": "10", "20": "70", "40": "30", "41": "30"}.get(tributos["ICMS"].cst, "90")
+        if beneficio and not beneficio.cbenef and tributos["ICMS"].cst in _CST_COM_CBENEF:
+            avisar(tributos["ICMS"].extras, _AVISO_CBENEF.format(cst=tributos["ICMS"].cst, uf=emit.uf))
     if st:
         tributos.update(st)
 
