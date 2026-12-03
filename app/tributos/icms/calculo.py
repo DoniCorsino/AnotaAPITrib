@@ -29,6 +29,8 @@ _AVISO_SEM_ST = (
     " Sem ST calculada. CST 30 (isenta com cobrança de ST) exige ST: informe itens[].mva (ou o cest, quando a tabela "
     "tem a MVA) em venda a contribuinte que revende."
 )
+# a SEFAZ rejeita a isenção da ZFM sem a inscrição SUFRAMA no XML; a API não recebe esse dado
+_AVISO_SUFRAMA = "venda para a ZFM: informe a inscrição SUFRAMA do destinatário na tag ISUF do XML; sem ela a SEFAZ rejeita a isenção"
 # o cálculo não conhece o que foi retido na etapa anterior: o emitente informa na nota
 _AVISO_ST_ANTERIOR = "informe na nota os valores retidos anteriormente: vBCSTRet, pST, vICMSSubstituto e vICMSSTRet"
 _FUNDAMENTO_ZFM = "venda para a Zona Franca de Manaus: isenção do Conv. ICM 65/88 (destinatário com SUFRAMA)"
@@ -204,6 +206,8 @@ def calcular(nota: Nota, item: Item, valor_ipi: Decimal) -> dict[str, Tributo]:
             avisar(tributos["ICMS"].extras, _AVISO_CBENEF.format(cst=tributos["ICMS"].cst, uf=emit.uf))
     if st:
         tributos.update(st)
+    if dest.zfm and nota.interestadual:
+        avisar(tributos["ICMS"].extras, _AVISO_SUFRAMA)
 
     if nota.interestadual and nota.consumidor_final and not dest.contribuinte_icms:
         tributos.update(calcular_difal(nota, item, base_cheia, aliquota, ZERO if sem_icms else icms_cheio, beneficio))

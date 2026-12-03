@@ -427,7 +427,8 @@ def test_zfm_em_sp_usa_o_cbenef_da_tabela_oficial():
     r = nota(Participante("SP", "real"), Participante("AM", zfm=True), Item("22021000", 1000))
     extras = tributos(r)["ICMS"].extras
     assert extras["cbenef"] == "SP010840"
-    assert "conferir" not in extras
+    assert "cBenef" not in extras["conferir"]  # só o aviso da inscrição SUFRAMA (ISUF)
+    assert "ISUF" in extras["conferir"]
 
 
 def test_isencao_devolve_motivo_da_desoneracao():

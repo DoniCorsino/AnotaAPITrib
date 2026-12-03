@@ -50,7 +50,12 @@
     "finalidade": "normal",
     "itens": [
       {
-        "avisos": [],
+        "avisos": [
+          {
+            "aviso": "venda para a ZFM: informe a inscrição SUFRAMA do destinatário na tag ISUF do XML; sem ela a SEFAZ rejeita a isenção",
+            "tributo": "ICMS"
+          }
+        ],
         "cclass_trib_sugeridos": [],
         "ibs_cbs": {
           "base_calculo": "100.00",
@@ -113,6 +118,7 @@
             "cst": "40",
             "extras": {
               "cbenef": "SP010840",
+              "conferir": "venda para a ZFM: informe a inscrição SUFRAMA do destinatário na tag ISUF do XML; sem ela a SEFAZ rejeita a isenção",
               "cst_motivo": "CST 40: benefício de isencao (venda para a Zona Franca de Manaus: isenção do Conv. ICM 65/88 (destinatário com SUFRAMA)). Sem ST calculada. CST 30 (isenta com cobrança de ST) exige ST: informe itens[].mva (ou o cest, quando a tabela tem a MVA) em venda a contribuinte que revende.",
               "exige_cbenef": true,
               "motivo_desoneracao": "7",

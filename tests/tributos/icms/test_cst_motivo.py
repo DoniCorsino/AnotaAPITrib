@@ -42,3 +42,15 @@ def test_simples_com_beneficio_explica_o_csosn_400():
 
 def test_simples_sem_beneficio_segue_102():
     assert _icms("simples").cst == "102"
+
+
+def test_zfm_avisa_da_inscricao_suframa():
+    nota = {
+        "emitente": {"uf": "SP", "regime": "presumido"},
+        "destinatario": {"uf": "AM", "zfm": True},
+        "consumidor_final": False,
+        "data": "2026-12-03",
+        "itens": [{"ncm": "22021000", "valor": 100}],
+    }
+    icms = calcular(nota_de_dict(nota)).itens[0].tributos["ICMS"]
+    assert "ISUF" in icms.extras["conferir"]
