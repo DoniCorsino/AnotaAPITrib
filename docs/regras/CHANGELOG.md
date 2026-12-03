@@ -9,7 +9,7 @@
 - Auditoria: base, consistência do grupo e valor do `ICMSUFDest` conferidos só com os campos do XML (destinos de base única por dentro), e total `vICMSUFDest` da nota.
 - Auditoria: nota com `pRedBC` e `ICMSUFDest` não cobra mais `vBCUFDest`/`vICMSUFDest` pela base cheia (o XML não informa a redução do destino); emite só `aviso` em `vBCUFDest`. A NA15-10 continua valendo.
 
-- Item com `icms_retido` (CST 60: ICMS e ST já recolhidos antes): ICMS 0 com CST 60, sem FCP, e esse ICMS deixa de ser excluído das bases de PIS/COFINS e do IBS/CBS (R$ 3.620,00 de 22021000: PIS 83,98, COFINS 386,62, base do IBS/CBS 3.149,40). A auditoria marca o campo a partir do CST 60 do XML.
+- Item com `st_anterior` (antes `icms_retido`) (CST 60: ICMS e ST já recolhidos antes): ICMS 0 com CST 60, sem FCP, e esse ICMS deixa de ser excluído das bases de PIS/COFINS e do IBS/CBS (R$ 3.620,00 de 22021000: PIS 83,98, COFINS 386,62, base do IBS/CBS 3.149,40). A auditoria marca o campo a partir do CST 60 do XML.
 - Auditoria: a regra UB16-10 foi removida pela NT 2026.008; a base do IBS/CBS fora da soma da LC 214, art. 12, §2º, passa de erro (`conta`) a `aviso`.
 
 ## 0.2.0

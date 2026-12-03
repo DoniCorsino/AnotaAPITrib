@@ -1,6 +1,11 @@
 {
   "chamadas_receita": [],
   "resposta": {
+    "bases": {
+      "COFINS": "0",
+      "ICMS": "0",
+      "PIS": "0"
+    },
     "calculadora_ibs_cbs": null,
     "estado_ibs_cbs": "NAO_APLICAVEL",
     "finalidade": "normal",

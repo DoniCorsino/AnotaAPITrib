@@ -19,6 +19,8 @@ _SUL_SUDESTE_SEM_ES = frozenset(["MG", "PR", "RJ", "RS", "SC", "SP"])
 # Res. SF 13/2012: importado ou conteúdo de importação > 40%
 _ORIGENS_4_PORCENTO = frozenset({1, 2, 3, 8})
 # venda interestadual para a ZFM (Conv. ICM 65/88); confirme o texto do convênio com o contador
+# o cálculo não conhece o que foi retido na etapa anterior: o emitente informa na nota
+_AVISO_ST_ANTERIOR = "informe na nota os valores retidos anteriormente: vBCSTRet, pST, vICMSSubstituto e vICMSSTRet"
 _FUNDAMENTO_ZFM = "venda para a Zona Franca de Manaus: isenção do Conv. ICM 65/88 (destinatário com SUFRAMA)"
 
 
@@ -55,17 +57,25 @@ def _proprio(base, base_cheia, aliquota, icms_cheio, beneficio: Aplicado | None,
     if beneficio is None:
         return Tributo(base, aliquota, icms_cheio, "00", fundamento)
     extras: dict = {"cbenef": beneficio.cbenef} if beneficio.cbenef else {}
+    # motDesICMS: 7 (SUFRAMA) na venda para a ZFM; nos demais casos o benefício não diz o motivo, vale 9 (outros)
+    motivo = "7" if beneficio.fundamento == _FUNDAMENTO_ZFM else "9"
     detalhe = f"{fundamento}; {beneficio.fundamento}"
     # fórmula simples; RJ (Res. 720/14) e outras querem por dentro
     sem_beneficio = centavos(base_cheia * pct(aliquota))
     match beneficio.tratamento:
         case Tratamento.REDUCAO_BASE:
-            extras |= {"reducao_base": beneficio.percentual, "valor_desonerado": sem_beneficio - icms_cheio}
+            extras |= {
+                "reducao_base": beneficio.percentual,
+                "valor_desonerado": sem_beneficio - icms_cheio,
+                "motivo_desoneracao": motivo,
+            }
             return Tributo(base, aliquota, icms_cheio, "20", detalhe, extras)
         case Tratamento.ISENCAO:
-            return Tributo(ZERO, ZERO, ZERO, "40", detalhe, extras | {"valor_desonerado": sem_beneficio})
+            return Tributo(ZERO, ZERO, ZERO, "40", detalhe, extras | {"valor_desonerado": sem_beneficio, "motivo_desoneracao": motivo})
         case Tratamento.NAO_TRIBUTADA:
-            return Tributo(ZERO, ZERO, ZERO, "41", detalhe, extras | {"valor_desonerado": sem_beneficio})
+            return Tributo(
+                ZERO, ZERO, ZERO, "41", detalhe, extras | {"valor_desonerado": sem_beneficio, "motivo_desoneracao": motivo}
+            )
         case Tratamento.DIFERIMENTO:
             # NT 2016.002
             diferido = centavos(icms_cheio * pct(beneficio.percentual))
@@ -124,14 +134,25 @@ def calcular(nota: Nota, item: Item, valor_ipi: Decimal) -> dict[str, Tributo]:
     sem_icms = beneficio is not None and beneficio.tratamento in (Tratamento.ISENCAO, Tratamento.NAO_TRIBUTADA)
 
     tributos: dict[str, Tributo] = {}
-    if emit.regime.no_das:
+    if emit.regime.no_das and item.st_anterior:
+        # CSOSN 500: ST cobrada anteriormente; sem ICMS próprio nem ST na operação
+        tributos["ICMS"] = Tributo(
+            ZERO, ZERO, ZERO, "500", "ST cobrada anteriormente (CSOSN 500): sem ICMS destacado na operação", {"conferir": _AVISO_ST_ANTERIOR}
+        )
+        st = None
+    elif emit.regime.no_das:
         # Conv. 142/18, cl. 13ª, §1º: deduz o ICMS próprio como se fosse regime normal
         st = calcular_st(nota, item, valor_ipi, aliquota, ZERO if sem_icms else icms_cheio, ZERO, beneficio)
         tributos["ICMS"] = _simples(item, nota, beneficio, st is not None)
-    elif item.icms_retido:
+    elif item.st_anterior:
         # CST 60: ICMS próprio e ST já recolhidos antes; a nota não destaca ICMS da operação
         tributos["ICMS"] = Tributo(
-            ZERO, ZERO, ZERO, "60", "ICMS próprio e ST já recolhidos anteriormente (CST 60): sem ICMS destacado na operação"
+            ZERO,
+            ZERO,
+            ZERO,
+            "60",
+            "ICMS próprio e ST já recolhidos anteriormente (CST 60): sem ICMS destacado na operação",
+            {"conferir": _AVISO_ST_ANTERIOR},
         )
         st = None
     else:

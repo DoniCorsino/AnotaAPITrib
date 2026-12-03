@@ -331,7 +331,8 @@ class _Auditoria:
             aliquota_icms=self.aliquota_propria(n, imposto, icms, ncm),
             aliquota_ipi=_dec(imposto, "IPI/IPITrib/pIPI"),
             # CST 60: ICMS e ST já recolhidos antes, a nota não destaca ICMS próprio
-            icms_retido=(_txt(icms, "CST") == "60" and self.regime != Regime.SIMPLES),
+            st_anterior=(_txt(icms, "CST") == "60" and self.regime != Regime.SIMPLES)
+            or (_txt(icms, "CSOSN") == "500" and self.regime == Regime.SIMPLES),
         )
 
     def aliquota_propria(self, n, imposto, icms, ncm) -> Decimal | None:
@@ -361,7 +362,7 @@ class _Auditoria:
         tem_st = _dec(icms, "vICMSST") is not None
         cst = _txt(icms, "CST") or _txt(icms, "CSOSN")
         # CST 60: ICMS próprio e ST já recolhidos antes (ICMS60, vICMSSTRet); a nota não destaca ICMS da operação
-        retido = cst == "60"
+        retido = cst in ("60", "500")
         if "ICMS" in t and self.regime != Regime.SIMPLES and not retido:
             e = t["ICMS"]
             self.comparar(n, "pICMS", _dec(icms, "pICMS"), e.aliquota, e.fundamento, ZERO)

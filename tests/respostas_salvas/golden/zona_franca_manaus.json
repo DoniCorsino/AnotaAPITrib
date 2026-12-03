@@ -32,7 +32,10 @@
   ],
   "resposta": {
     "bases": {
-      "IBS_CBS": "100.00"
+      "COFINS": "0",
+      "IBS_CBS": "100.00",
+      "ICMS": "0",
+      "PIS": "0"
     },
     "calculadora_ibs_cbs": "regime-regular",
     "estado_ibs_cbs": "COMPLETO",
@@ -100,6 +103,7 @@
             "base": "0",
             "cst": "40",
             "extras": {
+              "motivo_desoneracao": "7",
               "valor_desonerado": "70.00"
             },
             "fundamento": "Res. Senado 22/1989 (S/SE para N/NE/CO/ES); venda para a Zona Franca de Manaus: isenção do Conv. ICM 65/88 (destinatário com SUFRAMA)",

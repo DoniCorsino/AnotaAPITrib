@@ -32,7 +32,10 @@
   ],
   "resposta": {
     "bases": {
-      "IBS_CBS": "100.00"
+      "COFINS": "952.00",
+      "IBS_CBS": "100.00",
+      "ICMS": "400.00",
+      "PIS": "952.00"
     },
     "calculadora_ibs_cbs": "regime-regular",
     "estado_ibs_cbs": "COMPLETO",
@@ -107,6 +110,7 @@
             "base": "400.00",
             "cst": "20",
             "extras": {
+              "motivo_desoneracao": "9",
               "reducao_base": "60",
               "valor_desonerado": "72.00"
             },

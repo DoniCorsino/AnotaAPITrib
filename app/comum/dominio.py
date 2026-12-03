@@ -141,8 +141,9 @@ class Item:
     aliquota_icms: Decimal | None = None
     mva: Decimal | None = None  # liga a ST
     mva_ajustada: bool = False  # a `mva` já é a aplicada (pMVAST do XML): não ajusta de novo
-    # ICMS próprio e ST já recolhidos antes (CST 60): a nota não destaca ICMS, então não há o que deduzir das bases
-    icms_retido: bool = False
+    # ST cobrada anteriormente: CST 60 (regime normal) ou CSOSN 500 (Simples e MEI); a nota não destaca ICMS próprio nem ST,
+    # então não há o que deduzir das bases
+    st_anterior: bool = False
     # código da base (conv52_91_anexo_i...) ou Beneficio
     beneficio: Beneficio | str | None = None
     # monofasico (CST 04) | aliquota_zero (06) | isenta (07) | suspensao (09)
@@ -169,6 +170,10 @@ class Item:
             raise EntradaInvalida("quantidade deve ser maior que zero", "ENT-006", "#/itens/quantidade")
         if self.desconto > self.valor:
             raise ValueError("desconto maior que o valor do item")
+        if self.st_anterior and self.mva is not None:
+            raise EntradaInvalida(
+                "st_anterior não combina com mva: a ST já foi retida antes", "ENT-017", "#/itens/st_anterior"
+            )
 
     @property
     def valor_operacao(self) -> Decimal:
@@ -252,6 +257,15 @@ class ResultadoNota:
         return soma
 
     @property
+    def bases(self) -> dict[str, Decimal]:
+        """Soma da base de cada tributo calculado (vBC, vBCST...); vazio em nota de crédito ou débito."""
+        soma: dict[str, Decimal] = {}
+        for r in self.itens:
+            for nome, t in r.tributos.items():
+                soma[nome] = soma.get(nome, ZERO) + t.base
+        return soma
+
+    @property
     def valor_nota(self) -> Decimal:
         return sum((r.valor_total for r in self.itens), ZERO)
 
@@ -286,6 +300,7 @@ class ResultadoNota:
                 ],
                 "finalidade": self.finalidade,
                 "totais": self.totais,
+                "bases": self.bases,
                 "valor_nota": self.valor_nota,
             }
         )

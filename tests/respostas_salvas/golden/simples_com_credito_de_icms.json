@@ -25,7 +25,8 @@
   ],
   "resposta": {
     "bases": {
-      "IBS_CBS": "100.00"
+      "IBS_CBS": "100.00",
+      "ICMS": "0"
     },
     "calculadora_ibs_cbs": "simples-nacional",
     "estado_ibs_cbs": "COMPLETO",

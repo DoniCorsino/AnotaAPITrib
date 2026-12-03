@@ -7,6 +7,7 @@ from decimal import Decimal as D
 import pytest
 
 from app.api.cli import main
+from app.comum.erros import EntradaInvalida
 from app.comum.dominio import Beneficio, Item, Nota, Participante, Regime
 from app.tributos.calculo import calcular
 from app.tributos.ipi import calculo as ipi
@@ -337,26 +338,49 @@ def test_livro_ncm_4901_sem_icms_pis_cofins():
     assert (t["PIS"].valor, t["COFINS"].valor, t["PIS"].cst) == (0, 0, "06")
 
 
-def test_icms_retido_cst60_nao_deduz_icms_das_bases():
+def test_st_anterior_cst60_nao_deduz_icms_das_bases():
     # 3600 + frete 20 = 3620; CST 60: ICMS 0; PIS 3620 × 2,32% = 83,98 e COFINS × 10,68% = 386,62
-    r = nota(Participante("SP"), Participante("SP"), Item("22021000", 3600, frete=20, icms_retido=True))
+    r = nota(Participante("SP"), Participante("SP"), Item("22021000", 3600, frete=20, st_anterior=True))
     t = tributos(r)
     assert (t["ICMS"].valor, t["ICMS"].cst) == (0, "60")
     assert (t["PIS"].base, t["PIS"].valor, t["COFINS"].valor) == (D("3620"), D("83.98"), D("386.62"))
 
 
-def test_sem_icms_retido_o_icms_segue_calculado():
+def test_sem_st_anterior_o_icms_segue_calculado():
     r = nota(Participante("SP"), Participante("SP"), Item("22021000", 3600, frete=20))
     t = tributos(r)
     assert (t["ICMS"].valor, t["ICMS"].cst) == (D("651.60"), "00")
 
 
-def test_icms_retido_ignorado_no_simples():
-    base = nota(Participante("SP", regime=Regime.SIMPLES), Participante("SP"), Item("22021000", 3600))
-    marcado = nota(Participante("SP", regime=Regime.SIMPLES), Participante("SP"), Item("22021000", 3600, icms_retido=True))
-    assert {k: (v.valor, v.cst) for k, v in tributos(base).items()} == {
-        k: (v.valor, v.cst) for k, v in tributos(marcado).items()
-    }
+def test_st_anterior_no_simples_e_mei_vira_csosn_500():
+    for regime in (Regime.SIMPLES, Regime.MEI):
+        r = nota(Participante("SP", regime=regime), Participante("SP"), Item("22021000", 3600, st_anterior=True))
+        t = tributos(r)
+        assert (t["ICMS"].valor, t["ICMS"].cst) == (0, "500")
+        assert "vICMSSTRet" in t["ICMS"].extras["conferir"]
+        assert "ICMS_ST" not in t
+
+
+def test_st_anterior_com_mva_volta_ent_017():
+    with pytest.raises(EntradaInvalida) as erro:
+        Item("22021000", 3600, st_anterior=True, mva=D("40"))
+    assert erro.value.codigo == "ENT-017"
+
+
+def test_bases_somam_a_base_de_cada_tributo():
+    r = nota(Participante("SP"), Participante("SP"), Item("22021000", 1000), Item("22021000", 500))
+    assert r.bases["ICMS"] == D("1500")
+    assert r.como_dict()["bases"]["ICMS"] == "1500.00"
+
+
+def test_isencao_devolve_motivo_da_desoneracao():
+    r = nota(
+        Participante("SP", "real"),
+        Participante("AM", zfm=True),
+        Item("22021000", 1000),
+    )
+    extras = tributos(r)["ICMS"].extras
+    assert (extras["valor_desonerado"], extras["motivo_desoneracao"]) == (D("70.00"), "7")
 
 
 def test_venda_para_zfm_zera_icms_pis_cofins():

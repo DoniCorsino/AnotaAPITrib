@@ -48,7 +48,10 @@
   ],
   "resposta": {
     "bases": {
-      "IBS_CBS": "200.00"
+      "COFINS": "704.00",
+      "IBS_CBS": "200.00",
+      "ICMS": "800.00",
+      "PIS": "704.00"
     },
     "calculadora_ibs_cbs": "regime-regular",
     "estado_ibs_cbs": "COMPLETO",

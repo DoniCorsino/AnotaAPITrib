@@ -34,7 +34,12 @@
   ],
   "resposta": {
     "bases": {
-      "IBS_CBS": "100.00"
+      "COFINS": "906.40",
+      "DIFAL": "1030.00",
+      "FCP_DIFAL": "1030.00",
+      "IBS_CBS": "100.00",
+      "ICMS": "1030.00",
+      "PIS": "906.40"
     },
     "calculadora_ibs_cbs": "regime-regular",
     "estado_ibs_cbs": "COMPLETO",
