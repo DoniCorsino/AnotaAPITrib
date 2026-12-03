@@ -32,10 +32,10 @@
   ],
   "resposta": {
     "bases": {
-      "COFINS": "0",
+      "COFINS": "0.00",
       "IBS_CBS": "100.00",
-      "ICMS": "0",
-      "PIS": "0"
+      "ICMS": "0.00",
+      "PIS": "0.00"
     },
     "calculadora_ibs_cbs": "regime-regular",
     "componentes": {
@@ -98,18 +98,18 @@
         "numero": 1,
         "tributos": {
           "COFINS": {
-            "aliquota": "0",
-            "base": "0",
+            "aliquota": "0.00",
+            "base": "0.00",
             "cst": "06",
             "extras": {
               "inf_adic": "Venda de mercadoria efetuada com alíquota zero da Contribuição para o PIS/Pasep e da Cofins, nos termos do art. 2º da Lei nº 10.996/2004"
             },
             "fundamento": "alíquota zero na venda para a Zona Franca de Manaus (Lei 10.996/2004, art. 2º)",
-            "valor": "0"
+            "valor": "0.00"
           },
           "ICMS": {
-            "aliquota": "0",
-            "base": "0",
+            "aliquota": "0.00",
+            "base": "0.00",
             "cst": "40",
             "extras": {
               "cbenef": "SP010840",
@@ -117,17 +117,17 @@
               "valor_desonerado": "70.00"
             },
             "fundamento": "Res. Senado 22/1989 (S/SE para N/NE/CO/ES); venda para a Zona Franca de Manaus: isenção do Conv. ICM 65/88 (destinatário com SUFRAMA)",
-            "valor": "0"
+            "valor": "0.00"
           },
           "PIS": {
-            "aliquota": "0",
-            "base": "0",
+            "aliquota": "0.00",
+            "base": "0.00",
             "cst": "06",
             "extras": {
               "inf_adic": "Venda de mercadoria efetuada com alíquota zero da Contribuição para o PIS/Pasep e da Cofins, nos termos do art. 2º da Lei nº 10.996/2004"
             },
             "fundamento": "alíquota zero na venda para a Zona Franca de Manaus (Lei 10.996/2004, art. 2º)",
-            "valor": "0"
+            "valor": "0.00"
           }
         },
         "valor_operacao": "1000",
@@ -136,10 +136,10 @@
     ],
     "totais": {
       "CBS": "0.90",
-      "COFINS": "0",
+      "COFINS": "0.00",
       "IBS": "0.10",
-      "ICMS": "0",
-      "PIS": "0"
+      "ICMS": "0.00",
+      "PIS": "0.00"
     },
     "valor_nota": "1000",
     "valor_nota_inclui_ibs_cbs": false,

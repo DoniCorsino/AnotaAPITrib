@@ -32,10 +32,10 @@
   ],
   "resposta": {
     "bases": {
-      "COFINS": "0",
+      "COFINS": "0.00",
       "IBS_CBS": "100.00",
       "ICMS": "1000.00",
-      "PIS": "0"
+      "PIS": "0.00"
     },
     "calculadora_ibs_cbs": "regime-regular",
     "componentes": {
@@ -98,12 +98,12 @@
         "numero": 1,
         "tributos": {
           "COFINS": {
-            "aliquota": "0",
-            "base": "0",
+            "aliquota": "0.00",
+            "base": "0.00",
             "cst": "06",
             "extras": {},
             "fundamento": "alíquota zero",
-            "valor": "0"
+            "valor": "0.00"
           },
           "ICMS": {
             "aliquota": "18",
@@ -114,12 +114,12 @@
             "valor": "180.00"
           },
           "PIS": {
-            "aliquota": "0",
-            "base": "0",
+            "aliquota": "0.00",
+            "base": "0.00",
             "cst": "06",
             "extras": {},
             "fundamento": "alíquota zero",
-            "valor": "0"
+            "valor": "0.00"
           }
         },
         "valor_operacao": "1000",
@@ -128,10 +128,10 @@
     ],
     "totais": {
       "CBS": "0.90",
-      "COFINS": "0",
+      "COFINS": "0.00",
       "IBS": "0.10",
       "ICMS": "180.00",
-      "PIS": "0"
+      "PIS": "0.00"
     },
     "valor_nota": "1000",
     "valor_nota_inclui_ibs_cbs": false,

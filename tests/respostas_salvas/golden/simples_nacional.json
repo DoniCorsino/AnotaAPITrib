@@ -26,7 +26,7 @@
   "resposta": {
     "bases": {
       "IBS_CBS": "100.00",
-      "ICMS": "0"
+      "ICMS": "0.00"
     },
     "calculadora_ibs_cbs": "simples-nacional",
     "componentes": {
@@ -73,12 +73,12 @@
         "numero": 1,
         "tributos": {
           "ICMS": {
-            "aliquota": "0",
-            "base": "0",
+            "aliquota": "0.00",
+            "base": "0.00",
             "cst": "102",
             "extras": {},
             "fundamento": "Simples Nacional sem permissão de crédito",
-            "valor": "0"
+            "valor": "0.00"
           }
         },
         "valor_operacao": "1000",
@@ -88,7 +88,7 @@
     "totais": {
       "CBS": "0.90",
       "IBS": "0.10",
-      "ICMS": "0"
+      "ICMS": "0.00"
     },
     "valor_nota": "1000",
     "valor_nota_inclui_ibs_cbs": false

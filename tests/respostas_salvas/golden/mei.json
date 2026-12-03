@@ -2,9 +2,9 @@
   "chamadas_receita": [],
   "resposta": {
     "bases": {
-      "COFINS": "0",
-      "ICMS": "0",
-      "PIS": "0"
+      "COFINS": "0.00",
+      "ICMS": "0.00",
+      "PIS": "0.00"
     },
     "calculadora_ibs_cbs": null,
     "componentes": {
@@ -30,28 +30,28 @@
         "numero": 1,
         "tributos": {
           "COFINS": {
-            "aliquota": "0",
-            "base": "0",
+            "aliquota": "0.00",
+            "base": "0.00",
             "cst": "49",
             "extras": {},
             "fundamento": "recolhido no DAS (LC 123/2006, art. 13)",
-            "valor": "0"
+            "valor": "0.00"
           },
           "ICMS": {
-            "aliquota": "0",
-            "base": "0",
+            "aliquota": "0.00",
+            "base": "0.00",
             "cst": "102",
             "extras": {},
             "fundamento": "Simples Nacional sem permissão de crédito",
-            "valor": "0"
+            "valor": "0.00"
           },
           "PIS": {
-            "aliquota": "0",
-            "base": "0",
+            "aliquota": "0.00",
+            "base": "0.00",
             "cst": "49",
             "extras": {},
             "fundamento": "recolhido no DAS (LC 123/2006, art. 13)",
-            "valor": "0"
+            "valor": "0.00"
           }
         },
         "valor_operacao": "1000",
@@ -60,10 +60,10 @@
     ],
     "totais": {
       "CBS": null,
-      "COFINS": "0",
+      "COFINS": "0.00",
       "IBS": null,
-      "ICMS": "0",
-      "PIS": "0"
+      "ICMS": "0.00",
+      "PIS": "0.00"
     },
     "valor_nota": "1000",
     "valor_nota_inclui_ibs_cbs": false

@@ -413,6 +413,16 @@ def test_avisos_do_item_repetem_o_conferir_dos_tributos():
     assert avisos[1]["avisos"] == esperado
 
 
+def test_dinheiro_sai_sempre_com_duas_casas():
+    # ZFM: ICMS isento (CST 40) com tudo zero; PIS/COFINS a zero (CST 06); IPI com base inteira
+    r = nota(Participante("SP", "real", industria=True), Participante("AM", zfm=True), Item(NOTEBOOK, 1000))
+    saida = r.como_dict()
+    t = saida["itens"][0]["tributos"]
+    assert (t["ICMS"]["base"], t["ICMS"]["aliquota"], t["ICMS"]["valor"]) == ("0.00", "0.00", "0.00")
+    assert t["IPI"]["base"] == "1000.00" and saida["bases"]["IPI"] == "1000.00"
+    assert saida["totais"]["PIS"] == "0.00" and saida["totais"]["COFINS"] == "0.00"
+
+
 def test_zfm_em_sp_usa_o_cbenef_da_tabela_oficial():
     r = nota(Participante("SP", "real"), Participante("AM", zfm=True), Item("22021000", 1000))
     extras = tributos(r)["ICMS"].extras

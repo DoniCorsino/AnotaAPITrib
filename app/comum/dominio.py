@@ -308,19 +308,28 @@ class ResultadoNota:
                         **({"quantidade": r.item.quantidade} if r.item.quantidade is not None else {}),
                         "valor_operacao": r.item.valor_operacao,
                         "valor_total": r.valor_total,
-                        "tributos": {n: asdict(t) for n, t in r.tributos.items()},
+                        "tributos": {n: _tributo_como_dict(t) for n, t in r.tributos.items()},
                     }
                     | ({"icms_previsto": centavos(r.icms_previsto)} if r.icms_previsto is not None else {})
                     | {"avisos": _avisos(r, aviso)}
                     for r in self.itens
                 ],
                 "finalidade": self.finalidade,
-                "totais": self.totais,
-                "bases": self.bases,
+                "totais": {n: centavos(v) for n, v in self.totais.items()},
+                "bases": {n: centavos(v) for n, v in self.bases.items()},
                 "componentes": self.componentes,
                 "valor_nota": self.valor_nota,
             }
         )
+
+
+def _tributo_como_dict(t: Tributo) -> dict:
+    """Base e valor são dinheiro: sempre com duas casas. Alíquota zero sai `0.00`; as demais seguem como foram calculadas."""
+    saida = asdict(t)
+    saida["base"], saida["valor"] = centavos(t.base), centavos(t.valor)
+    if t.aliquota == 0:
+        saida["aliquota"] = centavos(t.aliquota)
+    return saida
 
 
 def _avisos(resultado: ResultadoItem, aviso_da_nota: str | None) -> list[dict[str, str]]:
