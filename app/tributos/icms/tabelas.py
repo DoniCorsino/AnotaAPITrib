@@ -16,6 +16,13 @@ from app.comum import leitor, prefixos_ncm
 from app.comum.dominio import D, Tratamento
 
 
+# cBenef do benefício que a API já conhece, por UF: venda para a ZFM = "Isenção - ZONA FRANCA DE MANAUS"
+# (Tabela cBenef SP v20260901, Artigo 084 do Anexo I do RICMS). Os demais benefícios dependem do dispositivo legal
+# que o emitente invoca: ficam para `candidatos_cbenef`.
+CBENEF_ZFM = {"SP": "SP010840"}
+UFS_COM_TABELA_CBENEF = ("SP",)
+
+
 @dataclass(frozen=True)
 class Regra:
     codigo: str
@@ -91,3 +98,40 @@ def sugerir(ncm: str, data: date) -> list[tuple[str, str, str]]:
     return sorted(((c, d, k) for c, (d, k) in vistos.items()), key=lambda x: x[2] != "ncm")
 
 
+
+
+@lru_cache(maxsize=1)
+def _cbenef() -> list[dict[str, str]]:
+    return leitor.ler("app.tributos.icms", "cbenef.csv")
+
+
+def candidatos_cbenef(uf: str, cst: str | None = None, simples: bool | None = None, busca: str | None = None) -> list[dict]:
+    """Códigos de benefício fiscal da tabela oficial da UF, filtrados por CST, Simples Nacional e texto.
+
+    A tabela é por dispositivo legal, não por NCM: quem escolhe o código é o emitente, a partir do benefício que invoca.
+    """
+    uf = uf.upper()
+    if uf not in UFS_COM_TABELA_CBENEF:
+        raise ValueError(f"tabela de cBenef de {uf} ainda não carregada (disponível: {', '.join(UFS_COM_TABELA_CBENEF)})")
+    achados = []
+    for linha in _cbenef():
+        if linha["uf"] != uf:
+            continue
+        if cst and cst not in linha["cst"].split("|"):
+            continue
+        if simples is not None and bool(linha["simples"]) != simples:
+            continue
+        texto = f"{linha['cbenef']} {linha['dispositivo']} {linha['descricao']}".lower()
+        if busca and busca.lower() not in texto:
+            continue
+        achados.append(
+            {
+                "cbenef": linha["cbenef"],
+                "cst": linha["cst"].split("|"),
+                "simples": bool(linha["simples"]),
+                "dispositivo": linha["dispositivo"],
+                "descricao": linha["descricao"],
+                "observacao": linha["observacao"],
+            }
+        )
+    return achados

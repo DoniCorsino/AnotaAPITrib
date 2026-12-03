@@ -110,7 +110,7 @@
             "base": "400.00",
             "cst": "20",
             "extras": {
-              "conferir": "CST 20 com benefício e sem cBenef conhecido: informe o código de benefício fiscal de SP (itens[].beneficio.cbenef); sem ele a SEFAZ pode rejeitar a nota",
+              "conferir": "CST 20 com benefício e sem cBenef conhecido: informe o código de benefício fiscal de SP (itens[].beneficio.cbenef); sem ele a SEFAZ pode rejeitar a nota. Consulte GET /v1/cbenef?uf=SP&cst=20",
               "motivo_desoneracao": "9",
               "reducao_base": "60",
               "valor_desonerado": "72.00"

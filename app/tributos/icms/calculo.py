@@ -23,7 +23,7 @@ _ORIGENS_4_PORCENTO = frozenset({1, 2, 3, 8})
 _CST_COM_CBENEF = frozenset(["20", "30", "40", "51", "70", "90"])
 _AVISO_CBENEF = (
     "CST {cst} com benefício e sem cBenef conhecido: informe o código de benefício fiscal de {uf} "
-    "(itens[].beneficio.cbenef); sem ele a SEFAZ pode rejeitar a nota"
+    "(itens[].beneficio.cbenef); sem ele a SEFAZ pode rejeitar a nota. Consulte GET /v1/cbenef?uf={uf}&cst={cst}"
 )
 # o cálculo não conhece o que foi retido na etapa anterior: o emitente informa na nota
 _AVISO_ST_ANTERIOR = "informe na nota os valores retidos anteriormente: vBCSTRet, pST, vICMSSubstituto e vICMSSTRet"
@@ -36,7 +36,8 @@ def _beneficio(item: Item, nota: Nota, aliquota: Decimal) -> Aplicado | None:
         # livros (NCM 4901): imunidade, CF/88, art. 150, VI, "d"; sem benefício informado vale a imunidade
         return Aplicado(Tratamento.NAO_TRIBUTADA, ZERO, None, "imunidade de livros (CF/88, art. 150, VI, d)", ZERO)
     if b is None and nota.destinatario.zfm and nota.interestadual:
-        return Aplicado(Tratamento.ISENCAO, ZERO, None, _FUNDAMENTO_ZFM, ZERO)
+        cbenef = tabelas_icms.CBENEF_ZFM.get(nota.emitente.uf)
+        return Aplicado(Tratamento.ISENCAO, ZERO, cbenef, _FUNDAMENTO_ZFM, ZERO)
     if b is None:
         return None
     if isinstance(b, Beneficio):
@@ -97,7 +98,8 @@ def _proprio(base, base_cheia, aliquota, icms_cheio, beneficio: Aplicado | None,
 def _simples(item: Item, nota: Nota, beneficio: Aplicado | None, com_st: bool) -> Tributo:
     """LC 123, art. 13: ICMS no DAS, sem destaque."""
     if beneficio and beneficio.tratamento in (Tratamento.ISENCAO, Tratamento.NAO_TRIBUTADA):
-        return Tributo(ZERO, ZERO, ZERO, "400", "não tributada pelo Simples Nacional; " + beneficio.fundamento)
+        extras = {"cbenef": beneficio.cbenef} if beneficio.cbenef else {}
+        return Tributo(ZERO, ZERO, ZERO, "400", "não tributada pelo Simples Nacional; " + beneficio.fundamento, extras)
     emit, dest = nota.emitente, nota.destinatario
     # LC 123, art. 23, §1º
     if emit.aliquota_credito_sn and not dest.regime.no_das and not nota.consumidor_final:

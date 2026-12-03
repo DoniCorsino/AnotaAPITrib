@@ -374,12 +374,20 @@ def test_bases_somam_a_base_de_cada_tributo():
 
 
 def test_beneficio_sem_cbenef_avisa_e_com_cbenef_nao():
-    sem = nota(Participante("SP", "real"), Participante("AM", zfm=True), Item("22021000", 1000))
+    sem_cbenef = Beneficio("isencao", fundamento="x")
+    sem = nota(Participante("SP", "real"), Participante("SP"), Item("22021000", 1000, beneficio=sem_cbenef))
     assert "cBenef" in tributos(sem)["ICMS"].extras["conferir"]
     ben = Beneficio("isencao", fundamento="x", cbenef="SP999999")
     com = nota(Participante("SP", "real"), Participante("SP"), Item("22021000", 1000, beneficio=ben))
     assert "conferir" not in tributos(com)["ICMS"].extras
     assert tributos(com)["ICMS"].extras["cbenef"] == "SP999999"
+
+
+def test_zfm_em_sp_usa_o_cbenef_da_tabela_oficial():
+    r = nota(Participante("SP", "real"), Participante("AM", zfm=True), Item("22021000", 1000))
+    extras = tributos(r)["ICMS"].extras
+    assert extras["cbenef"] == "SP010840"
+    assert "conferir" not in extras
 
 
 def test_isencao_devolve_motivo_da_desoneracao():
