@@ -113,6 +113,8 @@
             "cst": "40",
             "extras": {
               "cbenef": "SP010840",
+              "cst_motivo": "CST 40: benefício de isencao (venda para a Zona Franca de Manaus: isenção do Conv. ICM 65/88 (destinatário com SUFRAMA)). Sem ST calculada. CST 30 (isenta com cobrança de ST) exige ST: informe itens[].mva (ou o cest, quando a tabela tem a MVA) em venda a contribuinte que revende.",
+              "exige_cbenef": true,
               "motivo_desoneracao": "7",
               "valor_desonerado": "70.00"
             },

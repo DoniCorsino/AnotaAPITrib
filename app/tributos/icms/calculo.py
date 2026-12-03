@@ -25,6 +25,10 @@ _AVISO_CBENEF = (
     "CST {cst} com benefício e sem cBenef conhecido: informe o código de benefício fiscal de {uf} "
     "(itens[].beneficio.cbenef); sem ele a SEFAZ pode rejeitar a nota. Consulte GET /v1/cbenef?uf={uf}&cst={cst}"
 )
+_AVISO_SEM_ST = (
+    " Sem ST calculada. CST 30 (isenta com cobrança de ST) exige ST: informe itens[].mva (ou o cest, quando a tabela "
+    "tem a MVA) em venda a contribuinte que revende."
+)
 # o cálculo não conhece o que foi retido na etapa anterior: o emitente informa na nota
 _AVISO_ST_ANTERIOR = "informe na nota os valores retidos anteriormente: vBCSTRet, pST, vICMSSubstituto e vICMSSTRet"
 _FUNDAMENTO_ZFM = "venda para a Zona Franca de Manaus: isenção do Conv. ICM 65/88 (destinatário com SUFRAMA)"
@@ -58,6 +62,22 @@ def _beneficio(item: Item, nota: Nota, aliquota: Decimal) -> Aplicado | None:
     if regra.tratamento == Tratamento.REDUCAO_BASE and not regra.percentual:
         return None
     return Aplicado(regra.tratamento, regra.percentual, regra.cbenef, regra.fundamento, destino)
+
+
+def _explicar_cst(icms: Tributo, beneficio: Aplicado, cst_do_beneficio: str, com_st: bool) -> None:
+    """Diz por que o CST não é o 00 e se o CST final exige cBenef (SP rejeita com cStat 930 quando falta)."""
+    origem = f"benefício de {beneficio.tratamento.value} ({beneficio.fundamento})"
+    if com_st and icms.cst != cst_do_beneficio:
+        motivo = f"CST {icms.cst}: o {origem} daria CST {cst_do_beneficio}, e a ST calculada muda para {icms.cst}."
+    elif com_st:
+        motivo = f"CST {icms.cst}: {origem} com ST calculada."
+    else:
+        motivo = f"CST {icms.cst}: {origem}."
+        if beneficio.tratamento in (Tratamento.ISENCAO, Tratamento.NAO_TRIBUTADA):
+            motivo += _AVISO_SEM_ST
+    icms.extras["cst_motivo"] = motivo
+    if icms.cst in _CST_COM_CBENEF:
+        icms.extras["exige_cbenef"] = True
 
 
 def _proprio(base, base_cheia, aliquota, icms_cheio, beneficio: Aplicado | None, fundamento: str) -> Tributo:
@@ -99,6 +119,10 @@ def _simples(item: Item, nota: Nota, beneficio: Aplicado | None, com_st: bool) -
     """LC 123, art. 13: ICMS no DAS, sem destaque."""
     if beneficio and beneficio.tratamento in (Tratamento.ISENCAO, Tratamento.NAO_TRIBUTADA):
         extras = {"cbenef": beneficio.cbenef} if beneficio.cbenef else {}
+        extras["cst_motivo"] = (
+            f"CSOSN 400: benefício de {beneficio.tratamento.value} ({beneficio.fundamento}); "
+            f"sem benefício seria {'202' if com_st else '102'}."
+        )
         return Tributo(ZERO, ZERO, ZERO, "400", "não tributada pelo Simples Nacional; " + beneficio.fundamento, extras)
     emit, dest = nota.emitente, nota.destinatario
     # LC 123, art. 23, §1º
@@ -171,8 +195,11 @@ def calcular(nota: Nota, item: Item, valor_ipi: Decimal) -> dict[str, Tributo]:
             valor_fcp = centavos(base * pct(fcp))
             tributos["FCP"] = Tributo(base, fcp, valor_fcp, fundamento=f"FCP de {emit.uf}")
         st = calcular_st(nota, item, valor_ipi, aliquota, tributos["ICMS"].valor, valor_fcp, beneficio)
+        cst_do_beneficio = tributos["ICMS"].cst
         if st:
-            tributos["ICMS"].cst = {"00": "10", "20": "70", "40": "30", "41": "30"}.get(tributos["ICMS"].cst, "90")
+            tributos["ICMS"].cst = {"00": "10", "20": "70", "40": "30", "41": "30"}.get(cst_do_beneficio, "90")
+        if beneficio:
+            _explicar_cst(tributos["ICMS"], beneficio, cst_do_beneficio, st is not None)
         if beneficio and not beneficio.cbenef and tributos["ICMS"].cst in _CST_COM_CBENEF:
             avisar(tributos["ICMS"].extras, _AVISO_CBENEF.format(cst=tributos["ICMS"].cst, uf=emit.uf))
     if st:

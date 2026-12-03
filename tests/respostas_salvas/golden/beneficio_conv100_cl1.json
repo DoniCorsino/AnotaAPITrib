@@ -119,6 +119,8 @@
             "cst": "20",
             "extras": {
               "cbenef": "SP020090",
+              "cst_motivo": "CST 20: benefício de reducao_base (Conv. ICMS 100/97, cl. 1ª (redação do Conv. ICMS 26/21; prorrogado pelo Conv. ICMS 79/25)).",
+              "exige_cbenef": true,
               "motivo_desoneracao": "9",
               "reducao_base": "60",
               "valor_desonerado": "72.00"
