@@ -7,10 +7,19 @@
       "PIS": "820.00"
     },
     "calculadora_ibs_cbs": "regime-regular",
+    "componentes": {
+      "desconto": "0.00",
+      "frete": "0.00",
+      "icms_desonerado": "0.00",
+      "outras": "0.00",
+      "produtos": "1000.00",
+      "seguro": "0.00"
+    },
     "estado_ibs_cbs": "NAO_APLICAVEL",
     "finalidade": "normal",
     "itens": [
       {
+        "avisos": [],
         "cclass_trib_sugeridos": [],
         "ibs_cbs": {
           "erros": [],

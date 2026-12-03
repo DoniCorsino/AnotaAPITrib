@@ -33,3 +33,19 @@ def test_uf_sem_tabela_volta_422(cliente):
     r = cliente.get("/v1/cbenef", params={"uf": "MG"})
     assert r.status_code == 422
     assert "MG" in r.json()["erro"]
+
+
+def test_com_ncm_codigos_genericos_vao_para_o_fim(cliente):
+    corpo = cliente.get("/v1/cbenef", params={"uf": "SP", "cst": "20", "ncm": "94036000"}).json()
+    codigos = corpo["codigos"]
+    assert codigos and all("relevancia" in c for c in codigos)
+    ordem = [c["relevancia"] for c in codigos]
+    assert ordem == sorted(ordem, key={"ncm": 0, "especifico": 1, "generico": 2}.get)
+    assert not any(c["cbenef"].startswith("SP099") for c in codigos[:5])
+
+
+def test_codigo_que_cita_o_ncm_vem_primeiro(cliente):
+    # SP053274: "cátodo de cobre, NCM 7403.11.00"
+    corpo = cliente.get("/v1/cbenef", params={"uf": "SP", "cst": "50", "ncm": "74031100"}).json()
+    assert corpo["codigos"][0]["cbenef"] == "SP053274"
+    assert corpo["codigos"][0]["relevancia"] == "ncm"

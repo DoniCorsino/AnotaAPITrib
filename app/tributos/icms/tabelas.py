@@ -7,6 +7,7 @@ Camada: Tributo ICMS. Responde: de onde vêm os benefícios fiscais de ICMS.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
@@ -21,6 +22,7 @@ from app.comum.dominio import D, Tratamento
 # que o emitente invoca: ficam para `candidatos_cbenef`.
 CBENEF_ZFM = {"SP": "SP010840"}
 UFS_COM_TABELA_CBENEF = ("SP",)
+_ORDEM_RELEVANCIA = {"ncm": 0, "especifico": 1, "generico": 2}
 # cBenef dos benefícios de beneficios.csv, por (UF do emitente, código do benefício). Cada par foi conferido no RICMS-SP
 # (legislacao.fazenda.sp.gov.br): Anexo II, art. 9 (60%) e art. 10 (30%) citam o Conv. ICMS 100/97 (cl. 1ª e 2ª);
 # art. 12 cita os Anexos I e II do Conv. ICMS 52/91. conv100_97_cl3a não tem artigo próprio conferido: fica sem código.
@@ -114,7 +116,24 @@ def _cbenef() -> list[dict[str, str]]:
     return leitor.ler("app.tributos.icms", "cbenef.csv")
 
 
-def candidatos_cbenef(uf: str, cst: str | None = None, simples: bool | None = None, busca: str | None = None) -> list[dict]:
+def _ncms_citados(linha: dict[str, str]) -> list[str]:
+    """NCMs (ou posições) que o texto da linha cita, só dígitos: `7403.11.00` vira `74031100`."""
+    texto = f"{linha['descricao']} {linha['observacao']}"
+    return [m.replace(".", "") for m in re.findall(r"(?<![\d./-])\d{4}(?:\.\d{2}(?:\.\d{2})?)?(?![\d-])", texto)]
+
+
+def _relevancia(linha: dict[str, str], ncm: str | None) -> str:
+    """`ncm`: o texto cita o NCM (ou a posição dele); `generico`: código que serve a qualquer produto; `especifico`: o resto."""
+    if ncm and any(ncm.startswith(c) for c in _ncms_citados(linha)):
+        return "ncm"
+    if linha["cbenef"].startswith("SP099"):
+        return "generico"
+    return "especifico"
+
+
+def candidatos_cbenef(
+    uf: str, cst: str | None = None, simples: bool | None = None, busca: str | None = None, ncm: str | None = None
+) -> list[dict]:
     """Códigos de benefício fiscal da tabela oficial da UF, filtrados por CST, Simples Nacional e texto.
 
     A tabela é por dispositivo legal, não por NCM: quem escolhe o código é o emitente, a partir do benefício que invoca.
@@ -122,6 +141,7 @@ def candidatos_cbenef(uf: str, cst: str | None = None, simples: bool | None = No
     uf = uf.upper()
     if uf not in UFS_COM_TABELA_CBENEF:
         raise ValueError(f"tabela de cBenef de {uf} ainda não carregada (disponível: {', '.join(UFS_COM_TABELA_CBENEF)})")
+    ncm = ncm.replace(".", "").strip() if ncm else None
     achados = []
     for linha in _cbenef():
         if linha["uf"] != uf:
@@ -141,6 +161,7 @@ def candidatos_cbenef(uf: str, cst: str | None = None, simples: bool | None = No
                 "dispositivo": linha["dispositivo"],
                 "descricao": linha["descricao"],
                 "observacao": linha["observacao"],
+                "relevancia": _relevancia(linha, ncm),
             }
         )
-    return achados
+    return sorted(achados, key=lambda a: _ORDEM_RELEVANCIA[a["relevancia"]])

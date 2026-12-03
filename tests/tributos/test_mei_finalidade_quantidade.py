@@ -35,7 +35,7 @@ def test_mei_igual_ao_simples():
 def test_finalidade_padrao_normal_sem_aviso():
     r = _calcular()
     assert r["finalidade"] == "normal"
-    assert "avisos" not in r["itens"][0]
+    assert r["itens"][0]["avisos"] == []
 
 
 def test_devolucao_calcula_e_avisa():

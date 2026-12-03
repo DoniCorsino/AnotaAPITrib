@@ -266,6 +266,22 @@ class ResultadoNota:
         return soma
 
     @property
+    def componentes(self) -> dict[str, Decimal]:
+        """Parcelas do total da NF-e: vProd, vFrete, vSeg, vOutro, vDesc e vICMSDeson (soma do valor desonerado do ICMS)."""
+        itens = [r.item for r in self.itens]
+        desonerado = (
+            r.tributos["ICMS"].extras.get("valor_desonerado", ZERO) for r in self.itens if "ICMS" in r.tributos
+        )
+        return {
+            "produtos": centavos(sum((i.valor for i in itens), ZERO)),
+            "frete": centavos(sum((i.frete for i in itens), ZERO)),
+            "seguro": centavos(sum((i.seguro for i in itens), ZERO)),
+            "outras": centavos(sum((i.outras for i in itens), ZERO)),
+            "desconto": centavos(sum((i.desconto for i in itens), ZERO)),
+            "icms_desonerado": centavos(sum(desonerado, ZERO)),
+        }
+
+    @property
     def valor_nota(self) -> Decimal:
         return sum((r.valor_total for r in self.itens), ZERO)
 
@@ -295,15 +311,25 @@ class ResultadoNota:
                         "tributos": {n: asdict(t) for n, t in r.tributos.items()},
                     }
                     | ({"icms_previsto": centavos(r.icms_previsto)} if r.icms_previsto is not None else {})
-                    | ({"avisos": [{"tributo": "NOTA", "aviso": aviso}]} if aviso else {})
+                    | {"avisos": _avisos(r, aviso)}
                     for r in self.itens
                 ],
                 "finalidade": self.finalidade,
                 "totais": self.totais,
                 "bases": self.bases,
+                "componentes": self.componentes,
                 "valor_nota": self.valor_nota,
             }
         )
+
+
+def _avisos(resultado: ResultadoItem, aviso_da_nota: str | None) -> list[dict[str, str]]:
+    """Tudo o que o emissor deve conferir no item: o aviso da nota e o `extras.conferir` de cada tributo."""
+    avisos = [{"tributo": "NOTA", "aviso": aviso_da_nota}] if aviso_da_nota else []
+    for nome, t in resultado.tributos.items():
+        if t.extras.get("conferir"):
+            avisos.append({"tributo": nome, "aviso": t.extras["conferir"]})
+    return avisos
 
 
 def D(valor) -> Decimal:

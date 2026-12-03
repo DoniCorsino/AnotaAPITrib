@@ -42,10 +42,19 @@
       "PIS": "744.00"
     },
     "calculadora_ibs_cbs": "regime-regular",
+    "componentes": {
+      "desconto": "0.00",
+      "frete": "0.00",
+      "icms_desonerado": "0.00",
+      "outras": "0.00",
+      "produtos": "800.00",
+      "seguro": "0.00"
+    },
     "estado_ibs_cbs": "COMPLETO",
     "finalidade": "normal",
     "itens": [
       {
+        "avisos": [],
         "cclass_trib_sugeridos": [],
         "ibs_cbs": {
           "base_calculo": "100.00",

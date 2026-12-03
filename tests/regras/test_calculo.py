@@ -391,6 +391,28 @@ def test_beneficio_conhecido_de_sp_traz_o_cbenef_do_ricms():
         assert extras["cbenef"] == esperado and "conferir" not in extras
 
 
+def test_componentes_somam_as_parcelas_do_total_da_nfe():
+    r = nota(
+        Participante("SP", "real"),
+        Participante("AM", zfm=True),
+        Item("22021000", 1000, frete=20, seguro=5, outras=3, desconto=8),
+        Item("22021000", 500),
+    )
+    comp = r.como_dict()["componentes"]
+    assert comp["produtos"] == "1500.00" and comp["frete"] == "20.00" and comp["seguro"] == "5.00"
+    assert comp["outras"] == "3.00" and comp["desconto"] == "8.00"
+    assert D(comp["icms_desonerado"]) == sum(x.tributos["ICMS"].extras["valor_desonerado"] for x in r.itens)
+
+
+def test_avisos_do_item_repetem_o_conferir_dos_tributos():
+    sem = Beneficio("isencao", fundamento="x")
+    r = nota(Participante("SP", "real"), Participante("SP"), Item("22021000", 1000, beneficio=sem), Item("22021000", 10))
+    avisos = r.como_dict()["itens"]
+    assert avisos[0]["avisos"][0]["tributo"] == "ICMS" and "cBenef" in avisos[0]["avisos"][0]["aviso"]
+    esperado = [{"tributo": n, "aviso": t.extras["conferir"]} for n, t in r.itens[1].tributos.items() if t.extras.get("conferir")]
+    assert avisos[1]["avisos"] == esperado
+
+
 def test_zfm_em_sp_usa_o_cbenef_da_tabela_oficial():
     r = nota(Participante("SP", "real"), Participante("AM", zfm=True), Item("22021000", 1000))
     extras = tributos(r)["ICMS"].extras
