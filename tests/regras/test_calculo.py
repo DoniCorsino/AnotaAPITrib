@@ -383,6 +383,14 @@ def test_beneficio_sem_cbenef_avisa_e_com_cbenef_nao():
     assert tributos(com)["ICMS"].extras["cbenef"] == "SP999999"
 
 
+def test_beneficio_conhecido_de_sp_traz_o_cbenef_do_ricms():
+    # Conv. 100/97, cl. 1ª = Anexo II, art. 9 do RICMS-SP; Conv. 52/91 = art. 12
+    for codigo, esperado in (("conv100_97_cl1", "SP020090"), ("conv100_97_cl2", "SP020100")):
+        r = nota(Participante("SP", "real"), Participante("MG"), Item("31010000", 1000, beneficio=codigo))
+        extras = tributos(r)["ICMS"].extras
+        assert extras["cbenef"] == esperado and "conferir" not in extras
+
+
 def test_zfm_em_sp_usa_o_cbenef_da_tabela_oficial():
     r = nota(Participante("SP", "real"), Participante("AM", zfm=True), Item("22021000", 1000))
     extras = tributos(r)["ICMS"].extras

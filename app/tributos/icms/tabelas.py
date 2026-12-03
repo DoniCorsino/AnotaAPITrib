@@ -21,6 +21,15 @@ from app.comum.dominio import D, Tratamento
 # que o emitente invoca: ficam para `candidatos_cbenef`.
 CBENEF_ZFM = {"SP": "SP010840"}
 UFS_COM_TABELA_CBENEF = ("SP",)
+# cBenef dos benefícios de beneficios.csv, por (UF do emitente, código do benefício). Cada par foi conferido no RICMS-SP
+# (legislacao.fazenda.sp.gov.br): Anexo II, art. 9 (60%) e art. 10 (30%) citam o Conv. ICMS 100/97 (cl. 1ª e 2ª);
+# art. 12 cita os Anexos I e II do Conv. ICMS 52/91. conv100_97_cl3a não tem artigo próprio conferido: fica sem código.
+CBENEF_DO_BENEFICIO = {
+    ("SP", "conv100_97_cl1"): "SP020090",
+    ("SP", "conv100_97_cl2"): "SP020100",
+    ("SP", "conv52_91_anexo_i"): "SP020120",
+    ("SP", "conv52_91_anexo_ii"): "SP020120",
+}
 
 
 @dataclass(frozen=True)
@@ -72,7 +81,7 @@ def regra(codigo: str, ncm: str, uf_origem: str, uf_destino: str, aliquota: Deci
                 codigo,
                 Tratamento(linha["tratamento"]),
                 _percentual(linha, aliquota),
-                linha["cbenef"] or None,
+                linha["cbenef"] or CBENEF_DO_BENEFICIO.get((uf_origem, codigo)),
                 linha["fundamento"],
             )
     raise ValueError(f"benefício {codigo} não se aplica: " + "; ".join(dict.fromkeys(motivos)))
