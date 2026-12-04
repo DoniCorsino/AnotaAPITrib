@@ -343,7 +343,7 @@ A redução que o destino aplica (`reducao_destino`) entra no DIFAL e na ST quan
 
 ### IBS / CBS
 
-Começa em 2026. Não calcula para o Simples em 2026 (LC 214, art. 348, III, c).
+Começa em 2026. No Simples em 2026 a calculadora da Receita só tem vigência de NF-e a partir de 2027, então a API a chama com a data 2027-01-01 e devolve `data_calculo`. O valor é informativo (alíquota de teste de 2026, sem recolhimento): o que o contribuinte paga continua sendo o DAS. Se o destaque no XML é obrigatório ou opcional para o Simples (LC 214, art. 348, III, c; NT 2026.005) está para confirmar com o contador.
 
 ```
 base      = valor da operação − (ICMS + FCP + DIFAL + FCP_DIFAL + PIS + COFINS)

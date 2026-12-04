@@ -342,7 +342,7 @@ Campos do bloco `ibs_cbs` de cada item, conforme o regime:
 - **Regime regular:** `cst`, `cclass_trib` e, a partir de 2027, `aliquotas_nominais` (`cbs`, `ibs_estadual`, `ibs_municipal`). A base de cálculo vai como `gComponentesBC` e a calculadora aplica a vigência de cada componente.
 - **Simples Nacional:** `cclass_trib`, `c_ativ_sn`, `p_ibs_sn` e `p_cbs_sn`. A base é produtos + frete + seguro + outras − desconto, sem subtrair ICMS, PIS e COFINS. O emitente pode informar `crt` (padrão `1`) e, para CRT 3 que optou pelo Simples, `tp_regime_ibs_cbs` (`2`); só é enviado quando informado. Sem ele, CRT 3 volta VSN-019 da Receita. MEI (CRT 4) também volta VSN-019.
 
-Limitação observada: a calculadora do Simples só aceita NF-e a partir de 2027. Antes disso (nota de 2026) a API não chama a Receita, que recusaria com VSN-015 (tpDoc não suportado): cada item volta `NAO_APLICAVEL` com `motivo` citando 2027.
+Limitação observada: a calculadora do Simples só aceita NF-e a partir de 2027 (VSN-015, tpDoc não suportado). Para nota anterior, a API a chama com a data `2027-01-01` e cada item traz `ibs_cbs.data_calculo` com a data usada. A nota mantém a data real. O valor de 2026 é informativo, sem recolhimento: o contribuinte continua pagando o DAS. No Simples o IBS vem como valor único em `ibs {aliquota, valor}`, sem divisão estadual e municipal.
 
 ## Compra governamental e campos extras do IBS/CBS
 
@@ -384,7 +384,7 @@ Se uma das duas fontes falhar, a resposta traz um aviso em `avisos` e continua c
 Regra da NT 2025.002 v1.53 (VB01-10 e W60-10): em 2025 e 2026 o `vItem` não soma IBS, CBS e IS; de 2027 em diante soma, e o `vNFTot` é a soma dos `vItem`. A NT marca essas regras como "implementação futura", sem data, e a NT 2026.008 v1.00 diz o contrário (IBS e CBS dentro do `vProd`); seguimos a 2025.002 v1.53.
 
 - **Regime regular, data a partir de 2027, todos os itens calculados:** `valor_nota` e `itens[].valor_total` somam CBS, IBS e IS, e `valor_nota_inclui_ibs_cbs` é `true`.
-- **Em qualquer outro caso** (2026, Simples, MEI, ou algum item sem cálculo) os valores ficam como vêm do `app/tributos` e o campo é `false`. No Simples o IBS/CBS fica em `gTribSN`, que a regra não soma.
+- **Em qualquer outro caso** (2026, Simples, MEI, ou algum item sem cálculo) os valores ficam como vêm do `app/tributos` e o campo é `false`. No Simples o IBS/CBS fica em `gTribSN`, que a regra não soma: o `valor_nota` não inclui IBS/CBS, mesmo com o IBS/CBS calculado em 2026.
 
 ## Grupo W03 (totais do IBS/CBS/IS)
 
@@ -436,7 +436,7 @@ A calculadora da Receita calcula o IS a partir de 2027 (em 2026 não há classif
 
 `ibs_cbs.estado`: `CALCULADO`, `CALCULO_SIMULADO`, `INCONSISTENCIA_ENTRADA`, `NAO_APLICAVEL`, `NAO_IMPLEMENTADO` ou `FALHA_TECNICA`.
 
-- `NAO_APLICAVEL`: data do fato gerador anterior a 2026 (anterior a 2027 no Simples Nacional), ou MEI. O `app` responde sem chamar a Receita.
+- `NAO_APLICAVEL`: data do fato gerador anterior a 2026, ou MEI. O `app` responde sem chamar a Receita. No Simples, nota de 2026 é calculada (ver `data_calculo`).
 - `totais.CBS` e `totais.IBS` são `null` quando algum item não foi calculado. Nunca `"0"`, que pareceria um cálculo de valor zero.
 
 Erros do próprio `app` (a Receita traz os seus, como `REG-011` e `VSN-019`):
