@@ -47,6 +47,19 @@ def test_aliquotas_de_sp(ncm, aliquota):
     assert icms("SP", "SP", ncm)["ICMS"].aliquota == aliquota
 
 
+@pytest.mark.parametrize("ncm", ["94036000", "94031000", "94034000", "94037000", "94016100", "94042100"])
+def test_moveis_em_sp_12(ncm):
+    # RICMS/SP, art. 54, XIII
+    assert aliquotas_produto.aliquota_produto("SP", ncm, HOJE).aliquota == D(12)
+
+
+@pytest.mark.parametrize("ncm", ["94019000", "94019100", "94019900", "94039000", "94039100", "94039900", "94012000"])
+def test_partes_de_moveis_em_sp_fora_dos_12(ncm):
+    # a lista do inciso XIII é só de móveis: partes caem na alíquota geral (18%)
+    assert aliquotas_produto.aliquota_produto("SP", ncm, HOJE) is None
+    assert icms("SP", "SP", ncm)["ICMS"].aliquota == D(18)
+
+
 def test_condicao_que_o_ncm_nao_decide_avisa():
     assert "§1º" in icms("SP", "SP", "72142000")["ICMS"].extras["conferir"]
 
