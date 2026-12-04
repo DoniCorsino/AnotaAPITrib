@@ -24,12 +24,18 @@ def _chamadas(monkeypatch):
     return chamadas
 
 
-def test_simples_2026_nao_aplicavel_sem_chamar_a_receita(monkeypatch):
-    chamadas = _chamadas(monkeypatch)
-    itens = asyncio.run(receita.calcular_ibs_cbs(_nota("2026-06-01"), {}, rota_para(RegimeCalculadora.SIMPLES)))
-    assert [i["estado"] for i in itens] == ["NAO_APLICAVEL", "NAO_APLICAVEL"]
-    assert all("2027" in i["motivo"] for i in itens)
-    assert chamadas == []
+def test_simples_2026_vai_para_a_calculadora_com_data_2027():
+    from app.tributos.ibs_cbs import payloads
+
+    nota = {
+        "data": "2026-06-01",
+        "emitente": {},
+        "itens": [{"ncm": "84713012", "ibs_cbs": {"cclass_trib": "000001", "c_ativ_sn": "01", "p_ibs_sn": "0.1", "p_cbs_sn": "0.9"}}],
+    }
+    locais = {"itens": [{"valor_operacao": "1000"}]}
+    assert payloads.montar_simples(nota, locais)["data"] == "2027-01-01"
+    nota["data"] = "2027-03-15"
+    assert payloads.montar_simples(nota, locais)["data"] == "2027-03-15"
 
 
 def test_simples_2027_chama_a_calculadora_do_simples(monkeypatch):

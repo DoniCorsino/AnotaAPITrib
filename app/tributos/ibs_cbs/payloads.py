@@ -21,6 +21,7 @@ from app.comum.erros import CODIGOS, EntradaInvalida
 
 ZERO = Decimal(0)
 _CENTAVOS = Decimal("0.01")
+DATA_MINIMA_SIMPLES = "2027-01-01"  # início da vigência de NF-e na calculadora do Simples (TIPO_DFE_CALCULO_SIMPLES_NACIONAL)
 
 # grupos da Receita que viram campo próprio quando existem: (nome na Receita, onde fica, nome no item)
 _EXTRAS_GRUPO = (
@@ -321,7 +322,8 @@ def montar_simples(nota: dict, locais: dict) -> dict:
     operacao = {
         "id": uuid.uuid4().hex,
         "versao": "2.0.0",
-        "data": nota["data"],
+        # a calculadora do Simples só tem vigência de NF-e a partir de 2027 (VSN-015); nota anterior é calculada nessa data
+        "data": max(nota["data"], DATA_MINIMA_SIMPLES),
         "tpDoc": "55",
         "CRT": str(nota["emitente"].get("crt", "1")),
         "itens": itens,

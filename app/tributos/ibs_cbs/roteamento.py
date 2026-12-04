@@ -13,7 +13,7 @@ from app.tributos.ibs_cbs import payloads
 from app.tributos.ibs_cbs.regime import RegimeCalculadora
 
 ANO_INICIO_REGULAR = 2026
-ANO_INICIO_SIMPLES = 2027  # whitelist TIPO_DFE_CALCULO_SIMPLES_NACIONAL da Receita
+ANO_INICIO_SIMPLES = 2026  # a nota de 2026 é calculada com a data 2027 (payloads.DATA_MINIMA_SIMPLES)
 
 
 @dataclass(frozen=True)

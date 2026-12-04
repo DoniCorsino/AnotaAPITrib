@@ -70,4 +70,8 @@ async def calcular_ibs_cbs(nota: dict, locais: dict, rota: Rota) -> list[dict]:
             }
             for _ in range(n)
         ]
-    return rota.ler(corpo)
+    itens = rota.ler(corpo)
+    if payload.get("data", nota["data"]) != nota["data"]:  # data enviada ajustada (Simples antes de 2027): fica à vista
+        for item in itens:
+            item["data_calculo"] = payload["data"]
+    return itens

@@ -51,8 +51,9 @@ def test_regime_do_emitente(regime, esperado):
     assert obter_regime({"emitente": {"regime": regime}}) is esperado
 
 
-def test_regime_padrao_e_lucro_real():
-    assert obter_regime({"emitente": {"uf": "SP"}}) is RegimeCalculadora.REGULAR
+def test_regime_e_obrigatorio():
+    with pytest.raises(ValueError, match="regime é obrigatório"):
+        obter_regime({"emitente": {"uf": "SP"}})
 
 
 def test_regime_invalido():

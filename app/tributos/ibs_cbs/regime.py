@@ -24,11 +24,13 @@ _REGIMES = {
 
 
 def obter_regime(nota: dict) -> RegimeCalculadora:
-    """`emitente.regime`; sem ele vale o padrão do tributos-br (lucro real)."""
+    """`emitente.regime` é obrigatório: é ele que decide a calculadora (e o Simples/MEI nos tributos locais)."""
     emitente = nota.get("emitente")
     if not isinstance(emitente, dict):
         raise ValueError("emitente ausente na nota")  # 422, não 500
-    bruto = str(emitente.get("regime", "real")).lower()
+    if not emitente.get("regime"):
+        raise ValueError("emitente.regime é obrigatório (use real, presumido, simples ou mei)")
+    bruto = str(emitente["regime"]).lower()
     try:
         return _REGIMES[bruto]
     except KeyError:
