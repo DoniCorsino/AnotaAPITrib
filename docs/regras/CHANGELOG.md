@@ -2,6 +2,7 @@
 
 ## Não lançado
 
+- IBS/CBS de 2027 no regime regular: sem `aliquotas_nominais` no item, a API usa CBS 10,4%, IBS estadual 0,05% e IBS municipal 0,05% (LC 214/2025, arts. 344 e 347; Resolução do Senado 61/2026). Antes o item voltava sem IBS e CBS (SVC-104). Compra governamental continua exigindo as alíquotas.
 - `Participante.zfm`: venda para a Zona Franca de Manaus zera o ICMS (isenção, CST 40, Conv. ICM 65/88, só interestadual) e o PIS/COFINS (CST 06, Lei 10.996/2004, art. 2º), com a frase exigida pelo §5º em `extras.inf_adic`. O Conv. ICM 65/88 não foi conferido no texto oficial.
 
 - DIFAL de PR desde 07/01/2025 (método `unica_por_dentro`): base `valor ÷ (1 − 19,5%)` e DIFAL `base × (19,5% − interestadual)`. O `vBCUFDest` devolvido muda (R$ 1.778,10 de SP: base 2208,82, DIFAL 165,66).

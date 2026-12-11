@@ -92,8 +92,27 @@ def test_regular_manda_componentes_da_base():
     assert "aliquotasNominais" not in item  # proibido antes de 2027
 
 
-def test_regular_exige_aliquotas_nominais_em_2027():
-    nota = {**NOTA, "data": "2027-03-15"}
+def test_regular_preenche_aliquotas_de_2027():
+    nota = {**NOTA, "data": "2027-01-01"}
+    nominais = payloads.montar_regular(nota, LOCAIS)["itens"][0]["aliquotasNominais"]
+    assert nominais == {"cbs": Decimal("10.4"), "ibsEstadual": Decimal("0.05"), "ibsMunicipal": Decimal("0.05")}
+
+
+def test_aliquota_informada_vale_no_lugar_do_padrao():
+    item = {**NOTA["itens"][0], "ibs_cbs": {"cst": "000", "cclass_trib": "000001", "aliquotas_nominais": {"cbs": "8.8"}}}
+    nota = {**NOTA, "data": "2027-03-15", "itens": [item]}
+    nominais = payloads.montar_regular(nota, LOCAIS)["itens"][0]["aliquotasNominais"]
+    assert nominais == {"cbs": Decimal("8.8"), "ibsEstadual": Decimal("0.05"), "ibsMunicipal": Decimal("0.05")}
+
+
+def test_compra_governamental_de_2027_nao_usa_o_padrao():
+    nota = {**NOTA, "data": "2027-03-15", "compra_governamental": {"tp_ente_gov": 1}}
+    with pytest.raises(erros.EntradaInvalida, match="aliquotas_nominais"):
+        payloads.montar_regular(nota, LOCAIS)
+
+
+def test_regular_exige_aliquotas_nominais_em_2028():
+    nota = {**NOTA, "data": "2028-03-15"}
     with pytest.raises(erros.EntradaInvalida, match="aliquotas_nominais"):
         payloads.montar_regular(nota, LOCAIS)
     nota["itens"][0]["ibs_cbs"]["aliquotas_nominais"] = {
@@ -212,7 +231,7 @@ def test_um_codigo_por_campo():
 
 
 def test_aliquota_nominal_incompleta_nao_vira_500():
-    nota = {**NOTA, "data": "2027-03-15"}
+    nota = {**NOTA, "data": "2028-03-15"}
     nota["itens"][0]["ibs_cbs"]["aliquotas_nominais"] = {"cbs": "8.8"}
     with pytest.raises(erros.EntradaInvalida) as erro:
         payloads.montar_regular(nota, LOCAIS)
@@ -285,9 +304,9 @@ def test_simples_nao_calculado_sem_motivo_avisa():
     assert "avisos" not in _juntar(nota, {"itens": [{}]}, [com_motivo], rota)["itens"][0]
 
 
-def test_2027_sem_aliquotas_nominais_explica_o_motivo():
-    nota = {**NOTA, "data": "2027-03-15"}
-    with pytest.raises(erros.EntradaInvalida, match="ainda não publica") as erro:
+def test_2028_sem_aliquotas_nominais_explica_o_motivo():
+    nota = {**NOTA, "data": "2028-03-15"}
+    with pytest.raises(erros.EntradaInvalida, match="não tem alíquota padrão") as erro:
         payloads.montar_regular(nota, LOCAIS)
     assert erro.value.codigo == "SVC-104"
     assert erro.value.pointer.startswith("#/itens/0/ibs_cbs/aliquotas_nominais/")

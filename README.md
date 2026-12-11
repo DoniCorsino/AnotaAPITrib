@@ -263,7 +263,7 @@ Valor da operação
 
 A calculadora oficial recebe os componentes da base e aplica as regras tributárias correspondentes.
 
-Em 2027, o payload precisa informar as alíquotas nominais de CBS, IBS estadual e IBS municipal em cada item.
+Em 2027, a API preenche as alíquotas nominais (CBS 10,4%, IBS estadual 0,05% e IBS municipal 0,05%) quando o payload não as informa.
 
 ## 5.2 Lucro Presumido
 
@@ -406,11 +406,11 @@ Não é calculado nesta versão. O app não direciona o MEI para nenhuma calcula
 | Período | Tratamento |
 |---|---|
 | 2026 | IBS/CBS em fase de teste |
-| 2027 | Novo formato com alíquotas nominais obrigatórias no regime regular |
+| 2027 | CBS 10,4% e IBS 0,1% preenchidos pela API no regime regular |
 | 2029–2032 | Transição gradual do ICMS |
 | 2033 | Extinção do ICMS |
 
-**Importante:** a API não escolhe automaticamente as alíquotas nominais de 2027. Elas precisam ser informadas pelo cliente.
+**Importante:** a API preenche somente as alíquotas de 2027. De 2028 em diante elas precisam ser informadas pelo cliente.
 
 ---
 
@@ -514,7 +514,9 @@ Bloco enviado dentro de cada produto:
 | `aliquotas_nominais.ibs_estadual` | Alíquota nominal do IBS estadual |
 | `aliquotas_nominais.ibs_municipal` | Alíquota nominal do IBS municipal |
 
-As alíquotas nominais são obrigatórias para o regime regular a partir de 2027.
+No regime regular, as alíquotas nominais são opcionais em 2027 e obrigatórias de 2028 em diante. O valor informado vale no lugar do padrão. Em compra governamental não há padrão: a calculadora não aplica o redutor de 39,7%, então as alíquotas continuam obrigatórias.
+
+Padrão de 2027: IBS 0,05% estadual e 0,05% municipal (LC 214/2025, art. 344) e CBS 10,4% (referência de 10,5% da Resolução do Senado 61/2026, DOU 11/12/2026, menos 0,1 ponto do art. 347 da LC 214).
 
 ## 6.7 Campos de IBS/CBS — Simples Nacional
 

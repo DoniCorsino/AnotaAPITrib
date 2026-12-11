@@ -63,7 +63,7 @@ Payload real, aceito pelo `app` (resposta abaixo gerada com ele):
 - `itens[].quantidade` é opcional, deve ser maior que zero e volta na resposta. `itens[].valor` continua sendo o valor total do item (`vProd`); a quantidade é informativa e não multiplica `valor`.
 - O `regime` do emitente (`real`, `presumido` ou `simples`) decide qual calculadora da Receita é chamada.
 - O `numero` do item e o `id` da operação, que a Receita exige, são gerados pela API: a posição do item (começando em 1) e um UUID.
-- A partir de 2027 a Receita exige `aliquotasNominais` em cada item e proíbe antes disso. Ver decisão 1.
+- A partir de 2027 a Receita exige `aliquotasNominais` em cada item e proíbe antes disso. Em 2027 a API preenche CBS 10,4, IBS estadual 0,05 e IBS municipal 0,05 quando o cliente não informa (LC 214, arts. 344 e 347; Resolução do Senado 61/2026). De 2028 em diante, e em compra governamental, o cliente informa (SVC-104).
 
 ## Saída
 
@@ -322,7 +322,7 @@ Resposta real do `app` para a entrada acima (HTTP 200, dois itens):
 
 ## Decisões em aberto
 
-1. **Alíquotas nominais a partir de 2027.** O cliente informa, ou a API busca nas consultas de dados abertos da própria calculadora e guarda em cache? Recomendação: a API busca, para o cliente não precisar conhecer essas alíquotas.
+1. **Alíquotas nominais a partir de 2028.** 2027 está resolvido (a API preenche). Falta o Senado fixar a referência da CBS e do IBS de cada ano seguinte.
 2. **`cst` e `cclass_trib` por item.** Obrigatórios do cliente? O `app/tributos` sugere o `cClassTrib` pelo NCM (`sugerir_cclass_trib`), mas é só sugestão. Recomendação: manter obrigatório, porque escolher a classificação é responsabilidade de quem emite.
 3. **`municipio`.** A Receita pede o município do fato gerador. O `app` usa a UF do destinatário (o IBS é do destino, LC 214) e o `municipio` informado na nota. Essa leitura da lei ainda não foi confirmada na documentação da calculadora.
 4. **Nomes dos campos.** `snake_case` em português, como o `app/tributos`, em vez de `camelCase` como a Receita. Proposta: manter `snake_case`.
@@ -339,7 +339,7 @@ O código de `app/` é organizado por tributo. `api/` tem as rotas HTTP (`calcul
 
 Campos do bloco `ibs_cbs` de cada item, conforme o regime:
 
-- **Regime regular:** `cst`, `cclass_trib` e, a partir de 2027, `aliquotas_nominais` (`cbs`, `ibs_estadual`, `ibs_municipal`). A base de cálculo vai como `gComponentesBC` e a calculadora aplica a vigência de cada componente.
+- **Regime regular:** `cst`, `cclass_trib` e, a partir de 2027, `aliquotas_nominais` (opcional em 2027; `cbs`, `ibs_estadual`, `ibs_municipal`). A base de cálculo vai como `gComponentesBC` e a calculadora aplica a vigência de cada componente.
 - **Simples Nacional:** `cclass_trib`, `c_ativ_sn`, `p_ibs_sn` e `p_cbs_sn`. A base é produtos + frete + seguro + outras − desconto, sem subtrair ICMS, PIS e COFINS. O emitente pode informar `crt` (padrão `1`) e, para CRT 3 que optou pelo Simples, `tp_regime_ibs_cbs` (`2`); só é enviado quando informado. Sem ele, CRT 3 volta VSN-019 da Receita. MEI (CRT 4) também volta VSN-019.
 
 Limitação observada: a calculadora do Simples só aceita NF-e a partir de 2027 (VSN-015, tpDoc não suportado). Para nota anterior, a API a chama com a data `2027-01-01` e cada item traz `ibs_cbs.data_calculo` com a data usada. A nota mantém a data real. O valor de 2026 é informativo, sem recolhimento: o contribuinte continua pagando o DAS. No Simples o IBS vem como valor único em `ibs {aliquota, valor}`, sem divisão estadual e municipal.

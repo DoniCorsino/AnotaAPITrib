@@ -1,7 +1,7 @@
 """Monta o que cada calculadora da Receita recebe e lê o que ela devolve (regime regular e Simples).
 
 Entrada de IBS/CBS no item da nota (bloco `ibs_cbs`):
-  regime regular: cst, cclass_trib e, a partir de 2027, aliquotas_nominais {cbs, ibs_estadual, ibs_municipal}
+  regime regular: cst, cclass_trib e, a partir de 2027, aliquotas_nominais {cbs, ibs_estadual, ibs_municipal} (opcional em 2027)
   Simples:        cclass_trib, c_ativ_sn, p_ibs_sn, p_cbs_sn
 Imposto Seletivo, no item (ibs_cbs.imposto_seletivo): cst, cclass_trib, base_calculo, quantidade, unidade,
   imposto_informado; as alíquotas ficam em aliquotas_nominais.imposto_seletivo {ad_valorem, ad_rem}.
@@ -22,6 +22,13 @@ from app.comum.erros import CODIGOS, EntradaInvalida
 ZERO = Decimal(0)
 _CENTAVOS = Decimal("0.01")
 DATA_MINIMA_SIMPLES = "2027-01-01"  # início da vigência de NF-e na calculadora do Simples (TIPO_DFE_CALCULO_SIMPLES_NACIONAL)
+
+# Alíquotas nominais que a lei já fixou, usadas quando o cliente não informa. A calculadora da Receita não as tem.
+# 2027: IBS 0,05% estadual e 0,05% municipal (LC 214/2025, art. 344). CBS 10,4%: referência de 10,5%
+# (Resolução do Senado 61/2026, DOU 11/12/2026) menos 0,1 ponto (LC 214/2025, art. 347).
+# 2028 em diante fica de fora até o Senado fixar a referência de cada ano. Compra governamental também:
+# a calculadora não aplica o redutor da Resolução 61/2026 (39,7%), então o padrão sairia a maior.
+ALIQUOTAS_NOMINAIS_PADRAO = {2027: {"cbs": "10.4", "ibs_estadual": "0.05", "ibs_municipal": "0.05"}}
 
 # grupos da Receita que viram campo próprio quando existem: (nome na Receita, onde fica, nome no item)
 _EXTRAS_GRUPO = (
@@ -167,7 +174,12 @@ def montar_regular(nota: dict, locais: dict) -> dict:
             saida["impostoSeletivo"] = imposto_sel
             del saida["gComponentesBC"]
         if ano >= 2027:  # antes disso a Receita proíbe o campo
-            nominais = (item.get("ibs_cbs") or {}).get("aliquotas_nominais") or {}
+            informadas = (item.get("ibs_cbs") or {}).get("aliquotas_nominais") or {}
+            # o que o cliente informar vale no lugar do padrão
+            padrao = {} if nota.get("compra_governamental") else ALIQUOTAS_NOMINAIS_PADRAO.get(ano, {})
+            nominais = padrao | {
+                c: v for c, v in informadas.items() if v not in (None, "")
+            }
             faltam = [
                 c
                 for c in ("cbs", "ibs_estadual", "ibs_municipal")
@@ -176,8 +188,7 @@ def montar_regular(nota: dict, locais: dict) -> dict:
             if faltam:
                 raise EntradaInvalida(
                     f"ibs_cbs.aliquotas_nominais.{faltam[0]} é obrigatório no item {n} "
-                    f"a partir de 2027: a Receita ainda não publica alíquota de referência "
-                    f"para esse ano, então a API não consegue preencher",
+                    f"em {ano}: a API não tem alíquota padrão para essa operação",
                     CODIGOS["aliquotas_nominais"],
                     f"#/itens/{n - 1}/ibs_cbs/aliquotas_nominais/{faltam[0]}",
                 )
