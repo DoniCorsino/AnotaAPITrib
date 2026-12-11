@@ -7,8 +7,8 @@ from decimal import Decimal as D
 import pytest
 
 from app.api.cli import main
-from app.comum.erros import EntradaInvalida
 from app.comum.dominio import Beneficio, Item, Nota, Participante, Regime
+from app.comum.erros import EntradaInvalida
 from app.tributos.calculo import calcular
 from app.tributos.ipi import calculo as ipi
 

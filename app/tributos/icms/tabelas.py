@@ -16,7 +16,6 @@ from functools import lru_cache
 from app.comum import leitor, prefixos_ncm
 from app.comum.dominio import D, Tratamento
 
-
 # cBenef do benefício que a API já conhece, por UF: venda para a ZFM = "Isenção - ZONA FRANCA DE MANAUS"
 # (Tabela cBenef SP v20260901, Artigo 084 do Anexo I do RICMS). Os demais benefícios dependem do dispositivo legal
 # que o emitente invoca: ficam para `candidatos_cbenef`.
