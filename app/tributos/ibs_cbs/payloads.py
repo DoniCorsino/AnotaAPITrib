@@ -59,6 +59,18 @@ def _bloco(item: dict, campo: str, n: int):
     return valor
 
 
+def _tributacao_regular(item: dict) -> dict | None:
+    """CST/cClassTrib da tributação regular (CST 550, suspensão: a Receita exige o grupo tributacaoRegular).
+
+    Vem de ibs_cbs.cst_reg e ibs_cbs.cclass_trib_reg; sem os dois o grupo não vai.
+    """
+    ibs = item.get("ibs_cbs") or {}
+    cst, cclass = ibs.get("cst_reg"), ibs.get("cclass_trib_reg")
+    if cst in (None, "") or cclass in (None, ""):
+        return None
+    return {"cst": str(cst), "cClassTrib": str(cclass)}
+
+
 def _compra_governamental(nota: dict) -> tuple[int, int | None] | None:
     """(tpEnteGov, tpOperGov) da nota, ou None quando não é compra governamental."""
     bloco = nota.get("compra_governamental")
@@ -169,6 +181,8 @@ def montar_regular(nota: dict, locais: dict) -> dict:
             "cClassTrib": _bloco(item, "cclass_trib", n),
             "gComponentesBC": {k: v for k, v in componentes.items() if v is not None},
         }
+        if trib_regular := _tributacao_regular(item):
+            saida["tributacaoRegular"] = trib_regular
         if imposto_sel := _imposto_seletivo(item, n, resultado):
             # com IS, a Receita deriva a base de IBS/CBS: base do IS + IS (não aceita junto dos componentes)
             saida["impostoSeletivo"] = imposto_sel

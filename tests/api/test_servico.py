@@ -92,6 +92,17 @@ def test_regular_manda_componentes_da_base():
     assert "aliquotasNominais" not in item  # proibido antes de 2027
 
 
+def test_regular_manda_tributacao_regular_do_cst_550():
+    ibs = {"cst": "550", "cclass_trib": "550003", "cst_reg": "000", "cclass_trib_reg": "000001"}
+    nota = {**NOTA, "itens": [{**NOTA["itens"][0], "ibs_cbs": ibs}]}
+    item = payloads.montar_regular(nota, LOCAIS)["itens"][0]
+    assert item["tributacaoRegular"] == {"cst": "000", "cClassTrib": "000001"}
+
+
+def test_regular_sem_cst_reg_nao_manda_tributacao_regular():
+    assert "tributacaoRegular" not in payloads.montar_regular(NOTA, LOCAIS)["itens"][0]
+
+
 def test_regular_preenche_aliquotas_de_2027():
     nota = {**NOTA, "data": "2027-01-01"}
     nominais = payloads.montar_regular(nota, LOCAIS)["itens"][0]["aliquotasNominais"]
