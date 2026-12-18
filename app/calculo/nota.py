@@ -18,6 +18,10 @@ def conferir_estrutura(nota: dict) -> None:
     for campo in ("emitente", "destinatario"):
         if not isinstance(nota.get(campo), dict):
             raise EntradaInvalida(f"{campo} é obrigatório e deve ser um objeto", "SVC-117", f"#/{campo}")
+    if not isinstance(nota["emitente"].get("icms_inclui_ibs_cbs", True), bool):
+        raise EntradaInvalida(
+            "emitente.icms_inclui_ibs_cbs deve ser true ou false", "SVC-117", "#/emitente/icms_inclui_ibs_cbs"
+        )
     itens = nota.get("itens")
     if itens is not None and not isinstance(itens, list):
         raise EntradaInvalida("itens deve ser uma lista", "SVC-117", "#/itens")

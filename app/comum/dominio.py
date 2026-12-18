@@ -150,6 +150,8 @@ class Item:
     pis_cofins: str | None = None
     # informativa: volta na resposta e não multiplica `valor`
     quantidade: Decimal | None = None
+    # CBS + IBS + IS do item, somados à base do ICMS a partir de 2027 (calculo/icms_com_ibs_cbs.py)
+    ibs_cbs_na_base: Decimal = ZERO
 
     def __post_init__(self):
         if self.pis_cofins not in (None, "monofasico", "aliquota_zero", "isenta", "suspensao"):
@@ -160,7 +162,7 @@ class Item:
         object.__setattr__(self, "ncm", ncm)
         if self.origem not in range(9):
             raise ValueError(f"origem deve ser de 0 a 8: {self.origem!r}")
-        for nome in ("valor", "frete", "seguro", "outras", "desconto", "aliquota_ipi", "aliquota_icms", "mva", "quantidade"):
+        for nome in ("valor", "frete", "seguro", "outras", "desconto", "aliquota_ipi", "aliquota_icms", "mva", "quantidade", "ibs_cbs_na_base"):
             if (v := getattr(self, nome)) is not None:
                 v = D(v)
                 if v < 0:

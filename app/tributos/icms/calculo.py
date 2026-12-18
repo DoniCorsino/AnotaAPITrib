@@ -149,12 +149,30 @@ def aliquota_interestadual(uf_origem: str, uf_destino: str, origem: int) -> tupl
     return Decimal(12), "Res. Senado 22/1989"
 
 
+def _acrescimo_ibs_cbs(nota: Nota, item: Item, tributo: str, uf: str) -> Decimal:
+    """IBS/CBS que entra na base deste tributo; o Simples recolhe o ICMS no DAS e não muda."""
+    if not item.ibs_cbs_na_base or nota.emitente.regime.no_das:
+        return ZERO
+    return item.ibs_cbs_na_base if tabelas_icms.inclui_ibs_cbs(uf, tributo, nota.data) else ZERO
+
+
+def _anotar_acrescimo(tributos: dict[str, Tributo], acrescimos: dict[str, Decimal]) -> None:
+    for nome, tributo in tributos.items():
+        valor = acrescimos.get(nome)
+        if valor and tributo.base:
+            tributo.extras["ibs_cbs_na_base"] = valor
+
+
 def calcular(nota: Nota, item: Item, valor_ipi: Decimal) -> dict[str, Tributo]:
     emit, dest = nota.emitente, nota.destinatario
     if item.cest:
         tabelas_st.conferir_cest(item.cest, item.ncm)
     # CF 155, §2º, XI: IPI fora da base só entre contribuintes, para revenda ou industrialização
-    base_cheia = item.valor_operacao + (valor_ipi if nota.consumidor_final else ZERO)
+    sem_ibs_cbs = item.valor_operacao + (valor_ipi if nota.consumidor_final else ZERO)
+    acrescimo = _acrescimo_ibs_cbs(nota, item, "icms_proprio", emit.uf)
+    acrescimo_st = _acrescimo_ibs_cbs(nota, item, "icms_st", dest.uf)
+    acrescimo_difal = _acrescimo_ibs_cbs(nota, item, "difal", dest.uf)
+    base_cheia = sem_ibs_cbs + acrescimo
     if nota.interestadual:
         aliquota, fundamento = aliquota_interestadual(emit.uf, dest.uf, item.origem)
         fcp, conferir = ZERO, ""  # FCP de origem não vai na interestadual
@@ -196,7 +214,7 @@ def calcular(nota: Nota, item: Item, valor_ipi: Decimal) -> dict[str, Tributo]:
         if fcp and tributos["ICMS"].valor:
             valor_fcp = centavos(base * pct(fcp))
             tributos["FCP"] = Tributo(base, fcp, valor_fcp, fundamento=f"FCP de {emit.uf}")
-        st = calcular_st(nota, item, valor_ipi, aliquota, tributos["ICMS"].valor, valor_fcp, beneficio)
+        st = calcular_st(nota, item, valor_ipi, aliquota, tributos["ICMS"].valor, valor_fcp, beneficio, acrescimo_st)
         cst_do_beneficio = tributos["ICMS"].cst
         if st:
             tributos["ICMS"].cst = {"00": "10", "20": "70", "40": "30", "41": "30"}.get(cst_do_beneficio, "90")
@@ -210,5 +228,8 @@ def calcular(nota: Nota, item: Item, valor_ipi: Decimal) -> dict[str, Tributo]:
         avisar(tributos["ICMS"].extras, _AVISO_SUFRAMA)
 
     if nota.interestadual and nota.consumidor_final and not dest.contribuinte_icms:
-        tributos.update(calcular_difal(nota, item, base_cheia, aliquota, ZERO if sem_icms else icms_cheio, beneficio))
+        tributos.update(calcular_difal(nota, item, sem_ibs_cbs + acrescimo_difal, aliquota, ZERO if sem_icms else icms_cheio, beneficio))
+    proprio = dict.fromkeys(("ICMS", "FCP"), acrescimo)
+    da_st = dict.fromkeys(("ICMS_ST", "FCP_ST"), acrescimo_st)
+    _anotar_acrescimo(tributos, proprio | da_st | dict.fromkeys(("DIFAL", "FCP_DIFAL"), acrescimo_difal))
     return tributos

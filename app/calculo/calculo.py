@@ -8,6 +8,7 @@ from __future__ import annotations
 import asyncio
 
 from app.api import resposta
+from app.calculo import icms_com_ibs_cbs
 from app.calculo import nota as entrada
 from app.calculo import tributos_locais as tributos_locais
 from app.calculo.ncm import consultar_ncms_da_nota
@@ -37,4 +38,5 @@ async def calcular(nota: dict) -> dict:
         return resposta.juntar(nota, locais, ibs, None, ncms)
     rota = rota_para(regime)  # tributos/ibs_cbs/roteamento.py: qual calculadora da Receita
     ibs = await receita.calcular_ibs_cbs(nota, locais, rota)  # 2º: IBS/CBS, com os valores do passo 1
+    locais, ibs = await icms_com_ibs_cbs.aplicar(nota, locais, ibs, rota)  # 3º: IBS/CBS na base do ICMS (2027)
     return resposta.juntar(nota, locais, ibs, rota.nome, ncms)

@@ -34,13 +34,48 @@
         "versao": "1.0.0"
       },
       "url": "http://regime-regular:8080/api/calculadora/observabilidade/regime-geral"
+    },
+    {
+      "corpo": {
+        "dhFatoGerador": "2027-03-15T00:00:00-03:00",
+        "id": "<id>",
+        "itens": [
+          {
+            "aliquotasNominais": {
+              "cbs": 8.8,
+              "ibsEstadual": 0.1,
+              "ibsMunicipal": 0.0,
+              "impostoSeletivo": {
+                "adRem": 0.0,
+                "adValorem": 10.0
+              }
+            },
+            "cClassTrib": "000001",
+            "cst": "000",
+            "impostoSeletivo": {
+              "baseCalculo": 699.7,
+              "cClassTrib": "000001",
+              "cst": "000",
+              "quantidade": 1.0,
+              "unidade": "UN"
+            },
+            "ncm": "24022000",
+            "numero": 1
+          }
+        ],
+        "municipio": 3550308,
+        "tpDoc": 55,
+        "uf": "SP",
+        "versao": "1.0.0"
+      },
+      "url": "http://regime-regular:8080/api/calculadora/observabilidade/regime-geral"
     }
   ],
   "resposta": {
     "bases": {
-      "FCP": "1000.00",
+      "FCP": "1001.00",
       "IBS_CBS": "100.00",
-      "ICMS": "1000.00"
+      "ICMS": "1001.00"
     },
     "calculadora_ibs_cbs": "regime-regular",
     "componentes": {
@@ -52,6 +87,7 @@
       "seguro": "0.00"
     },
     "estado_ibs_cbs": "COMPLETO",
+    "estado_icms_ibs_cbs": "COMPLETO",
     "finalidade": "normal",
     "itens": [
       {
@@ -109,19 +145,23 @@
         "tributos": {
           "FCP": {
             "aliquota": "2",
-            "base": "1000.00",
+            "base": "1001.00",
             "cst": null,
-            "extras": {},
+            "extras": {
+              "ibs_cbs_na_base": "1.00"
+            },
             "fundamento": "FCP de SP",
-            "valor": "20.00"
+            "valor": "20.02"
           },
           "ICMS": {
             "aliquota": "30",
-            "base": "1000.00",
+            "base": "1001.00",
             "cst": "00",
-            "extras": {},
+            "extras": {
+              "ibs_cbs_na_base": "1.00"
+            },
             "fundamento": "alíquota de SP para o produto (RICMS/SP, art. 55-A; FECOEP: art. 56-C, II (Lei 16.006/2015))",
-            "valor": "300.00"
+            "valor": "300.30"
           }
         },
         "valor_operacao": "1000.00",
@@ -130,9 +170,9 @@
     ],
     "totais": {
       "CBS": "0.90",
-      "FCP": "20.00",
+      "FCP": "20.02",
       "IBS": "0.10",
-      "ICMS": "300.00"
+      "ICMS": "300.30"
     },
     "valor_nota": "1001.00",
     "valor_nota_inclui_ibs_cbs": true,

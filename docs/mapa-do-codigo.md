@@ -53,6 +53,8 @@ A ordem é fixa: os tributos locais rodam primeiro, porque a base do IBS/CBS des
 | Alíquota de ICMS para um produto numa UF (ex.: SP 12% em ferro e aço) | `app/comum/dados/aliquotas_produto.csv` |
 | Benefício fiscal de ICMS (redução de base, isenção, diferimento) | `app/tributos/icms/dados/beneficios.csv` (leitura em `app/tributos/icms/tabelas.py`) |
 | Conta do ICMS próprio | `app/tributos/icms/calculo.py` |
+| UFs que põem o IBS/CBS na base do ICMS | `app/tributos/icms/dados/base_ibs_cbs.csv` |
+| Como o IBS/CBS entra na base do ICMS (2027) | `app/calculo/icms_com_ibs_cbs.py` |
 | Conta do DIFAL | `app/tributos/difal/calculo.py` |
 | MVA, acordo de ST entre UFs, CEST | `app/tributos/st/dados/{mva,st_acordos,cest}.csv` |
 | Conta da ST | `app/tributos/st/calculo.py` |

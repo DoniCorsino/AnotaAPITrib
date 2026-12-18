@@ -386,6 +386,17 @@ Regra da NT 2025.002 v1.53 (VB01-10 e W60-10): em 2025 e 2026 o `vItem` não som
 - **Regime regular, data a partir de 2027, todos os itens calculados:** `valor_nota` e `itens[].valor_total` somam CBS, IBS e IS, e `valor_nota_inclui_ibs_cbs` é `true`.
 - **Em qualquer outro caso** (2026, Simples, MEI, ou algum item sem cálculo) os valores ficam como vêm do `app/tributos` e o campo é `false`. No Simples o IBS/CBS fica em `gTribSN`, que a regra não soma: o `valor_nota` não inclui IBS/CBS, mesmo com o IBS/CBS calculado em 2026.
 
+## IBS/CBS na base do ICMS (a partir de 2027)
+
+No regime regular, com data a partir de 2027, o IBS, a CBS e o IS entram na base do ICMS, do FCP, da ST (antes da MVA) e do DIFAL, só nas UFs ligadas em `app/tributos/icms/dados/base_ibs_cbs.csv` (hoje, só SP). ICMS próprio e FCP seguem a UF do emitente; ST e DIFAL, a do destinatário. Simples, MEI, exportação e notas de crédito ou débito não mudam.
+
+- **Entrada:** `emitente.icms_inclui_ibs_cbs: false` desliga a regra na nota (decisão judicial, devolução de venda de 2026). O padrão é `true`.
+- **Saída:** `itens[].tributos.<nome>.extras.ibs_cbs_na_base` traz o valor somado à base. `estado_icms_ibs_cbs` é `COMPLETO` ou `INCOMPLETO` e só aparece quando a regra vale.
+- **`INCOMPLETO`:** a Receita não devolveu o IBS/CBS (fora do ar, item recusado ou a conta não fechou). O ICMS vem sem a inclusão e **a nota não deve ser emitida**.
+- **Chamadas à Receita:** pelo menos duas quando a regra vale, no máximo quatro. Diferença de R$ 0,01 por arredondamento é aceita.
+- **Auditoria:** soma à base o `vIBS`, `vCBS` e `vIS` do próprio XML. Ela não sabe se a empresa desligou a regra.
+- **A confirmar com o contador:** a forma de resolver a dependência entre as duas bases, a ST e o DIFAL.
+
 ## Grupo W03 (totais do IBS/CBS/IS)
 
 No regime regular, com todos os itens calculados, a resposta traz `w03` com as tags do XML, prontas para o total da NF-e: `IBSCBSTot` (`vBCIBSCBS`, `gIBS` com `gIBSUF`, `gIBSMun`, `vIBS`, e `gCBS`, cada um com `vDif`, `vDevTrib` e o valor), `ISTot.vIS` (só quando algum item tem IS) e `vNFTot` (só quando `valor_nota_inclui_ibs_cbs` é `true`). `vCredPres` e `vCredPresCondSus` saem `0.00`: crédito presumido não é calculado. No Simples e no MEI o campo não vem.

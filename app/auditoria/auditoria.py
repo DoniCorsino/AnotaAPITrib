@@ -330,6 +330,10 @@ class _Auditoria:
             pis_cofins=_SEM_PIS_COFINS.get(_txt(_grupo(imposto, "PIS"), "CST")),
             aliquota_icms=self.aliquota_propria(n, imposto, icms, ncm),
             aliquota_ipi=_dec(imposto, "IPI/IPITrib/pIPI"),
+            # o que a própria nota informa de IBS/CBS/IS; só entra na base do ICMS nas UFs ligadas, a partir de 2027
+            ibs_cbs_na_base=sum(
+                (_dec(imposto, c) or ZERO for c in ("IBSCBS/gIBSCBS/vIBS", "IBSCBS/gIBSCBS/gCBS/vCBS", "IS/vIS")), ZERO
+            ),
             # CST 60: ICMS e ST já recolhidos antes, a nota não destaca ICMS próprio
             st_anterior=(_txt(icms, "CST") == "60" and self.regime != Regime.SIMPLES)
             or (_txt(icms, "CSOSN") == "500" and self.regime == Regime.SIMPLES),

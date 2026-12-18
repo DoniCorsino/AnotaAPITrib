@@ -111,6 +111,11 @@ def sugerir(ncm: str, data: date) -> list[tuple[str, str, str]]:
 
 
 @lru_cache(maxsize=1)
+def _base_ibs_cbs() -> list[dict[str, str]]:
+    return leitor.ler("app.tributos.icms", "base_ibs_cbs.csv")
+
+
+@lru_cache(maxsize=1)
 def _cbenef() -> list[dict[str, str]]:
     return leitor.ler("app.tributos.icms", "cbenef.csv")
 
@@ -164,3 +169,8 @@ def candidatos_cbenef(
             }
         )
     return sorted(achados, key=lambda a: _ORDEM_RELEVANCIA[a["relevancia"]])
+
+
+def inclui_ibs_cbs(uf: str, tributo: str, data: date) -> bool:
+    """A UF põe o IBS/CBS na base deste tributo (`icms_proprio`, `icms_st` ou `difal`) na data."""
+    return any(linha["uf"] == uf and linha[tributo] == "sim" and leitor.vigente(linha, data) for linha in _base_ibs_cbs())

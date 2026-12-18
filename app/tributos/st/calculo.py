@@ -22,6 +22,7 @@ def calcular(
     icms_proprio: Decimal,
     fcp_proprio: Decimal,
     beneficio: Aplicado | None,
+    acrescimo: Decimal = ZERO,
 ) -> dict[str, Tributo] | None:
     dest = nota.destinatario
     revenda = dest.contribuinte_icms and not nota.consumidor_final
@@ -66,7 +67,7 @@ def calcular(
     if beneficio and beneficio.tratamento == Tratamento.REDUCAO_BASE:
         reducao = beneficio.reducao_destino if nota.interestadual else beneficio.percentual
     # Conv. 142/18, cl. 11ª, III: IPI entra
-    base_st = centavos((item.valor_operacao + valor_ipi) * (1 - pct(reducao)) * (1 + pct(mva_aplicada)))
+    base_st = centavos((item.valor_operacao + valor_ipi + acrescimo) * (1 - pct(reducao)) * (1 + pct(mva_aplicada)))
     valor_st = max(centavos(base_st * pct(aliquota_dest)) - icms_proprio, ZERO)
     extras |= {
         "mva_original": mva,
